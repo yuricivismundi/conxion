@@ -26,7 +26,7 @@ export async function GET(): Promise<NextResponse<HealthResponse>> {
     const service = getSupabaseServiceClient();
     const dbStartTime = Date.now();
 
-    const { data, error } = await service.from("profiles").select("id", { head: true, count: "exact" }).limit(1);
+    const { data, error } = await service.from("profiles").select("user_id", { head: true, count: "exact" }).limit(1);
 
     const latencyMs = Date.now() - dbStartTime;
 
