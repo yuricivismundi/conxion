@@ -189,8 +189,9 @@ export default function OnboardingProfilePage() {
       if (Array.isArray(d.roles)) setRoles(normalizeLegacyRoles(d.roles.filter(Boolean)));
       if (typeof d.gender === "string") setGender(normalizeGender(d.gender));
       const draftAvatarPath = typeof d.avatarPath === "string" && d.avatarPath.trim() ? d.avatarPath.trim() : undefined;
+      // blob: preview URLs die on reload, so never restore them from the draft.
       const draftAvatarUrl =
-        typeof d.avatarDataUrl === "string" && d.avatarDataUrl
+        typeof d.avatarDataUrl === "string" && d.avatarDataUrl && !d.avatarDataUrl.startsWith("blob:")
           ? d.avatarDataUrl
           : getAvatarStorageUrl(draftAvatarPath) ?? undefined;
       if (draftAvatarUrl) setAvatarPreviewUrl(draftAvatarUrl);
@@ -504,7 +505,12 @@ export default function OnboardingProfilePage() {
               >
                 {avatarPreviewUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={avatarPreviewUrl} alt="Selected avatar preview" className="h-full w-full object-cover" />
+                  <img
+                    src={avatarPreviewUrl}
+                    alt="Selected avatar preview"
+                    className="h-full w-full object-cover"
+                    onError={() => setAvatarPreviewUrl(undefined)}
+                  />
                 ) : (
                   <>
                     <div
