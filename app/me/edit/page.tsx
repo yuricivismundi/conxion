@@ -1640,6 +1640,12 @@ function EditMePage() {
       <Nav />
 
       <main className="mx-auto max-w-[1240px] px-4 pb-28 pt-6 sm:px-6 lg:px-8">
+        {searchParams.get("need") === "photo" && !displayAvatarUrl ? (
+          <div className="mb-4 rounded-2xl border border-cyan-300/25 bg-cyan-400/10 px-4 py-3 text-sm text-cyan-50">
+            <span className="font-bold">Add a profile photo to connect with dancers.</span> A clear photo of your face helps people
+            recognize you at socials. Tap your photo below to upload, then save.
+          </div>
+        ) : null}
         {draftRestorePrompt && draftKey && (
           <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-300/20 bg-amber-400/10 px-4 py-3 text-sm">
             <span className="text-amber-100">You have unsaved changes from a previous session.</span>

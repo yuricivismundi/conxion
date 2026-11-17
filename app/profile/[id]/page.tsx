@@ -82,6 +82,7 @@ import BlockDialog from "@/components/messages/BlockDialog";
 import ActivityComposerModal from "@/components/activity/ActivityComposerModal";
 import { cx } from "@/lib/cx";
 import { getPlanIdFromMeta, getPlanLimits } from "@/lib/billing/limits";
+import { ADD_PHOTO_HREF, PHOTO_REQUIRED_CODE } from "@/lib/profile/photo-nudge";
 
 type DanceSkill = { level?: string; verified?: boolean };
 type DanceSkills = Record<string, DanceSkill>;
@@ -2441,8 +2442,13 @@ function MemberProfilePage() {
         }),
       });
 
-      const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; code?: string } | null;
       if (!response.ok || !result?.ok) {
+        if (result?.code === PHOTO_REQUIRED_CODE) {
+          setBusy(false);
+          router.push(ADD_PHOTO_HREF);
+          return;
+        }
         setErrorFeedback(result?.error ?? "Failed to send request.");
         setBusy(false);
         return;
@@ -2554,7 +2560,7 @@ function MemberProfilePage() {
     meId !== null && routeProfileKey === meId && !profile;
   if (viewingOwnMissingProfile) {
     if (typeof window !== "undefined") {
-      router.replace("/onboarding/profile");
+      router.replace("/onboarding/start");
     }
     return <ProfilePageSkeleton />;
   }

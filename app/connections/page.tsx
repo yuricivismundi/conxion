@@ -2266,6 +2266,11 @@ function ConnectionsPageContent() {
     else if (sortMode === "name_az") list = list.slice().sort(byName);
     else if (sortMode === "city_az") list = list.slice().sort(byCity);
 
+    // Profiles with a photo show first (stable), except in alphabetical sorts.
+    if (sortMode !== "name_az" && sortMode !== "city_az") {
+      list = list.slice().sort((a, b) => Number(Boolean(b.photoUrl)) - Number(Boolean(a.photoUrl)));
+    }
+
     return list;
   }, [
     myCityOnly,

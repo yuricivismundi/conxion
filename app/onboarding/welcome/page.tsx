@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { cx } from "@/lib/cx";
+import { isEventDiscoverable } from "@/lib/events/access";
+import { mapEventRows, type EventRecord } from "@/lib/events/model";
 
 type ProfileRow = {
   user_id: string;
@@ -250,6 +252,8 @@ export default function OnboardingWelcomePage() {
   const router = useRouter();
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [loading, setLoading] = useState(true);
+  const [upcoming, setUpcoming] = useState<EventRecord[]>([]);
+  const [localDancers, setLocalDancers] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -272,6 +276,32 @@ export default function OnboardingWelcomePage() {
         setProfile(null);
       } else {
         setProfile(res.data as unknown as ProfileRow);
+        const city = (res.data as unknown as ProfileRow).city?.trim() ?? "";
+        if (city) {
+          const now = new Date();
+          const until = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+          const [eventsRes, dancersRes] = await Promise.all([
+            supabase
+              .from("events")
+              .select("*")
+              .eq("status", "published")
+              .ilike("city", city)
+              .gte("ends_at", now.toISOString())
+              .lte("starts_at", until.toISOString())
+              .order("starts_at", { ascending: true })
+              .limit(20),
+            supabase.from("profiles").select("user_id", { count: "exact", head: true }).ilike("city", city).neq("user_id", userId),
+          ]);
+          if (cancelled) return;
+          if (!eventsRes.error) {
+            setUpcoming(
+              mapEventRows((eventsRes.data ?? []) as unknown[])
+                .filter((e) => isEventDiscoverable(e.accessType) && !e.hiddenByAdmin)
+                .slice(0, 4)
+            );
+          }
+          if (!dancersRes.error && typeof dancersRes.count === "number") setLocalDancers(dancersRes.count);
+        }
       }
       setLoading(false);
     })();
@@ -304,6 +334,65 @@ export default function OnboardingWelcomePage() {
             )}
           </p>
         </div>
+
+        {/* Coming up in your city: real value on the first screen */}
+        {!loading && profile?.city ? (
+          <section className="mt-8 rounded-3xl border border-cyan-400/20 bg-cyan-400/[0.03] p-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-lg font-black text-white">Coming up in {profile.city}</h2>
+              <Link href="/events" className="text-[12px] font-semibold text-cyan-300 hover:text-cyan-200">
+                All events
+              </Link>
+            </div>
+            {upcoming.length > 0 ? (
+              <ul className="mt-4 space-y-2">
+                {upcoming.map((event) => (
+                  <li key={event.id}>
+                    <Link
+                      href={`/events/${event.id}`}
+                      className="flex items-center gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3 transition hover:border-white/15 hover:bg-white/[0.05]"
+                    >
+                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-white/[0.06] text-center leading-none">
+                        <span className="text-[10px] font-bold uppercase text-cyan-300">
+                          {new Date(event.startsAt).toLocaleDateString(undefined, { weekday: "short" })}
+                        </span>
+                        <span className="mt-1 text-lg font-black text-white">{new Date(event.startsAt).getDate()}</span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-bold text-white">{event.title}</p>
+                        <p className="truncate text-[12px] text-slate-400">
+                          {new Date(event.startsAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+                          {event.venueName ? ` · ${event.venueName}` : ""} · {event.eventType}
+                        </p>
+                      </div>
+                      <span className="material-symbols-outlined text-[18px] text-slate-500">chevron_right</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Link
+                href="/events/new"
+                className="mt-4 flex items-center gap-4 rounded-2xl border border-dashed border-white/15 p-4 transition hover:border-white/30"
+              >
+                <span className="material-symbols-outlined text-[22px] text-fuchsia-300">add_circle</span>
+                <div>
+                  <p className="text-[15px] font-bold text-white">No events listed in {profile.city} yet</p>
+                  <p className="text-[13px] text-slate-400">Know a social, class or party? Add it in a minute and be the first.</p>
+                </div>
+              </Link>
+            )}
+            {localDancers !== null && localDancers > 0 ? (
+              <Link
+                href="/connections"
+                className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-cyan-300 hover:gap-2 transition-all"
+              >
+                {localDancers === 1 ? "1 dancer" : `${localDancers} dancers`} in {profile.city} on ConXion. Say hi
+                <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
+              </Link>
+            ) : null}
+          </section>
+        ) : null}
 
         {/* Suggestions */}
         <div className="mt-8 space-y-2.5">

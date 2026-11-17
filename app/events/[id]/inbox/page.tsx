@@ -71,7 +71,7 @@ export default function EventInboxPage() {
     // Verify profile exists — stale session without a profile row redirects to onboarding
     const profileCheck = await supabase.from("profiles").select("user_id").eq("user_id", userId).maybeSingle();
     if (!profileCheck.error && !profileCheck.data) {
-      router.replace("/onboarding/profile");
+      router.replace("/onboarding/start");
       return;
     }
 

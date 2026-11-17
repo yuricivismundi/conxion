@@ -156,7 +156,7 @@ function AuthCodeContent() {
         sessionRes.data.session?.user?.user_metadata?.age_confirmed_at ||
         sessionRes.data.session?.user?.user_metadata?.age_confirmed === true
       );
-      const nextPath = profileRes.data ? "/connections" : ageConfirmed ? "/onboarding/profile" : "/onboarding/age";
+      const nextPath = profileRes.data ? "/connections" : "/onboarding/start";
       router.replace(`/auth/success?next=${encodeURIComponent(nextPath)}${profileRes.data ? "" : "&context=onboarding"}`);
     } catch (err: unknown) {
       const normalized = normalizeAuthError(err);

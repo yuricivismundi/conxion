@@ -8,6 +8,7 @@ import { getPlanLimits, getPlanIdFromMeta } from "@/lib/billing/limits";
 import { fetchPendingPairConflict } from "@/lib/requests/pending-pair-client";
 import { isPaymentVerified } from "@/lib/verification";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
+import { ADD_PHOTO_HREF, PHOTO_REQUIRED_CODE } from "@/lib/profile/photo-nudge";
 
 // ─── Hardcoded reason list ────────────────────────────────────────────────────
 
@@ -84,6 +85,7 @@ export default function DarkConnectModal({
   const [messageOpen, setMessageOpen]       = useState(false);
   const [sending, setSending]               = useState(false);
   const [error, setError]                   = useState<string | null>(null);
+  const [needsPhoto, setNeedsPhoto]         = useState(false);
   const [pendingWarning, setPendingWarning] = useState<string | null>(null);
   const [requestsUsed, setRequestsUsed]     = useState<number | null>(null);
   const [requestsLimit, setRequestsLimit]   = useState<number | null>(null);
@@ -200,8 +202,9 @@ export default function DarkConnectModal({
           },
         }),
       });
-      const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string; code?: string } | null;
       if (!response.ok || !result?.ok) {
+        if (result?.code === PHOTO_REQUIRED_CODE) setNeedsPhoto(true);
         throw new Error(result?.error ?? "Failed to create connection request");
       }
 
@@ -338,6 +341,11 @@ export default function DarkConnectModal({
           {error && (
             <p className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300">
               {error}
+              {needsPhoto ? (
+                <a href={ADD_PHOTO_HREF} className="mt-2 block font-bold text-[#0df2f2] underline">
+                  Add a photo now
+                </a>
+              ) : null}
             </p>
           )}
         </div>
