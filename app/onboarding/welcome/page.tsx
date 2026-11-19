@@ -107,8 +107,8 @@ function buildSuggestions(profile: ProfileRow | null): Suggestion[] {
     });
   }
 
-  // 2. Browse upcoming events (always relevant)
-  suggestions.push({
+  // 2. Browse upcoming events (only when there is no city: otherwise the "Coming up in <city>" block covers it)
+  if (!city) suggestions.push({
     id: "events",
     icon: "calendar_month",
     iconBg: "border-fuchsia-300/35 bg-fuchsia-400/10",
@@ -198,10 +198,10 @@ function buildSuggestions(profile: ProfileRow | null): Suggestion[] {
     iconColor: "text-rose-300",
     title: "Complete your profile",
     body: !hasAvatar
-      ? "Add a profile photo — it boosts connection match rate by 3x."
+      ? "Add a photo so dancers recognize you at socials. You'll need one to send connection requests."
       : "Add your dance styles, levels, and socials to stand out.",
-    cta: "Edit profile",
-    href: "/me/edit",
+    cta: hasAvatar ? "Edit profile" : "Add photo",
+    href: hasAvatar ? "/me/edit" : "/me/edit?need=photo",
     priority: 8,
   });
 
