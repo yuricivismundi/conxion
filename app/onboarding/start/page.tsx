@@ -29,8 +29,39 @@ const LEVELS = [
   { label: "Under 1 year", value: "Improver (3–9 months)" },
   { label: "1–2 years", value: "Intermediate (9–24 months)" },
   { label: "2+ years", value: "Advanced (2+ years)" },
-  { label: "I teach / compete", value: "Teacher/Competitor (3+ years)" },
 ] as const;
+const TEACHER_LEVEL = "Teacher/Competitor (3+ years)";
+
+// Best-guess location from the device time zone, so most people don't touch the dropdowns.
+const TZ_LOCATION: Record<string, { country: string; city: string }> = {
+  "Europe/Tallinn": { country: "Estonia", city: "Tallinn" },
+  "Europe/Riga": { country: "Latvia", city: "Riga" },
+  "Europe/Vilnius": { country: "Lithuania", city: "Vilnius" },
+  "Europe/Helsinki": { country: "Finland", city: "Helsinki" },
+  "Europe/Stockholm": { country: "Sweden", city: "Stockholm" },
+  "Europe/Oslo": { country: "Norway", city: "Oslo" },
+  "Europe/Copenhagen": { country: "Denmark", city: "Copenhagen" },
+  "Europe/Warsaw": { country: "Poland", city: "Warsaw" },
+  "Europe/Berlin": { country: "Germany", city: "Berlin" },
+  "Europe/Amsterdam": { country: "Netherlands", city: "Amsterdam" },
+  "Europe/Brussels": { country: "Belgium", city: "Brussels" },
+  "Europe/Paris": { country: "France", city: "Paris" },
+  "Europe/Madrid": { country: "Spain", city: "Madrid" },
+  "Europe/Lisbon": { country: "Portugal", city: "Lisbon" },
+  "Europe/Rome": { country: "Italy", city: "Rome" },
+  "Europe/Vienna": { country: "Austria", city: "Vienna" },
+  "Europe/Zurich": { country: "Switzerland", city: "Zürich" },
+  "Europe/Prague": { country: "Czech Republic", city: "Prague" },
+  "Europe/Budapest": { country: "Hungary", city: "Budapest" },
+  "Europe/Athens": { country: "Greece", city: "Athens" },
+  "Europe/Dublin": { country: "Ireland", city: "Dublin" },
+  "Europe/London": { country: "United Kingdom", city: "London" },
+  "Europe/Kyiv": { country: "Ukraine", city: "Kyiv" },
+  "Europe/Kiev": { country: "Ukraine", city: "Kyiv" },
+  "America/Mexico_City": { country: "Mexico", city: "Ciudad de México" },
+  "America/Bogota": { country: "Colombia", city: "Bogotá D.C." },
+  "America/Santo_Domingo": { country: "Dominican Republic", city: "Santo Domingo" },
+};
 const DEFAULT_LEVEL = "Improver (3–9 months)";
 const EXTRA_ROLES = [
   { label: "I teach", value: "Teacher" },
@@ -108,6 +139,17 @@ export default function OnboardingStartPage() {
       if (draft.country) setCountry(draft.country);
       if (draft.city) setCity(draft.city);
       if (Array.isArray(draft.styles)) setStyles(draft.styles.filter((s) => (STYLES as readonly string[]).includes(s)));
+      if (!draft.country) {
+        try {
+          const guess = TZ_LOCATION[Intl.DateTimeFormat().resolvedOptions().timeZone];
+          if (guess) {
+            setCountry(guess.country);
+            if (!draft.city) setCity(guess.city);
+          }
+        } catch {
+          /* no guess */
+        }
+      }
       setAdult(draft.ageConfirmed === true || Boolean(meta.age_confirmed_at || meta.age_confirmed === true));
       setReady(true);
       /* eslint-enable react-hooks/set-state-in-effect */
@@ -188,7 +230,7 @@ export default function OnboardingStartPage() {
       await supabase.auth.updateUser({ data: { age_confirmed: true, age_confirmed_at: confirmedAt } }).catch(() => null);
 
       const username = await pickAvailableUsername(name, userId);
-      const chosenLevel = level || DEFAULT_LEVEL;
+      const chosenLevel = level || (extraRoles.includes("Teacher") ? TEACHER_LEVEL : DEFAULT_LEVEL);
       const danceSkills: Record<string, { level: string }> = {};
       for (const style of allStyles) danceSkills[style.trim().toLowerCase()] = { level: chosenLevel };
       const danceStyles = Object.keys(danceSkills);
