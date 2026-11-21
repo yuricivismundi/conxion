@@ -10,6 +10,7 @@ import { sendAppEmail } from "@/lib/email/app-events";
 import { EMAIL_OPT_OUT_KEY, unsubscribePath } from "@/lib/email/unsubscribe";
 import { isEventDiscoverable } from "@/lib/events/access";
 import { mapEventRows } from "@/lib/events/model";
+import { isPlaceholderAvatarUrl } from "@/lib/profile/photo-nudge";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
 
 export const runtime = "nodejs";
@@ -58,7 +59,7 @@ async function photoReminders(service: Service, budget: { left: number }, onlyUs
   let sent = 0;
   for (const row of rows) {
     if (budget.left <= 0) break;
-    if ((row.avatar_url ?? "").trim()) {
+    if ((row.avatar_url ?? "").trim() && !isPlaceholderAvatarUrl(row.avatar_url)) {
       debug(`photo: skipped ${row.user_id}: has avatar_url`);
       continue;
     }

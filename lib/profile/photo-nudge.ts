@@ -8,7 +8,13 @@ export const PHOTO_REQUIRED_MESSAGE =
   "Add a profile photo first. Dancers rarely accept requests from profiles without one.";
 export const ADD_PHOTO_HREF = "/me/edit?need=photo";
 
+/** Stock placeholder faces (old column default) are not a member's photo. */
+export function isPlaceholderAvatarUrl(url: string | null | undefined) {
+  return /pravatar\.cc/i.test(url ?? "");
+}
+
 export function hasProfilePhoto(profile: { avatar_path?: string | null; avatar_url?: string | null } | null | undefined) {
   if (!profile) return false;
-  return Boolean((profile.avatar_path ?? "").trim() || (profile.avatar_url ?? "").trim());
+  const url = (profile.avatar_url ?? "").trim();
+  return Boolean((profile.avatar_path ?? "").trim() || (url && !isPlaceholderAvatarUrl(url)));
 }

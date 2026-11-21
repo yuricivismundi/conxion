@@ -52,6 +52,7 @@ import {
   normalizeHostingSleepingArrangement,
   type HostingSleepingArrangement,
 } from "@/lib/hosting/preferences";
+import { isPlaceholderAvatarUrl } from "@/lib/profile/photo-nudge";
 
 type Tab = "members" | "travellers" | "events" | "teachers";
 type DiscoverMode = "dancers" | "travelers" | "hosts";
@@ -1751,7 +1752,7 @@ function ConnectionsPageContent() {
             const langsCodes = rawLangs.map(langLabelToCode);
 
             const verified = raw.verified === true;
-            const photoUrl = isNonEmptyString(raw.avatar_url) ? raw.avatar_url : undefined;
+            const photoUrl = isNonEmptyString(raw.avatar_url) && !isPlaceholderAvatarUrl(raw.avatar_url) ? raw.avatar_url : undefined;
             const username = isNonEmptyString(raw.username) ? raw.username.trim().toLowerCase() : null;
 
             // dance_skills from DB is JSON or JSON string; keys lowercased (e.g. "salsa")
