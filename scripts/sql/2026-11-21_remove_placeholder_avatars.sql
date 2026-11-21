@@ -2,6 +2,9 @@
 -- so members without a photo were shown with someone else's face and counted as "has photo".
 -- Remove the default and clear the placeholder. Safe to re-run.
 
+-- A check constraint required a non-blank avatar_url (which is why the placeholder default existed).
+-- Photos are optional at signup now, so the constraint goes too.
+alter table public.profiles drop constraint if exists profiles_avatar_not_blank;
 alter table public.profiles alter column avatar_url drop default;
 
 update public.profiles
