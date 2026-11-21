@@ -64,7 +64,7 @@ export async function POST(req: Request) {
         p_starts_at: p.row.startsAt,
         p_ends_at: p.row.endsAt,
         p_capacity: null,
-        p_cover_url: null,
+        p_cover_url: p.row.coverUrl,
         p_links: p.row.link ? [{ label: "Original post", url: p.row.link, type: "link" }] : [],
         p_status: "published",
         p_styles: p.row.styles,
@@ -78,6 +78,13 @@ export async function POST(req: Request) {
       }
       existingKeys.add(key);
       const eventId = typeof data === "string" ? data : undefined;
+      if (eventId && p.row.coverUrl) {
+        // Admin-curated: no need to send the cover through photo review.
+        await service
+          .from("events")
+          .update({ cover_status: "approved", cover_reviewed_by: authData.user.id, cover_reviewed_at: new Date().toISOString() })
+          .eq("id", eventId);
+      }
       if (eventId) {
         await service.rpc("cx_ensure_event_thread", { p_event_id: eventId, p_actor: authData.user.id, p_requester: null }).catch(() => null);
       }

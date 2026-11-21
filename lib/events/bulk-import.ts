@@ -1,7 +1,7 @@
 // Admin bulk import of public events (e.g. curated from Tallinn Telegram/FB posts).
 // Input: a JSON array, or tab-separated rows with a header (paste from Google Sheets).
 // Fields: title, date (YYYY-MM-DD), start (HH:MM), end (HH:MM, optional), venue, address,
-//         city, country, type, styles (comma separated), description, link
+//         city, country, type, styles (comma separated), description, link, image
 
 export const IMPORT_EVENT_TYPES = ["Social", "Workshop", "Festival", "Masterclass", "Competition"] as const;
 export type ImportEventType = (typeof IMPORT_EVENT_TYPES)[number];
@@ -23,6 +23,10 @@ export type ImportEventInput = {
   styles?: string[] | string;
   description?: string;
   link?: string;
+  /** Flyer: a filename from the Telegram export's photos folder, or an https URL. */
+  image?: string;
+  /** Set by the import page after uploading the flyer. */
+  cover_url?: string;
 };
 
 export type ImportEventRow = {
@@ -37,6 +41,7 @@ export type ImportEventRow = {
   styles: string[];
   description: string;
   link: string | null;
+  coverUrl: string | null;
 };
 
 export type ParsedImportRow = { index: number; row: ImportEventRow | null; errors: string[]; source: ImportEventInput };
@@ -150,6 +155,7 @@ export function normalizeImportRow(input: ImportEventInput, index: number): Pars
       styles: normalizeStyles(input.styles),
       description,
       link,
+      coverUrl: safeUrl(input.cover_url) ?? (/^https?:\/\//i.test((input.image ?? "").trim()) ? safeUrl(input.image) : null),
     },
   };
 }

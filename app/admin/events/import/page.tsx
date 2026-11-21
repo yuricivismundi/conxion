@@ -21,9 +21,37 @@ const EXAMPLE = `[
     "type": "Social",
     "styles": "bachata, salsa",
     "description": "Two rooms, DJ X. Entry 10 EUR.",
-    "link": "https://t.me/channel/123"
+    "link": "https://t.me/channel/123",
+    "image": "photos/photo_12@27-11-2026_10-00-00.jpg"
   }
 ]`;
+
+const COVER_W = 1920;
+const COVER_H = 1005;
+
+function baseName(path: string) {
+  return path.split(/[\\/]/).pop()?.trim().toLowerCase() ?? "";
+}
+
+/** Portrait flyer → wide cover: blurred fill behind, the whole flyer centered, nothing cropped. */
+async function flyerToCover(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = COVER_W;
+  canvas.height = COVER_H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas not supported.");
+  const cover = Math.max(COVER_W / bitmap.width, COVER_H / bitmap.height);
+  ctx.filter = "blur(40px) brightness(0.55)";
+  ctx.drawImage(bitmap, (COVER_W - bitmap.width * cover) / 2, (COVER_H - bitmap.height * cover) / 2, bitmap.width * cover, bitmap.height * cover);
+  ctx.filter = "none";
+  const contain = Math.min(COVER_W / bitmap.width, COVER_H / bitmap.height);
+  ctx.drawImage(bitmap, (COVER_W - bitmap.width * contain) / 2, (COVER_H - bitmap.height * contain) / 2, bitmap.width * contain, bitmap.height * contain);
+  bitmap.close();
+  return await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not encode image."))), "image/jpeg", 0.86)
+  );
+}
 
 function fmt(iso: string) {
   return new Date(iso).toLocaleString("en-GB", {
@@ -42,6 +70,8 @@ export default function AdminEventImportPage() {
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<Result[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [progress, setProgress] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,6 +92,17 @@ export default function AdminEventImportPage() {
 
   const parsed = useMemo(() => parseImportText(text), [text]);
   const valid = parsed.rows.filter((r) => r.row);
+  const photoByName = useMemo(() => {
+    const map = new Map<string, File>();
+    for (const f of photos) map.set(f.name.toLowerCase(), f);
+    return map;
+  }, [photos]);
+  const imageState = (image: string | undefined) => {
+    const v = (image ?? "").trim();
+    if (!v) return "none" as const;
+    if (/^https?:\/\//i.test(v)) return "url" as const;
+    return photoByName.has(baseName(v)) ? ("file" as const) : ("missing" as const);
+  };
 
   async function runImport() {
     if (valid.length === 0) return;
@@ -71,10 +112,33 @@ export default function AdminEventImportPage() {
     try {
       const session = await supabase.auth.getSession();
       const token = session.data.session?.access_token ?? "";
+      const payload = [];
+      let n = 0;
+      for (const r of valid) {
+        n += 1;
+        const source = { ...r.source };
+        const file = imageState(source.image) === "file" ? photoByName.get(baseName(source.image ?? "")) : undefined;
+        if (file) {
+          setProgress(`Uploading flyer ${n}/${valid.length}…`);
+          try {
+            const blob = await flyerToCover(file);
+            const form = new FormData();
+            form.append("file", new File([blob], "cover.jpg", { type: "image/jpeg" }));
+            form.append("prefix", "event-cover");
+            const up = await fetch("/api/uploads/cover", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
+            const upJson = (await up.json().catch(() => null)) as { ok?: boolean; url?: string } | null;
+            if (up.ok && upJson?.ok && upJson.url) source.cover_url = upJson.url;
+          } catch {
+            /* import without a flyer rather than fail the event */
+          }
+        }
+        payload.push(source);
+      }
+      setProgress("Creating events…");
       const res = await fetch("/api/admin/events/import", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ events: valid.map((r) => r.source) }),
+        body: JSON.stringify({ events: payload }),
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; results?: Result[] } | null;
       if (!res.ok || !json?.ok) throw new Error(json?.error ?? "Import failed.");
@@ -83,6 +147,7 @@ export default function AdminEventImportPage() {
       setError(e instanceof Error ? e.message : "Import failed.");
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   }
 
@@ -118,6 +183,28 @@ export default function AdminEventImportPage() {
         />
         {parsed.error ? <p className="mt-2 text-sm text-rose-300">{parsed.error}</p> : null}
 
+        <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-white/15 p-4 text-sm hover:border-white/30">
+          <span className="material-symbols-outlined text-[22px] text-cyan-300">image</span>
+          <span>
+            <span className="font-bold text-white">Add flyers</span>{" "}
+            <span className="text-white/60">
+              Select the images from the Telegram export&apos;s <code>photos</code> folder. They&apos;re matched to events by filename and turned
+              into wide covers automatically.
+            </span>
+            {photos.length > 0 ? <span className="ml-2 text-emerald-300">{photos.length} selected</span> : null}
+          </span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              setPhotos(Array.from(e.target.files ?? []));
+              setResults(null);
+            }}
+          />
+        </label>
+
         {parsed.rows.length > 0 ? (
           <div className="mt-6 overflow-x-auto rounded-xl border border-white/10">
             <table className="w-full text-left text-sm">
@@ -128,6 +215,7 @@ export default function AdminEventImportPage() {
                   <th className="px-3 py-2">When (Tallinn)</th>
                   <th className="px-3 py-2">Where</th>
                   <th className="px-3 py-2">Type / styles</th>
+                  <th className="px-3 py-2">Flyer</th>
                   <th className="px-3 py-2">Status</th>
                 </tr>
               </thead>
@@ -141,6 +229,15 @@ export default function AdminEventImportPage() {
                       <td className="px-3 py-2 whitespace-nowrap">{r.row ? `${fmt(r.row.startsAt)} → ${fmt(r.row.endsAt)}` : "—"}</td>
                       <td className="px-3 py-2">{r.row ? `${r.row.venueName}, ${r.row.city}` : "—"}</td>
                       <td className="px-3 py-2">{r.row ? `${r.row.eventType}${r.row.styles.length ? ` · ${r.row.styles.join(", ")}` : ""}` : "—"}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        {(() => {
+                          const state = imageState(r.source?.image);
+                          if (state === "file") return <span className="text-emerald-300">✓ file</span>;
+                          if (state === "url") return <span className="text-emerald-300">✓ link</span>;
+                          if (state === "missing") return <span className="text-amber-300">not selected</span>;
+                          return <span className="text-white/40">default photo</span>;
+                        })()}
+                      </td>
                       <td className="px-3 py-2">
                         {result ? (
                           result.status === "created" && result.eventId ? (
@@ -177,7 +274,7 @@ export default function AdminEventImportPage() {
             className="rounded-full px-6 py-3 text-sm font-black text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40"
             style={{ backgroundImage: "linear-gradient(90deg, #00F5FF 0%, #FF00FF 100%)" }}
           >
-            {busy ? "Importing…" : `Import ${valid.length} event${valid.length === 1 ? "" : "s"}`}
+            {busy ? progress ?? "Importing…" : `Import ${valid.length} event${valid.length === 1 ? "" : "s"}`}
           </button>
           {results ? (
             <span className="text-sm text-white/60">
