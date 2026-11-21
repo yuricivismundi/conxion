@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Nav from "@/components/Nav";
 import { parseImportText, IMPORT_DEFAULTS } from "@/lib/events/bulk-import";
+import { flyerToCover, type FlyerCoverInfo } from "@/lib/events/flyer-cover";
 import { supabase } from "@/lib/supabase/client";
 
 type Result = { index: number; title: string; status: "created" | "duplicate" | "invalid" | "error"; eventId?: string; error?: string };
@@ -27,31 +28,22 @@ const EXAMPLE = `[
   }
 ]`;
 
-const COVER_W = 1920;
-const COVER_H = 1005;
-
 function baseName(path: string) {
   return path.split(/[\\/]/).pop()?.trim().toLowerCase() ?? "";
 }
 
-/** Portrait flyer → wide cover: blurred fill behind, the whole flyer centered, nothing cropped. */
-async function flyerToCover(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = COVER_W;
-  canvas.height = COVER_H;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas not supported.");
-  const cover = Math.max(COVER_W / bitmap.width, COVER_H / bitmap.height);
-  ctx.filter = "blur(40px) brightness(0.55)";
-  ctx.drawImage(bitmap, (COVER_W - bitmap.width * cover) / 2, (COVER_H - bitmap.height * cover) / 2, bitmap.width * cover, bitmap.height * cover);
-  ctx.filter = "none";
-  const contain = Math.min(COVER_W / bitmap.width, COVER_H / bitmap.height);
-  ctx.drawImage(bitmap, (COVER_W - bitmap.width * contain) / 2, (COVER_H - bitmap.height * contain) / 2, bitmap.width * contain, bitmap.height * contain);
-  bitmap.close();
-  return await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not encode image."))), "image/jpeg", 0.86)
-  );
+function coverInfo(row: NonNullable<ReturnType<typeof parseImportText>["rows"][number]["row"]>): FlyerCoverInfo {
+  const tz = IMPORT_DEFAULTS.timeZone;
+  const day = new Date(row.startsAt).toLocaleDateString("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+  const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
+  const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
+  return {
+    title: row.title,
+    organizer: row.organizerName,
+    when: `${day} · ${time(row.startsAt)}–${time(row.endsAt)}`,
+    where: [row.venueName, row.city].filter(Boolean).join(" · "),
+    styles: row.styles.map(cap).join(" · "),
+  };
 }
 
 function fmt(iso: string) {
@@ -122,7 +114,7 @@ export default function AdminEventImportPage() {
         if (file) {
           setProgress(`Uploading flyer ${n}/${valid.length}…`);
           try {
-            const blob = await flyerToCover(file);
+            const blob = await flyerToCover(file, coverInfo(r.row!));
             const form = new FormData();
             form.append("file", new File([blob], "cover.jpg", { type: "image/jpeg" }));
             form.append("prefix", "event-cover");

@@ -59,7 +59,15 @@ export async function POST(req: Request) {
       const existing = existingKeys.get(key);
       if (existing) {
         // Re-importing refreshes the organizer on events this admin imported earlier.
-        const warn = existing.host === authData.user.id ? await markCurated(service, existing.id, existing.host, p.row.organizerName) : null;
+        const mine = existing.host === authData.user.id;
+        const warn = mine ? await markCurated(service, existing.id, existing.host, p.row.organizerName) : null;
+        if (mine && p.row.coverUrl) {
+          // Re-importing with a flyer refreshes the cover.
+          await service
+            .from("events")
+            .update({ cover_url: p.row.coverUrl, cover_status: "approved", cover_reviewed_by: authData.user.id, cover_reviewed_at: new Date().toISOString() })
+            .eq("id", existing.id);
+        }
         results.push({ index: p.index, title, status: "duplicate", eventId: existing.id, error: warn ?? undefined });
         continue;
       }
