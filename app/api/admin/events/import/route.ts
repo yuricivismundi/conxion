@@ -86,7 +86,11 @@ export async function POST(req: Request) {
           .eq("id", eventId);
       }
       if (eventId) {
-        await service.rpc("cx_ensure_event_thread", { p_event_id: eventId, p_actor: authData.user.id, p_requester: null }).catch(() => null);
+        try {
+          await service.rpc("cx_ensure_event_thread", { p_event_id: eventId, p_actor: authData.user.id, p_requester: null });
+        } catch {
+          // Best effort only.
+        }
       }
       results.push({ index: p.index, title, status: "created", eventId });
     }
