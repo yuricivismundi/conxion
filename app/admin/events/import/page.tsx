@@ -22,7 +22,8 @@ const EXAMPLE = `[
     "styles": "bachata, salsa",
     "description": "Two rooms, DJ X. Entry 10 EUR.",
     "link": "https://t.me/channel/123",
-    "image": "photos/photo_12@27-11-2026_10-00-00.jpg"
+    "image": "photos/photo_12@27-11-2026_10-00-00.jpg",
+    "organizer": "Studio name"
   }
 ]`;
 
@@ -166,7 +167,7 @@ export default function AdminEventImportPage() {
         <h1 className="text-2xl font-black text-white">Import events</h1>
         <p className="mt-2 text-sm text-white/60">
           Paste a JSON array or tab-separated rows with a header (title, date, start, end, venue, address, city, country, type, styles,
-          description, link). Times are {IMPORT_DEFAULTS.timeZone}. City defaults to {IMPORT_DEFAULTS.city}. Duplicates (same title and
+          description, link, image, organizer). Times are {IMPORT_DEFAULTS.timeZone}. City defaults to {IMPORT_DEFAULTS.city}. Duplicates (same title and
           start) are skipped. Each event gets a note with the source link and &quot;Organizer? Message us to manage or remove&quot;.
         </p>
 
@@ -225,7 +226,14 @@ export default function AdminEventImportPage() {
                   return (
                     <tr key={r.index} className="border-t border-white/5 align-top">
                       <td className="px-3 py-2 text-white/40">{r.index + 1}</td>
-                      <td className="px-3 py-2 font-semibold text-white">{r.row?.title ?? String(r.source?.title ?? "—")}</td>
+                      <td className="px-3 py-2 font-semibold text-white">
+                        {r.row?.title ?? String(r.source?.title ?? "—")}
+                        {r.row ? (
+                          <span className={`block text-xs font-normal ${r.row.organizerName ? "text-white/50" : "text-amber-300"}`}>
+                            {r.row.organizerName ? `by ${r.row.organizerName}` : "no organizer"}
+                          </span>
+                        ) : null}
+                      </td>
                       <td className="px-3 py-2 whitespace-nowrap">{r.row ? `${fmt(r.row.startsAt)} → ${fmt(r.row.endsAt)}` : "—"}</td>
                       <td className="px-3 py-2">{r.row ? `${r.row.venueName}, ${r.row.city}` : "—"}</td>
                       <td className="px-3 py-2">{r.row ? `${r.row.eventType}${r.row.styles.length ? ` · ${r.row.styles.join(", ")}` : ""}` : "—"}</td>
@@ -241,9 +249,12 @@ export default function AdminEventImportPage() {
                       <td className="px-3 py-2">
                         {result ? (
                           result.status === "created" && result.eventId ? (
-                            <Link href={`/events/${result.eventId}`} className="text-emerald-300 underline">
-                              created
-                            </Link>
+                            <>
+                              <Link href={`/events/${result.eventId}`} className="text-emerald-300 underline">
+                                created
+                              </Link>
+                              {result.error ? <span className="block text-xs text-amber-300">{result.error}</span> : null}
+                            </>
                           ) : (
                             <span className={result.status === "duplicate" ? "text-amber-300" : "text-rose-300"}>
                               {result.status}

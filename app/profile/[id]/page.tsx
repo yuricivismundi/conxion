@@ -2214,7 +2214,10 @@ function MemberProfilePage() {
             const mappedTrips = tripsRes.error ? [] : mapTripRows((tripsRes.data ?? []) as unknown[]);
             setTrips(mappedTrips);
 
-            const hostedEvents = hostedEventsRes.error ? [] : mapEventRows((hostedEventsRes.data ?? []) as unknown[]);
+            // Curated (admin-imported) events belong to their organizers, not to the admin's profile.
+            const hostedEvents = hostedEventsRes.error
+              ? []
+              : mapEventRows((hostedEventsRes.data ?? []) as unknown[]).filter((event) => !event.curated);
             const memberRows = memberEventsRes.error ? [] : mapEventMemberRows((memberEventsRes.data ?? []) as unknown[]);
 
             const hostedEventIds = new Set(hostedEvents.map((event) => event.id));

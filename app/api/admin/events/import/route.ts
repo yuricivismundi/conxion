@@ -8,6 +8,16 @@ import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-serve
 
 type ImportResult = { index: number; title: string; status: "created" | "duplicate" | "invalid" | "error"; eventId?: string; error?: string };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function markCurated(service: any, eventId: string, hostUserId: string, organizerName: string | null) {
+  // Show the real organizer, not the importing admin (needs scripts/sql/2026-11-21_events_curated_organizer.sql).
+  const { error } = await service.from("events").update({ curated: true, organizer_name: organizerName }).eq("id", eventId);
+  if (error) return `curated fields not saved (run the 2026-11-21 SQL): ${error.message}`;
+  // create_event adds the creator as a "host" attendee; the admin isn't attending.
+  await service.from("event_members").delete().eq("event_id", eventId).eq("user_id", hostUserId).eq("status", "host");
+  return null;
+}
+
 export async function POST(req: Request) {
   try {
     const token = getBearerToken(req);
@@ -28,11 +38,11 @@ export async function POST(req: Request) {
 
     const parsed = inputs.map((input, i) => normalizeImportRow(input, i));
     const starts = parsed.map((p) => p.row?.startsAt).filter((v): v is string => Boolean(v));
-    const existingKeys = new Set<string>();
+    const existingKeys = new Map<string, { id: string; host: string }>();
     if (starts.length > 0) {
-      const { data: existing } = await service.from("events").select("title,starts_at").in("starts_at", starts);
-      for (const e of (existing ?? []) as Array<{ title: string; starts_at: string }>) {
-        existingKeys.add(`${e.title.trim().toLowerCase()}|${new Date(e.starts_at).toISOString()}`);
+      const { data: existing } = await service.from("events").select("id,title,starts_at,host_user_id").in("starts_at", starts);
+      for (const e of (existing ?? []) as Array<{ id: string; title: string; starts_at: string; host_user_id: string }>) {
+        existingKeys.set(`${e.title.trim().toLowerCase()}|${new Date(e.starts_at).toISOString()}`, { id: e.id, host: e.host_user_id });
       }
     }
 
@@ -46,8 +56,11 @@ export async function POST(req: Request) {
         continue;
       }
       const key = `${p.row.title.toLowerCase()}|${p.row.startsAt}`;
-      if (existingKeys.has(key)) {
-        results.push({ index: p.index, title, status: "duplicate" });
+      const existing = existingKeys.get(key);
+      if (existing) {
+        // Re-importing refreshes the organizer on events this admin imported earlier.
+        const warn = existing.host === authData.user.id ? await markCurated(service, existing.id, existing.host, p.row.organizerName) : null;
+        results.push({ index: p.index, title, status: "duplicate", eventId: existing.id, error: warn ?? undefined });
         continue;
       }
       const { data, error } = await rpcClient.rpc("create_event", {
@@ -76,8 +89,9 @@ export async function POST(req: Request) {
         results.push({ index: p.index, title, status: "error", error: error.message ?? "create_event failed" });
         continue;
       }
-      existingKeys.add(key);
       const eventId = typeof data === "string" ? data : undefined;
+      if (eventId) existingKeys.set(key, { id: eventId, host: authData.user.id });
+      const curatedWarning = eventId ? await markCurated(service, eventId, authData.user.id, p.row.organizerName) : null;
       if (eventId && p.row.coverUrl) {
         // Admin-curated: no need to send the cover through photo review.
         await service
@@ -92,7 +106,7 @@ export async function POST(req: Request) {
           // Best effort only.
         }
       }
-      results.push({ index: p.index, title, status: "created", eventId });
+      results.push({ index: p.index, title, status: "created", eventId, error: curatedWarning ?? undefined });
     }
 
     return NextResponse.json({
