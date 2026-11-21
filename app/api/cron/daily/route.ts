@@ -21,6 +21,11 @@ const SEND_GAP_MS = 600; // stay under Resend's ~2 requests/second
 const MAX_EMAILS_PER_RUN = 80; // keeps the run inside the time limit
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// Filled only in test mode (?user=...) so you can see why someone was skipped.
+let debugLog: string[] | null = null;
+const debug = (line: string) => {
+  if (debugLog) debugLog.push(line);
+};
 
 type Service = ReturnType<typeof getSupabaseServiceClient>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -39,26 +44,36 @@ async function photoReminders(service: Service, budget: { left: number }, onlyUs
   const now = Date.now();
   const from = new Date(now - 72 * 3600 * 1000).toISOString();
   const to = new Date(now - 48 * 3600 * 1000).toISOString();
-  const { data } = await db(service)
+  const { data, error } = await db(service)
     .from("profiles")
     .select("user_id,avatar_path,avatar_url,created_at")
     .gte("created_at", from)
     .lt("created_at", to)
     .is("avatar_path", null)
     .limit(200);
-  const rows = ((data ?? []) as Array<{ user_id: string; avatar_url: string | null }>).filter((r) => !onlyUser || r.user_id === onlyUser);
+  if (error) debug(`photo: query error: ${error.message}`);
+  const all = (data ?? []) as Array<{ user_id: string; avatar_url: string | null }>;
+  const rows = all.filter((r) => !onlyUser || r.user_id === onlyUser);
+  debug(`photo: ${all.length} member(s) without photo signed up ${from} – ${to}; test user ${rows.length ? "is" : "is NOT"} among them`);
   let sent = 0;
   for (const row of rows) {
     if (budget.left <= 0) break;
-    if ((row.avatar_url ?? "").trim()) continue;
+    if ((row.avatar_url ?? "").trim()) {
+      debug(`photo: skipped ${row.user_id}: has avatar_url`);
+      continue;
+    }
     const meta = await userMeta(service, row.user_id);
-    if (!meta || meta.photo_reminder_sent_at || meta[EMAIL_OPT_OUT_KEY]) continue;
+    if (!meta || meta.photo_reminder_sent_at || meta[EMAIL_OPT_OUT_KEY]) {
+      debug(`photo: skipped ${row.user_id}: ${!meta ? "no auth user" : meta[EMAIL_OPT_OUT_KEY] ? "unsubscribed" : "already reminded"}`);
+      continue;
+    }
     const res = await sendAppEmail({
       kind: "photo_reminder",
       recipientUserId: row.user_id,
       unsubscribePath: unsubscribePath(row.user_id),
       idempotencySeed: "once",
     });
+    if (!res.ok) debug(`photo: email to ${row.user_id} not sent: ${"error" in res ? res.error : "unknown"}`);
     if (res.ok) {
       sent += 1;
       budget.left -= 1;
@@ -72,7 +87,9 @@ async function photoReminders(service: Service, budget: { left: number }, onlyUs
 function eventLine(e: { startsAt: string; title: string; venueName: string | null }) {
   const day = new Date(e.startsAt).toLocaleDateString("en-GB", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" }).replace(",", "");
   const time = new Date(e.startsAt).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
-  return `${day} · ${time} — ${e.title}${e.venueName ? ` · ${e.venueName}` : ""}`;
+  const venue = (e.venueName ?? "").trim();
+  const showVenue = venue && !e.title.toLowerCase().includes(venue.toLowerCase());
+  return `${day} · ${time} — ${e.title}${showVenue ? ` · ${venue}` : ""}`;
 }
 
 async function weeklyDigest(service: Service, budget: { left: number }, onlyUser: string | null) {
@@ -94,17 +111,22 @@ async function weeklyDigest(service: Service, budget: { left: number }, onlyUser
     entry.lines.push(eventLine(e));
     byCity.set(key, entry);
   }
+  debug(`digest: events in next 7 days by city: ${[...byCity.values()].map((c) => `${c.city}=${c.lines.length}`).join(", ") || "none"}`);
   if (byCity.size === 0) return 0;
 
   const weekSeed = now.toISOString().slice(0, 10);
   let sent = 0;
   for (const [key, entry] of byCity) {
     const { data: members } = await db(service).from("profiles").select("user_id,city").ilike("city", key).limit(1000);
+    if (onlyUser) debug(`digest: ${entry.city}: test user is ${((members ?? []) as Array<{ user_id: string }>).some((r) => r.user_id === onlyUser) ? "" : "NOT "}a member of this city`);
     const lines = entry.lines.length > 8 ? [...entry.lines.slice(0, 8), `…and ${entry.lines.length - 8} more`] : entry.lines;
     for (const m of ((members ?? []) as Array<{ user_id: string }>).filter((r) => !onlyUser || r.user_id === onlyUser)) {
       if (budget.left <= 0) return sent;
       const meta = await userMeta(service, m.user_id);
-      if (!meta || meta[EMAIL_OPT_OUT_KEY] || meta.digest_last_sent_on === weekSeed) continue;
+      if (!meta || meta[EMAIL_OPT_OUT_KEY] || meta.digest_last_sent_on === weekSeed) {
+        debug(`digest: skipped ${m.user_id}: ${!meta ? "no auth user" : meta[EMAIL_OPT_OUT_KEY] ? "unsubscribed" : "already sent this week"}`);
+        continue;
+      }
       const res = await sendAppEmail({
         kind: "weekly_digest",
         recipientUserId: m.user_id,
@@ -113,6 +135,7 @@ async function weeklyDigest(service: Service, budget: { left: number }, onlyUser
         unsubscribePath: unsubscribePath(m.user_id),
         idempotencySeed: weekSeed,
       });
+      if (!res.ok) debug(`digest: email to ${m.user_id} not sent: ${"error" in res ? res.error : "unknown"}`);
       if (res.ok) {
         sent += 1;
         budget.left -= 1;
@@ -142,6 +165,11 @@ export async function GET(req: Request) {
   const forceDigest = url.searchParams.get("digest") === "1";
   // Testing: ?user=<user id> limits everything to that one member (and ?digest=1 runs the digest any day).
   const onlyUser = url.searchParams.get("user");
+  debugLog = onlyUser ? [] : null;
+  if (onlyUser) {
+    const { data: p } = await db(service).from("profiles").select("city,avatar_path,created_at").eq("user_id", onlyUser).maybeSingle();
+    debug(`test user profile: ${p ? `city=${JSON.stringify(p.city)}, photo=${p.avatar_path ? "yes" : "no"}, created=${p.created_at}` : "NOT FOUND"}`);
+  }
   const isMondayInTallinn = new Date().toLocaleDateString("en-GB", { timeZone: TZ, weekday: "long" }) === "Monday";
   try {
     result.photoReminders = await photoReminders(service, budget, onlyUser);
@@ -150,5 +178,6 @@ export async function GET(req: Request) {
     result.error = e instanceof Error ? e.message : String(e);
   }
   result.ms = Date.now() - started;
+  if (debugLog) result.debug = debugLog;
   return NextResponse.json(result);
 }

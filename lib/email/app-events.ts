@@ -229,7 +229,8 @@ export async function sendAppEmail(params: AppEmailParams) {
   }
   const ctaUrl = absoluteAppUrl(buildCtaPath(params));
   const rendered = renderBrandedEmail({
-    recipientName: params.recipientNameOverride?.trim() || recipient?.displayName || "Member",
+    // Greet by first name ("Hi Yuri," not "Hi Yuri Bucio,").
+    recipientName: (params.recipientNameOverride?.trim() || recipient?.displayName || "Member").split(/\s+/)[0],
     eyebrow: copy.eyebrow,
     title: copy.title,
     intro: copy.intro,
