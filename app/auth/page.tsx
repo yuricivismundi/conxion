@@ -16,7 +16,7 @@ type SentState = {
 
 type ExistingSessionState = {
   email: string;
-  continuePath: "/onboarding/age" | "/onboarding/profile";
+  continuePath: "/onboarding/start";
 };
 
 const BRAND = {
@@ -199,7 +199,7 @@ function AuthPageContent() {
         );
         setExistingSession({
           email: normalizeEmail(sessionRes.data.session?.user?.email ?? ""),
-          continuePath: ageConfirmed ? "/onboarding/profile" : "/onboarding/age",
+          continuePath: "/onboarding/start",
         });
         setSessionChecking(false);
       } catch (err: unknown) {

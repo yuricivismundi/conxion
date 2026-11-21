@@ -36,6 +36,7 @@ import {
 } from "@/lib/events/model";
 import { canPostToEventThread, eventAccessTypeShortLabel, eventThreadTabLabel, isEventDiscoverable } from "@/lib/events/access";
 import { cx } from "@/lib/cx";
+import { SUPPORT_EMAIL } from "@/lib/community";
 
 type EventAction = "join" | "request" | "cancel_request" | "leave" | "interested" | "not_interested";
 type EventResponseState = "interested" | "going" | "waitlist" | "request_sent";
@@ -2326,18 +2327,40 @@ export default function EventDetailsPage() {
                     ) : null}
                   </div>
                 ) : null}
-                <div className="mt-4 border-t border-white/8 pt-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Hosted by</p>
-                  <div className="mt-3 flex items-center gap-3">
-                    <div className="relative h-12 w-12 overflow-hidden rounded-full bg-[#15171a]">
-                      {host?.avatarUrl ? <Image src={host.avatarUrl} alt={host.displayName} fill className="object-cover" sizes="48px" /> : null}
+                {event.curated ? (
+                  <div className="mt-4 border-t border-white/8 pt-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Organized by</p>
+                    <div className="mt-3 flex items-center gap-3">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#15171a]">
+                        <span className="material-symbols-outlined text-[22px] text-cyan-200">storefront</span>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-white">{event.organizerName ?? "Local organizer"}</p>
+                        <p className="text-xs text-slate-400">Listed by ConXion from public info</p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-white">{host?.displayName ?? "Event host"}</p>
-                      <p className="text-xs text-slate-400">{[host?.city, host?.country].filter(Boolean).join(", ") || "ConXion organizer"}</p>
+                    <a
+                      href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Organizer request: ${event.title}`)}`}
+                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-200 hover:text-cyan-100"
+                    >
+                      <span className="material-symbols-outlined text-[15px]">verified</span>
+                      Is this your event? Manage or remove it
+                    </a>
+                  </div>
+                ) : (
+                  <div className="mt-4 border-t border-white/8 pt-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Hosted by</p>
+                    <div className="mt-3 flex items-center gap-3">
+                      <div className="relative h-12 w-12 overflow-hidden rounded-full bg-[#15171a]">
+                        {host?.avatarUrl ? <Image src={host.avatarUrl} alt={host.displayName} fill className="object-cover" sizes="48px" /> : null}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-white">{host?.displayName ?? "Event host"}</p>
+                        <p className="text-xs text-slate-400">{[host?.city, host?.country].filter(Boolean).join(", ") || "ConXion organizer"}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
             </article>
 

@@ -8,7 +8,9 @@ export type AppEmailKind =
   | "welcome_member"
   | "support_case_received"
   | "support_case_updated"
-  | "pro_upgrade";
+  | "pro_upgrade"
+  | "photo_reminder"
+  | "weekly_digest";
 
 export type AppEmailParams = {
   kind: AppEmailKind;
@@ -36,6 +38,11 @@ export type AppEmailParams = {
   supportSubject?: string | null;
   supportStatus?: string | null;
   idempotencySeed?: string | null;
+  /** weekly_digest: one line per event, and the member's city. */
+  digestLines?: string[] | null;
+  digestCity?: string | null;
+  /** Path of a one-click unsubscribe link, shown in the footer. */
+  unsubscribePath?: string | null;
 };
 
 export type EmailCopy = {

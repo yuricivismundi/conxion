@@ -220,7 +220,13 @@ export async function sendAppEmail(params: AppEmailParams) {
     activityTitle: params.activityTitle,
     activityHappenedAt: params.activityHappenedAt,
     unreadCount: params.unreadCount,
+    digestLines: params.digestLines,
+    digestCity: params.digestCity,
   });
+  if (params.unsubscribePath) {
+    copy.footerLinkLabel = "Unsubscribe from these emails";
+    copy.footerLinkUrl = params.unsubscribePath;
+  }
   const ctaUrl = absoluteAppUrl(buildCtaPath(params));
   const rendered = renderBrandedEmail({
     recipientName: params.recipientNameOverride?.trim() || recipient?.displayName || "Member",

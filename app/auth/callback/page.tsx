@@ -139,7 +139,7 @@ function AuthCallbackContent() {
           sessionResult.data.session.user?.user_metadata?.age_confirmed_at ||
             sessionResult.data.session.user?.user_metadata?.age_confirmed === true
         );
-        const nextPath = profile.data ? "/connections" : ageConfirmed ? "/onboarding/profile" : "/onboarding/age";
+        const nextPath = profile.data ? "/connections" : "/onboarding/start";
         setMessage("You're in. Redirecting...");
         setProgress(100);
         setDetail(null);

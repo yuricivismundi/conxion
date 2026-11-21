@@ -170,7 +170,7 @@ async function fetchDancePageActivity(userId: string): Promise<{ upcoming: Upcom
         .in("status", ["host", "going"]),
       service
         .from("events")
-        .select("id")
+        .select("*")
         .eq("host_user_id", userId)
         .gte("starts_at", nowIso),
       service
@@ -181,7 +181,10 @@ async function fetchDancePageActivity(userId: string): Promise<{ upcoming: Upcom
         .limit(30),
     ]);
 
-    const hostIds = new Set<string>((hostedRes.data ?? []).map((r: { id: string }) => r.id));
+    // Curated (admin-imported) events aren't the host's own events: keep them off the Dance Page.
+    const hostIds = new Set<string>(
+      ((hostedRes.data ?? []) as Array<{ id: string; curated?: boolean | null }>).filter((r) => r.curated !== true).map((r) => r.id)
+    );
     for (const row of (membersRes.data ?? []) as Array<{ event_id: string; status: string }>) {
       if (row.status === "host") hostIds.add(row.event_id);
     }

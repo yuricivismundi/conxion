@@ -27,7 +27,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: "ConXion — Dance Networking",
-  description: "Discover dancers, teachers, and events. Connect, practise, travel, and grow with the global dance community.",
+  description: "Your dance profile, events, trips and hosting, in one app. Find dancers, socials and hosts when you travel, and share your Dance Page.",
   icons: {
     icon: "/branding/CONXION-2-favicon.png?v=17",
     shortcut: "/branding/CONXION-2-favicon.png?v=17",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
   openGraph: {
     siteName: "ConXion",
     title: "ConXion — Dance Networking",
-    description: "Discover dancers, teachers, and events. Connect, practise, travel, and grow with the global dance community.",
+    description: "Your dance profile, events, trips and hosting, in one app. Find dancers, socials and hosts when you travel, and share your Dance Page.",
     // Replace with a proper 1200×630 social share image when available
     images: [
       {
@@ -51,7 +51,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "ConXion — Dance Networking",
-    description: "Discover dancers, teachers, and events. Connect, practise, travel, and grow with the global dance community.",
+    description: "Your dance profile, events, trips and hosting, in one app. Find dancers, socials and hosts when you travel, and share your Dance Page.",
     images: ["/branding/CONXION-2.png"],
   },
 };

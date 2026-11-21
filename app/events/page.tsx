@@ -1128,7 +1128,7 @@ function EventsExplorePageContent() {
               <span className="truncate">{compactLocation(event, isAuthenticated)}</span>
               {event.styles.length ? (
                 <>
-                  <span className="text-white/40">,</span>
+                  <span className="text-white/40">·</span>
                   <span className="truncate text-cyan-100/85">{event.styles.slice(0, 2).join(", ")}</span>
                 </>
               ) : null}

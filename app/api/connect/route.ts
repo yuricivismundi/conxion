@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { findPendingPairRequestConflict } from "@/lib/requests/pending-pair-conflicts";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
+import { hasProfilePhoto, PHOTO_REQUIRED_CODE, PHOTO_REQUIRED_MESSAGE, PHOTO_REQUIRED_TO_CONNECT } from "@/lib/profile/photo-nudge";
 
 function getSupabaseUserClient(token: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -57,6 +58,23 @@ export async function POST(req: Request) {
     }
     if (authData.user.id !== requesterId) {
       return NextResponse.json({ ok: false, error: "Requester does not match session user." }, { status: 403 });
+    }
+
+    if (PHOTO_REQUIRED_TO_CONNECT) {
+      const photoRes = await (getSupabaseServiceClient() as unknown as {
+        from: (t: string) => {
+          select: (c: string) => {
+            eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: { avatar_path?: string | null; avatar_url?: string | null } | null }> };
+          };
+        };
+      })
+        .from("profiles")
+        .select("avatar_path,avatar_url")
+        .eq("user_id", requesterId)
+        .maybeSingle();
+      if (!hasProfilePhoto(photoRes.data)) {
+        return NextResponse.json({ ok: false, code: PHOTO_REQUIRED_CODE, error: PHOTO_REQUIRED_MESSAGE }, { status: 403 });
+      }
     }
 
     const contextRaw = payload.connect_context ?? (payload.trip_id ? "traveller" : "member");

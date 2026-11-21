@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sendAppEmailBestEffort } from "@/lib/email/app-events";
+import { sendFounderWelcomeMessage } from "@/lib/onboarding/welcome-dm";
 import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-server-client";
 
 export async function POST(req: Request) {
@@ -19,6 +20,11 @@ export async function POST(req: Request) {
       kind: "welcome_member",
       recipientUserId: authData.user.id,
       idempotencySeed: authData.user.created_at ?? new Date().toISOString().slice(0, 10),
+    });
+
+    // Personal welcome chat from the founder (best effort, never blocks onboarding).
+    await sendFounderWelcomeMessage(authData.user.id).catch((error: unknown) => {
+      console.error("[welcome-dm] failed", error);
     });
 
     return NextResponse.json({ ok: true });

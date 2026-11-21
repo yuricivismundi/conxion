@@ -148,11 +148,16 @@ export function buildCtaPath(params: AppEmailParams) {
     case "event_request_declined":
       return params.eventId ? `/events/${params.eventId}` : "/events";
     case "welcome_member":
+      return "/events";
     case "pro_upgrade":
       return "/discover";
     case "support_case_received":
     case "support_case_updated":
       return params.supportClaimId ? `/support/cases/${params.supportClaimId}` : "/support";
+    case "photo_reminder":
+      return "/me/edit?need=photo";
+    case "weekly_digest":
+      return "/events";
   }
 }
 
@@ -172,6 +177,8 @@ export function buildEmailCopy(params: {
   ticketCode?: string | null;
   supportSubject?: string | null;
   supportStatus?: string | null;
+  digestLines?: string[] | null;
+  digestCity?: string | null;
 }): EmailCopy {
   const tripLabel = formatTripLabel(params.trip);
   const eventLabel = formatEventLabel(params.event);
@@ -279,19 +286,18 @@ export function buildEmailCopy(params: {
       return {
         eyebrow: "Welcome to ConXion",
         subject: "You're in — welcome to ConXion",
-        title: "Your dance world, connected",
-        intro: "ConXion is where dancers find each other — to travel together, host each other, join events, and book private classes. You're now part of it.",
+        title: "Welcome to ConXion",
+        intro: "You're in, and it's free while we're in beta. Here's what you can do right away:",
         details: [
-          "Connect with dancers in your city or abroad",
-          "Plan trips and coordinate who travels together",
-          "Offer or request hosting with trusted members",
-          "Join private events and workshops",
-          "Book or offer private lessons",
+          "See what's on in your city this week",
+          "Find dancers by city and style, and connect",
+          "Turn on your Dance Page: one link for your Instagram bio",
+          "Plan a dance trip and see who else is going",
         ],
         detailStyle: "list",
-        ctaLabel: "Explore ConXion",
+        ctaLabel: "See events near you",
         footerNote: "",
-        ctaHint: "Start by searching for dancers near you or browse upcoming events.",
+        ctaHint: "Something broken or confusing? Reply to this email, I read everything. Yuri",
       };
     case "support_case_received":
       return {
@@ -313,6 +319,31 @@ export function buildEmailCopy(params: {
         ctaLabel: "Open support",
         footerNote: "",
       };
+    case "photo_reminder":
+      return {
+        eyebrow: "Your profile",
+        subject: "Add a photo so dancers recognize you",
+        title: "One thing missing: your photo",
+        intro:
+          "A clear photo helps people recognize you at socials, and you'll need one to send connection requests or ask for hosting. It takes 30 seconds.",
+        details: [],
+        ctaLabel: "Add my photo",
+        footerNote: "",
+      };
+    case "weekly_digest": {
+      const city = (params.digestCity ?? "").trim() || "your city";
+      const lines = params.digestLines ?? [];
+      return {
+        eyebrow: `This week in ${city}`,
+        subject: `This week in ${city}: ${lines.length} dance event${lines.length === 1 ? "" : "s"}`,
+        title: `Dancing in ${city} this week`,
+        intro: "Here's what's on. Open an event to see the details and who's going.",
+        details: lines,
+        detailStyle: "list",
+        ctaLabel: "See all events",
+        footerNote: "",
+      };
+    }
     case "pro_upgrade":
       return {
         eyebrow: "Plus Active",

@@ -45,6 +45,9 @@ export type EventRecord = {
   coverReviewedAt: string | null;
   coverReviewNote: string | null;
   hiddenByAdmin: boolean;
+  /** Imported by an admin from public info; the host account is not the organizer. */
+  curated: boolean;
+  organizerName: string | null;
   hiddenReason: string | null;
   links: EventLink[];
   status: EventStatus;
@@ -242,6 +245,8 @@ export function mapEventRows(rows: unknown[]): EventRecord[] {
         coverReviewedAt: pickNullableString(row, "cover_reviewed_at"),
         coverReviewNote: pickNullableString(row, "cover_review_note"),
         hiddenByAdmin: row.hidden_by_admin === true,
+        curated: row.curated === true,
+        organizerName: pickNullableString(row, "organizer_name"),
         hiddenReason: pickNullableString(row, "hidden_reason"),
         links: parseLinks(row.links),
         status: normalizeEventStatus(pickString(row, "status")),
@@ -326,12 +331,13 @@ export function mapProfileRows(rows: unknown[]): Record<string, LiteProfile> {
   return map;
 }
 
-export function pickEventFallbackHeroUrl(event: Pick<EventRecord, "city" | "country">) {
-  const sampleSeed = [event.city, event.country].filter(Boolean).join("|").toLowerCase();
+export function pickEventFallbackHeroUrl(event: Pick<EventRecord, "city" | "country"> & { id?: string; title?: string }) {
+  // Vary by event (id/title) so a city's events don't all share one picture.
+  const sampleSeed = (event.id || event.title || [event.city, event.country].filter(Boolean).join("|")).toLowerCase();
   return EVENT_SAMPLE_HEROES[stableSampleHeroIndex(sampleSeed)];
 }
 
-export function pickEventHeroUrl(event: Pick<EventRecord, "coverUrl" | "coverStatus" | "city" | "country">) {
+export function pickEventHeroUrl(event: Pick<EventRecord, "coverUrl" | "coverStatus" | "city" | "country"> & { id?: string; title?: string }) {
   if (event.coverUrl && event.coverStatus !== "rejected") return event.coverUrl;
   return pickEventFallbackHeroUrl(event);
 }
