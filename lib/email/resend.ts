@@ -20,6 +20,7 @@ export function isResendConfigured() {
 export async function sendResendEmail(params: SendResendEmailParams): Promise<SendResendEmailResult> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const from = process.env.RESEND_FROM_EMAIL?.trim();
+  const replyTo = (process.env.RESEND_REPLY_TO || process.env.BETA_FEEDBACK_EMAIL || "").trim();
 
   if (!apiKey || !from) {
     return { ok: false, skipped: true, error: "Resend is not configured." };
@@ -39,6 +40,8 @@ export async function sendResendEmail(params: SendResendEmailParams): Promise<Se
       subject: params.subject,
       html: params.html,
       text: params.text,
+      // Replies ("Reply to this email, I read everything") must reach a real inbox.
+      ...(replyTo ? { reply_to: replyTo } : {}),
     }),
   });
 
