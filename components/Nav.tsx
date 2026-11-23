@@ -94,7 +94,13 @@ export default function Nav({ title }: NavProps) {
           !profileExistsRes.error && !profileExistsRes.data;
 
         if (profileMissing) {
-          await supabase.auth.signOut();
+          // A brand-new member has a session but no profile until they finish /onboarding/start.
+          // Never sign them out here (this also runs in other open tabs and used to kick new
+          // members out mid-signup); send this tab to finish signup instead.
+          const path = typeof window !== "undefined" ? window.location.pathname : "";
+          if (!path.startsWith("/onboarding") && !path.startsWith("/auth")) {
+            window.location.assign("/onboarding/start");
+          }
           if (!cancelled) {
             setIsAuthenticated(false);
             setCurrentUserId(null);
