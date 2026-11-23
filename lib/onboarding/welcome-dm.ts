@@ -57,6 +57,28 @@ export async function sendFounderWelcomeMessage(recipientUserId: string) {
   });
   if (sent.error) return { ok: false as const, error: sent.error.message ?? "Could not send message." };
 
+  // Open the chat for the member so it shows under Active and they can reply right away,
+  // without spending one of their monthly chat activations.
+  const now = new Date();
+  const monthLater = new Date(now);
+  monthLater.setMonth(monthLater.getMonth() + 1);
+  await (service as unknown as {
+    from: (t: string) => {
+      update: (v: Record<string, unknown>) => { eq: (k: string, v: string) => { eq: (k: string, v: string) => Promise<unknown> } };
+    };
+  })
+    .from("thread_participants")
+    .update({
+      messaging_state: "active",
+      archived_at: null,
+      activated_at: now.toISOString(),
+      activation_cycle_start: now.toISOString(),
+      activation_cycle_end: monthLater.toISOString(),
+      state_changed_at: now.toISOString(),
+    })
+    .eq("thread_id", threadId)
+    .eq("user_id", recipientUserId);
+
   const threadToken = `direct:${threadId}`;
   await insertNotificationCompat({
     serviceClient: service,
