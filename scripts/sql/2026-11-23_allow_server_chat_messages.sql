@@ -15,7 +15,9 @@ begin
   end if;
 
   -- Server-side inserts (service role key) are trusted.
-  if auth.role() = 'service_role' then
+  if coalesce(auth.role(), '') = 'service_role'
+     or coalesce(current_setting('request.jwt.claim.role', true), '') = 'service_role'
+     or coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = 'service_role' then
     return new;
   end if;
 
