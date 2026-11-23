@@ -1,4 +1,4 @@
--- Let the server (service role) post normal chat messages, e.g. the founder's welcome message
+-- Let the server (service role) and admins post normal chat messages, e.g. the founder's welcome message
 -- to new members. Members' own messages still need an accepted request (unchanged rule).
 -- Once a text message exists in a thread, the existing rule lets the recipient reply.
 -- Safe to re-run.
@@ -14,10 +14,9 @@ begin
     return new;
   end if;
 
-  -- Server-side inserts (service role key) are trusted.
-  if coalesce(auth.role(), '') = 'service_role'
-     or coalesce(current_setting('request.jwt.claim.role', true), '') = 'service_role'
-     or coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = 'service_role' then
+  -- Trusted senders: the server (service role key) and admins (e.g. the founder's welcome message).
+  if coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = 'service_role'
+     or exists (select 1 from public.admins a where a.user_id = new.sender_id) then
     return new;
   end if;
 
