@@ -572,7 +572,10 @@ function AuthPageContent() {
                 </Link>
 
                 <p className="mt-2 text-sm" style={{ color: BRAND.muted }}>
-                  We emailed you a login link.
+                  We emailed you a link. Open it on this device to continue.
+                </p>
+                <p className="mx-auto mt-2 max-w-xs text-xs" style={{ color: BRAND.muted }}>
+                  Got more than one email? Only the newest link works.
                 </p>
                 <div className="mx-auto mt-4 inline-flex rounded-lg border border-cyan-300/20 bg-cyan-400/10 px-3 py-1.5">
                   <span className="text-sm font-semibold" style={{ color: BRAND.cyan }}>

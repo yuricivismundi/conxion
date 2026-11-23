@@ -51,9 +51,18 @@ function AuthCallbackContent() {
     const errorDesc = searchParams.get("error_description");
     const hash = typeof window !== "undefined" ? window.location.hash : "";
 
-    if (errorParam) {
-      setMessage("Sign-in failed.");
-      setDetail(`${errorParam}${errorDesc ? `: ${errorDesc}` : ""}`);
+    // Supabase puts link errors in the hash (#error=access_denied&error_code=otp_expired...).
+    const hashError = new URLSearchParams(hash.replace(/^#/, ""));
+    const errorCode = hashError.get("error_code") ?? searchParams.get("error_code");
+    const anyError = errorParam ?? hashError.get("error");
+    if (anyError || errorCode) {
+      setMessage("This link no longer works.");
+      if (errorCode === "otp_expired" || /expired|invalid/i.test(errorDesc ?? hashError.get("error_description") ?? "")) {
+        setDetail("It was already used, it expired, or a newer email replaced it. Use the newest email we sent, or request a new link.");
+      } else {
+        const desc = errorDesc ?? hashError.get("error_description");
+        setDetail(`${anyError ?? errorCode}${desc ? `: ${desc}` : ""}`);
+      }
       return;
     }
 
@@ -76,7 +85,8 @@ function AuthCallbackContent() {
 
           if (!accessToken || !refreshToken) {
             setMessage("Sign-in failed.");
-            setDetail("Magic link token is missing or expired. Request a new link.");
+            setMessage("This link no longer works.");
+            setDetail("It was already used, it expired, or a newer email replaced it. Use the newest email we sent, or request a new link.");
             return;
           }
 
@@ -202,7 +212,7 @@ function AuthCallbackContent() {
                 color: "#05080c",
               }}
             >
-              Back to auth
+              Get a new link
             </button>
           )}
         </div>
