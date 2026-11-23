@@ -119,8 +119,9 @@ function AuthCodeContent() {
     }
 
     const clean = token.replace(/\D/g, "");
-    if (clean.length !== 8) {
-      setError("Enter the 8-digit code from your email.");
+    // Supabase sends 6-digit codes by default (projects can be set to 6–10).
+    if (clean.length < 6 || clean.length > 10) {
+      setError("Enter the code from your email.");
       return;
     }
 
@@ -223,25 +224,25 @@ function AuthCodeContent() {
             <form onSubmit={verifyCode} className="mt-5 space-y-4">
               <label className="block space-y-2 text-left" htmlFor="otp-code">
                 <span className="ml-1 block text-xs font-bold uppercase tracking-wider" style={{ color: BRAND.muted }}>
-                  8-digit code
+                  Code from your email
                 </span>
                 <input
                   id="otp-code"
                   autoComplete="one-time-code"
                   inputMode="numeric"
                   pattern="[0-9]*"
-                  maxLength={8}
+                  maxLength={10}
                   className="block w-full rounded-xl border border-white/10 bg-[#1E1E1E] px-4 py-3.5 text-center text-2xl font-semibold tracking-[0.3em] text-white outline-none transition placeholder:text-white/25 focus:border-transparent focus:ring-2"
                   style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,0.02)", ["--tw-ring-color" as string]: "rgba(56,229,215,0.45)" }}
                   value={token}
                   onChange={(e) => setToken(e.target.value.replace(/\D/g, ""))}
-                  placeholder="00000000"
+                  placeholder="000000"
                 />
               </label>
 
               <button
                 type="submit"
-                disabled={loading || token.replace(/\D/g, "").length !== 8}
+                disabled={loading || token.replace(/\D/g, "").length < 6}
                 className="group w-full rounded-xl px-6 py-3.5 text-lg font-black text-[#071018] shadow-[0_0_18px_rgba(56,229,215,0.22)] transition disabled:opacity-60"
                 style={{ backgroundImage: `linear-gradient(90deg, ${BRAND.cyan} 0%, ${BRAND.magenta} 100%)` }}
               >

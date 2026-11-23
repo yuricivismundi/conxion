@@ -71,7 +71,20 @@ function AuthCallbackContent() {
         setMessage("Validating secure link...");
         setDetail(null);
 
-        if (code) {
+        const tokenHash = searchParams.get("token_hash");
+        const otpType = searchParams.get("type");
+        if (tokenHash && otpType) {
+          // Email templates can link straight here: /auth/callback?token_hash={{ .TokenHash }}&type=email
+          const verified = await supabase.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: otpType as "signup" | "magiclink" | "email" | "recovery" | "invite" | "email_change",
+          });
+          if (verified.error) {
+            setMessage("This link no longer works.");
+            setDetail("It was already used, it expired, or a newer email replaced it. Use the newest email we sent, or request a new link.");
+            return;
+          }
+        } else if (code) {
           const exchange = await supabase.auth.exchangeCodeForSession(code);
           if (exchange.error) {
             setMessage("Sign-in failed.");

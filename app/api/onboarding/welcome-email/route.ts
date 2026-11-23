@@ -23,11 +23,15 @@ export async function POST(req: Request) {
     });
 
     // Personal welcome chat from the founder (best effort, never blocks onboarding).
-    await sendFounderWelcomeMessage(authData.user.id).catch((error: unknown) => {
+    const welcomeMessage = await sendFounderWelcomeMessage(authData.user.id).catch((error: unknown) => {
       console.error("[welcome-dm] failed", error);
+      return { ok: false as const, error: error instanceof Error ? error.message : String(error) };
     });
+    if (!welcomeMessage.ok) console.warn("[welcome-dm] not sent", welcomeMessage);
 
-    return NextResponse.json({ ok: true });
+    // Details only in local dev, to debug the welcome message without exposing internals.
+    const detail = process.env.NODE_ENV === "production" ? { ok: welcomeMessage.ok } : welcomeMessage;
+    return NextResponse.json({ ok: true, welcomeMessage: detail });
   } catch (error: unknown) {
     return NextResponse.json(
       { ok: false, error: error instanceof Error ? error.message : "Failed to send welcome email." },
