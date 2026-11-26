@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 
-const HIDDEN_PREFIXES = ["/auth", "/onboarding", "/admin"];
+// Chat screens are hidden too: the floating button sat on top of the message box and send button.
+// In Messages, members can reply to the founder's welcome chat instead.
+const HIDDEN_PREFIXES = ["/auth", "/onboarding", "/admin", "/messages"];
 
 type Kind = "bug" | "idea" | "other";
 
@@ -38,7 +40,8 @@ export default function BetaFeedbackButton() {
     };
   }, []);
 
-  const hidden = pathname === "/" || HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const hidden =
+    pathname === "/" || pathname.endsWith("/inbox") || HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   if (!signedIn || hidden) return null;
 
   async function submit() {
