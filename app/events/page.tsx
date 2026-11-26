@@ -145,7 +145,9 @@ function formatEventRangeWithWeekday(startsAt: string, endsAt: string) {
   const startMonthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(start);
   const endMonthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(end);
 
-  if (sameDay) return `${startWeekday}, ${startMonthDay}`;
+  // An overnight social (ends within 24h) is one night, not a two-day event.
+  const overnight = end.getTime() > start.getTime() && end.getTime() - start.getTime() < 24 * 60 * 60 * 1000;
+  if (sameDay || overnight) return `${startWeekday}, ${startMonthDay}`;
   if (sameMonth) return `${startWeekday}, ${startMonthDay} - ${endWeekday}, ${endMonthDay}`;
   return `${startWeekday}, ${startMonthDay} - ${endWeekday}, ${endMonthDay}`;
 }
@@ -154,7 +156,8 @@ function formatEventStartTime(startsAt: string) {
   const start = new Date(startsAt);
   if (Number.isNaN(start.getTime())) return "";
   return new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
+    hour: "2-digit",
+    hourCycle: "h23",
     minute: "2-digit",
   }).format(start);
 }

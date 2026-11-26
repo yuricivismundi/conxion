@@ -1,3 +1,4 @@
+import { generatedEventCoverPath } from "@/lib/events/generated-cover";
 import {
   type EventAccessType,
   type EventChatMode,
@@ -331,13 +332,32 @@ export function mapProfileRows(rows: unknown[]): Record<string, LiteProfile> {
   return map;
 }
 
-export function pickEventFallbackHeroUrl(event: Pick<EventRecord, "city" | "country"> & { id?: string; title?: string }) {
-  // Vary by event (id/title) so a city's events don't all share one picture.
+export function pickEventFallbackHeroUrl(
+  event: Pick<EventRecord, "city" | "country"> &
+    Partial<Pick<EventRecord, "startsAt" | "venueName" | "styles" | "eventType">> & { id?: string; title?: string }
+) {
+  // Events without a flyer get a generated ConXion cover with their own title, style, day and venue.
+  if (event.id) {
+    return generatedEventCoverPath({
+      id: event.id,
+      title: event.title,
+      startsAt: event.startsAt,
+      venueName: event.venueName,
+      city: event.city,
+      country: event.country,
+      styles: event.styles,
+      eventType: event.eventType,
+    });
+  }
+  // No id (e.g. a draft preview): vary by title so a city's events don't all share one picture.
   const sampleSeed = (event.id || event.title || [event.city, event.country].filter(Boolean).join("|")).toLowerCase();
   return EVENT_SAMPLE_HEROES[stableSampleHeroIndex(sampleSeed)];
 }
 
-export function pickEventHeroUrl(event: Pick<EventRecord, "coverUrl" | "coverStatus" | "city" | "country"> & { id?: string; title?: string }) {
+export function pickEventHeroUrl(
+  event: Pick<EventRecord, "coverUrl" | "coverStatus" | "city" | "country"> &
+    Partial<Pick<EventRecord, "startsAt" | "venueName" | "styles" | "eventType">> & { id?: string; title?: string }
+) {
   if (event.coverUrl && event.coverStatus !== "rejected") return event.coverUrl;
   return pickEventFallbackHeroUrl(event);
 }
@@ -361,7 +381,8 @@ export function formatDateTime(value: string | null | undefined) {
     month: "short",
     day: "numeric",
     year: "numeric",
-    hour: "numeric",
+    hour: "2-digit",
+    hourCycle: "h23",
     minute: "2-digit",
   }).format(date);
 }
@@ -371,12 +392,14 @@ export function formatEventRange(start: string, end: string) {
   const endDate = parseDate(end);
   if (!startDate || !endDate) return "Date not available";
 
+  // Same day, or an overnight social (ends within 24h): show one date and the two times.
   const sameDay = startDate.toDateString() === endDate.toDateString();
-  if (sameDay) {
-    const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(startDate);
-    const startTime = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(startDate);
-    const endTime = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(endDate);
-    return `${day} • ${startTime} - ${endTime}`;
+  const overnight = !sameDay && endDate.getTime() > startDate.getTime() && endDate.getTime() - startDate.getTime() < 24 * 60 * 60 * 1000;
+  if (sameDay || overnight) {
+    const day = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(startDate);
+    const startTime = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(startDate);
+    const endTime = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(endDate);
+    return `${day} • ${startTime} – ${endTime}`;
   }
 
   const startText = formatDateTime(start);

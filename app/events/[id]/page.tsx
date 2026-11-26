@@ -1935,7 +1935,7 @@ export default function EventDetailsPage() {
                                 {msg.body}
                               </div>
                               <span className="px-1 text-[10px] text-slate-600">
-                                {new Date(msg.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                                {new Date(msg.createdAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
                               </span>
                             </div>
                           </div>
@@ -2086,7 +2086,7 @@ export default function EventDetailsPage() {
                             const weekday = startDate.toLocaleDateString("en-US", { weekday: "short" });
                             const month = startDate.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
                             const day = startDate.getDate();
-                            const timeStr = startDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+                            const timeStr = startDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
                             const now = new Date();
                             const daysUntil = Math.ceil((startDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
                             const upcomingLabel = daysUntil <= 7 ? "THIS WEEK" : daysUntil <= 30 ? "UPCOMING" : "UPCOMING";
