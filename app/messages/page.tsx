@@ -6097,6 +6097,16 @@ function MessagesPageContent() {
     () => activeMessages.some((message) => (message.messageType ?? "text") === "text"),
     [activeMessages]
   );
+  // The other person has already written to me in this chat (e.g. a member replying to the founder's
+  // welcome message). A connection request sent later must not lock a conversation that is already going.
+  const otherParticipantHasWritten = useMemo(
+    () =>
+      Boolean(meId) &&
+      activeMessages.some(
+        (message) => (message.messageType ?? "text") === "text" && Boolean(message.senderId) && message.senderId !== meId && !message.localOnly
+      ),
+    [activeMessages, meId]
+  );
   const [interactionBlocked, setInteractionBlocked] = useState(false);
 
   useEffect(() => {
@@ -7200,8 +7210,9 @@ function MessagesPageContent() {
   const hasUnlockedChatHistory = useMemo(
     () =>
       acceptedInteractionContexts.length > 0 ||
+      otherParticipantHasWritten ||
       ((activePrimaryContext?.contextTag ?? activeMeta?.contextTag ?? "regular_chat") === "regular_chat" && hasHistoricalFreeText),
-    [acceptedInteractionContexts.length, activeMeta?.contextTag, activePrimaryContext?.contextTag, hasHistoricalFreeText]
+    [acceptedInteractionContexts.length, activeMeta?.contextTag, activePrimaryContext?.contextTag, hasHistoricalFreeText, otherParticipantHasWritten]
   );
   const interactionStatus = useMemo<InteractionStatus>(() => {
     if (hasUnlockedChatHistory) return "accepted";
@@ -7349,7 +7360,9 @@ function MessagesPageContent() {
           ? "Accept or decline the private class request below."
           : "Waiting for the teacher to review your booking request.";
       }
-      if (contextTag === "connection_request") return "Messaging unlocks once this connection request is accepted.";
+      if (contextTag === "connection_request") {
+        return otherParticipantHasWritten ? null : "Messaging unlocks once this connection request is accepted.";
+      }
       if (contextTag === "trip_join_request") return "Messaging unlocks after the trip request is accepted.";
       if (contextTag === "hosting_request") return "Messaging unlocks after the hosting request is accepted.";
       if (contextTag === "event_chat") return "Messaging unlocks after this event request is accepted.";
@@ -7370,6 +7383,7 @@ function MessagesPageContent() {
     chatActivated,
     hasHistoricalFreeText,
     interactionBlocked,
+    otherParticipantHasWritten,
     serviceInquiryOwnFlowState,
     viewerIsServiceInquiryRecipient,
   ]);
