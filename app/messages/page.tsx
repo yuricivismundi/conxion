@@ -7183,7 +7183,7 @@ function MessagesPageContent() {
     return Math.max(0, Math.ceil((endMs - clockMs) / DAY_MS));
   }, [activeActivationEnd, clockMs]);
   const activeConversationFooterText = useMemo(() => {
-    if (!chatActivated) return "";
+    if (!chatActivated || EARLY_ACCESS_ENABLED) return "";
     const daysLeft = activeConversationDaysLeft !== null ? formatDaysLeft(activeConversationDaysLeft).replace(/\.$/, "") : "";
     const activationRange = activeActivationStart
       ? activeActivationEnd
@@ -7328,7 +7328,8 @@ function MessagesPageContent() {
       (activePrimaryContext?.contextTag ?? activeMeta.contextTag ?? "regular_chat") === "regular_chat" &&
       hasHistoricalFreeText
     ) {
-      return activeMeta.threadId && !chatActivated
+      // Early access: sending re-opens the chat for free, so just let them type.
+      return activeMeta.threadId && !chatActivated && !EARLY_ACCESS_ENABLED
         ? "Start conversation to reactivate chat."
         : null;
     }
@@ -7944,6 +7945,8 @@ function MessagesPageContent() {
         upgradeHint: paidUpgradeHint("Upgrade to Plus to send more service inquiries per month."),
       };
     }
+    // Early access: chats are unlimited, so the activations counter is just noise.
+    if (EARLY_ACCESS_ENABLED) return null;
     const concurrentLimit = messagingSummary?.activeLimit ?? 10;
     const monthlyUsed = messagingSummary?.monthlyUsed ?? 0;
     const monthlyLimit = messagingSummary?.monthlyLimit ?? 10;
@@ -10085,7 +10088,7 @@ function MessagesPageContent() {
                     </div>
                     <p className="truncate text-[11px] text-[#90cbcb] sm:text-xs">
                       {activeMeta.subtitle}
-                      {(chatActivated || (activeMessages.length > 0 && !composerLockReason && !chatFooterCtaState)) ? (
+                      {!EARLY_ACCESS_ENABLED && (chatActivated || (activeMessages.length > 0 && !composerLockReason && !chatFooterCtaState)) ? (
                         <span className="ml-1.5 text-[10px] text-slate-400">
                           {activeConversationDaysLeft === null
                             ? "Active"
