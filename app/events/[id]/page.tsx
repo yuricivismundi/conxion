@@ -2219,7 +2219,7 @@ export default function EventDetailsPage() {
                     ) : null}
 
                     {/* Tickets / Links */}
-                    {isAuthenticated && event.links.length > 0 ? (
+                    {(isAuthenticated || event.curated) && event.links.length > 0 ? (
                       event.links.map((link, index) => (
                         <div key={`${link.url}-${index}`} className="flex items-start gap-3">
                           <span className="material-symbols-outlined mt-0.5 shrink-0 text-[20px] text-slate-400">
