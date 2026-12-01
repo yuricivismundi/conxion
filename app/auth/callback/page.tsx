@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { buildAccountReactivatedMetadata, getAccountDeactivatedAt } from "@/lib/auth/account-status";
 import { supabase } from "@/lib/supabase/client";
+import { takeReturnPath } from "@/lib/auth/return-path";
 
 const BRAND = {
   bg: "#060A10",
@@ -162,7 +163,7 @@ function AuthCallbackContent() {
           sessionResult.data.session.user?.user_metadata?.age_confirmed_at ||
             sessionResult.data.session.user?.user_metadata?.age_confirmed === true
         );
-        const nextPath = profile.data ? "/connections" : "/onboarding/start";
+        const nextPath = profile.data ? takeReturnPath() ?? "/events" : "/onboarding/start";
         setMessage("You're in. Redirecting...");
         setProgress(100);
         setDetail(null);

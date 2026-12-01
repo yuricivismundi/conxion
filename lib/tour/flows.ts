@@ -6,7 +6,7 @@ export const TOUR_FLOWS: TourFlow[] = [
     id: "first-connection",
     title: "Make your first connection",
     description: "Learn how to find dancers near you and send your first connection request.",
-    icon: "connecting_airports",
+    icon: "group_add",
     category: "Discovery",
     steps: [
       {
@@ -105,7 +105,7 @@ export const TOUR_FLOWS: TourFlow[] = [
   {
     id: "join-event",
     title: "Join an event",
-    description: "Find festivals, workshops, and socials near you and request to join.",
+    description: "Find socials, classes and festivals near you and save the ones you're going to.",
     icon: "festival",
     category: "Discovery",
     steps: [
@@ -530,9 +530,22 @@ export const TOUR_FLOWS: TourFlow[] = [
 
 /** Paid-plan tours are hidden while Conxion is free during early access. */
 const PAID_TOUR_IDS = new Set(["go-plus", "get-verified"]);
-export const ACTIVE_TOUR_FLOWS: TourFlow[] = EARLY_ACCESS_ENABLED
+/** Guides that explain screens which should explain themselves. */
+const HIDDEN_TOUR_IDS = new Set(["navigate-inbox"]);
+/** What gives value on day one comes first: events, then the Dance Page and booking, then people. */
+const TOUR_ORDER = ["join-event", "first-connection", "setup-teacher-profile", "book-teacher", "create-event"];
+function tourRank(id: string) {
+  const index = TOUR_ORDER.indexOf(id);
+  return index === -1 ? TOUR_ORDER.length : index;
+}
+export const ACTIVE_TOUR_FLOWS: TourFlow[] = (EARLY_ACCESS_ENABLED
   ? TOUR_FLOWS.filter((flow) => !PAID_TOUR_IDS.has(flow.id))
-  : TOUR_FLOWS;
+  : TOUR_FLOWS
+)
+  .filter((flow) => !HIDDEN_TOUR_IDS.has(flow.id))
+  .map((flow, index) => ({ flow, index }))
+  .sort((a, b) => tourRank(a.flow.id) - tourRank(b.flow.id) || a.index - b.index)
+  .map(({ flow }) => flow);
 
 export function getFlowById(id: string): TourFlow | undefined {
   return TOUR_FLOWS.find((f) => f.id === id);

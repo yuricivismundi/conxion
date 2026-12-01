@@ -14,9 +14,9 @@ const BRAND = {
 };
 
 function safeNextPath(value: string | null) {
-  if (!value) return "/connections";
-  if (!value.startsWith("/")) return "/connections";
-  if (value.startsWith("//")) return "/connections";
+  if (!value) return "/events";
+  if (!value.startsWith("/")) return "/events";
+  if (value.startsWith("//")) return "/events";
   return value;
 }
 

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { LEGAL_PROFILE } from "@/lib/legal-profile";
 import { resolveClientPublicAppUrl } from "@/lib/public-app-url";
 import { supabase } from "@/lib/supabase/client";
+import { rememberReturnPath, takeReturnPath } from "@/lib/auth/return-path";
 
 type AuthMode = "signup" | "login";
 
@@ -125,6 +126,10 @@ async function requestMagicLink(email: string, mode: AuthMode) {
 function AuthPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Keep ?next= (e.g. a teacher's Dance Page) through the code / email link / onboarding steps.
+  useEffect(() => {
+    rememberReturnPath(searchParams.get("next"));
+  }, [searchParams]);
 
   // /auth?mode=login opens the Log in tab (landing page "Log in" button); default is Sign up.
   const [mode, setMode] = useState<AuthMode>(() => (searchParams.get("mode") === "login" ? "login" : "signup"));
@@ -190,7 +195,7 @@ function AuthPageContent() {
         if (cancelled) return;
 
         if (profileRes.data) {
-          router.replace("/connections");
+          router.replace(takeReturnPath() ?? "/events");
           return;
         }
         const ageConfirmed = Boolean(

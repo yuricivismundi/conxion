@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -382,6 +382,21 @@ function EventsExplorePageContent() {
 
   const [query, setQuery] = useState("");
   const [myLocationOnly, setMyLocationOnly] = useState(false);
+  // Start on "My location" when there's enough happening near the member; once per visit, and they can turn it off.
+  const myLocationAutoAppliedRef = useRef(false);
+  useEffect(() => {
+    if (myLocationAutoAppliedRef.current || (!myCity && !myCountry) || events.length === 0) return;
+    myLocationAutoAppliedRef.current = true;
+    const city = myCity.trim().toLowerCase();
+    const country = myCountry.trim().toLowerCase();
+    const nowMs = Date.now();
+    const nearby = events.filter(
+      (event) =>
+        Date.parse(event.endsAt) > nowMs &&
+        ((city && event.city.toLowerCase() === city) || (country && event.country.toLowerCase() === country))
+    ).length;
+    if (nearby >= 3) setMyLocationOnly(true);
+  }, [events, myCity, myCountry]);
   const [connectionsOnly, setConnectionsOnly] = useState(false);
   const [typeFilter, setTypeFilter] = useState("all");
   const [modeFilter, setModeFilter] = useState<"all" | "public" | "request">("all");

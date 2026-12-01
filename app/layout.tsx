@@ -12,6 +12,7 @@ import ServiceWorkerRegistrar from "@/components/ServiceWorkerRegistrar";
 import { ToastProvider } from "@/components/Toast";
 import { readPublicAppUrl } from "@/lib/public-app-url";
 import TourShellLoader from "@/components/tour/TourShellLoader";
+import { landingRedirectScript } from "@/lib/landing-redirect";
 
 const appUrl = readPublicAppUrl();
 
@@ -61,6 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta name="color-scheme" content="dark" />
+        <script id="cx-landing-auth-redirect" dangerouslySetInnerHTML={{ __html: landingRedirectScript }} />
       </head>
       <body className="pb-24 md:pb-0">
         <AppLanguageProvider>

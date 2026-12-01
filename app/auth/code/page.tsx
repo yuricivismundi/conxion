@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { buildAccountReactivatedMetadata, getAccountDeactivatedAt } from "@/lib/auth/account-status";
 import { resolveClientPublicAppUrl } from "@/lib/public-app-url";
 import { supabase } from "@/lib/supabase/client";
+import { takeReturnPath } from "@/lib/auth/return-path";
 
 type AuthMode = "signup" | "login";
 
@@ -157,7 +158,7 @@ function AuthCodeContent() {
         sessionRes.data.session?.user?.user_metadata?.age_confirmed_at ||
         sessionRes.data.session?.user?.user_metadata?.age_confirmed === true
       );
-      const nextPath = profileRes.data ? "/connections" : "/onboarding/start";
+      const nextPath = profileRes.data ? takeReturnPath() ?? "/events" : "/onboarding/start";
       router.replace(`/auth/success?next=${encodeURIComponent(nextPath)}${profileRes.data ? "" : "&context=onboarding"}`);
     } catch (err: unknown) {
       const normalized = normalizeAuthError(err);

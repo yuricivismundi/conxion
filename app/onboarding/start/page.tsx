@@ -21,6 +21,7 @@ import { requestUsernameCheck } from "@/lib/username/client";
 import { buildUsernameSuggestionBase, normalizeUsername, USERNAME_MAX_LENGTH } from "@/lib/username/normalize";
 import { mapUsernameServerError, validateUsernameFormat } from "@/lib/username/validate";
 import { supabase } from "@/lib/supabase/client";
+import { takeReturnPath } from "@/lib/auth/return-path";
 
 const STYLES = ["Bachata", "Salsa", "Kizomba", "Zouk", "Tango"] as const;
 const CORE_STYLE_KEYS = new Set(["bachata", "salsa", "kizomba", "zouk", "tango"]);
@@ -127,7 +128,7 @@ export default function OnboardingStartPage() {
       const existing = await supabase.from("profiles").select("user_id").eq("user_id", user.id).maybeSingle();
       if (cancelled) return;
       if (existing.data) {
-        router.replace("/connections");
+        router.replace(takeReturnPath() ?? "/events");
         return;
       }
       const draft = readOnboardingDraft();
@@ -266,7 +267,8 @@ export default function OnboardingStartPage() {
         void fetch("/api/onboarding/welcome-email", { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
       }
       clearOnboardingDraft();
-      router.replace("/onboarding/welcome");
+      // Back to where they came from (e.g. a teacher's Dance Page to book a class), else the welcome screen.
+      router.replace(takeReturnPath() ?? "/onboarding/welcome");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not create your profile. Please try again.");
       setSaving(false);

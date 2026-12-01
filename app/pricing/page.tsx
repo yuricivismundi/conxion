@@ -105,7 +105,7 @@ function PaidPricingPage() {
     const { data: authData } = await supabase.auth.getUser();
 
     if (planId === "starter") {
-      window.location.assign(authData.user ? "/connections" : "/auth");
+      window.location.assign(authData.user ? "/events" : "/auth");
       return;
     }
 

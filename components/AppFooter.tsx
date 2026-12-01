@@ -42,7 +42,7 @@ export default function AppFooter() {
       <div className="mx-auto w-full max-w-[1440px] px-4 py-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex flex-col gap-4">
-            <Link href="/connections" className="flex items-center">
+            <Link href="/events" className="flex items-center">
               <div className="relative h-10 w-[154px] overflow-hidden">
                 <Image src="/branding/CONXION-3-tight.png" alt="ConXion" fill sizes="154px" className="object-contain object-left" />
               </div>

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
-import Script from "next/script";
 import { BLOG_ENABLED } from "@/content/blog/posts";
 import { isEventDiscoverable } from "@/lib/events/access";
 import { mapEventRows, pickEventHeroUrl, type EventRecord } from "@/lib/events/model";
@@ -16,62 +15,6 @@ export const dynamic = "force-dynamic";
 
 const appUrl = readPublicAppUrl();
 const logoUrl = absolutePublicAppUrl("/branding/CONXION-2-tight.png?v=14");
-const supabaseProjectRef = (() => {
-  try {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    if (!url) return "";
-    return new URL(url).hostname.split(".")[0] ?? "";
-  } catch {
-    return "";
-  }
-})();
-const authStorageKeys = [supabaseProjectRef ? `sb-${supabaseProjectRef}-auth-token` : "", "supabase.auth.token"].filter(Boolean);
-const landingRedirectScript = `
-(() => {
-  const keys = ${JSON.stringify(authStorageKeys)};
-  const hasSession = (storage) => {
-    if (!storage) return false;
-    return keys.some((key) => {
-      const raw = storage.getItem(key);
-      if (!raw) return false;
-      try {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          return parsed.some((entry) => entry && typeof entry === "object" && (entry.access_token || entry.refresh_token));
-        }
-        if (parsed && typeof parsed === "object") {
-          return Boolean(
-            parsed.access_token ||
-            parsed.refresh_token ||
-            parsed.currentSession?.access_token ||
-            parsed.session?.access_token ||
-            parsed.user?.id
-          );
-        }
-      } catch {}
-      return raw.length > 16;
-    });
-  };
-
-  try {
-    if (hasSession(window.localStorage) || hasSession(window.sessionStorage)) {
-      document.documentElement.dataset.cxLandingRedirecting = "1";
-      window.location.replace("/connections");
-      return;
-    }
-  } catch {}
-
-  document.documentElement.dataset.cxLandingReady = "1";
-})();
-
-// Failsafe: ensure landing page is visible after 500ms even if the script above fails
-setTimeout(() => {
-  if (!document.documentElement.dataset.cxLandingReady && !document.documentElement.dataset.cxLandingRedirecting) {
-    document.documentElement.dataset.cxLandingReady = "1";
-  }
-}, 500);
-`;
-
 export const metadata: Metadata = {
   title: "ConXion | Global Dance Community Platform",
   description:
@@ -222,9 +165,6 @@ export default async function LandingPage(props: PageProps) {
   const landingEvents = await loadLandingEvents();
   return (
     <div className="landing-root bg-[#0A0A0A] text-[#E0E0E0]">
-      <Script id="landing-auth-redirect" strategy="beforeInteractive">
-        {landingRedirectScript}
-      </Script>
       <noscript>
         <style>{`.landing-root{opacity:1!important}`}</style>
       </noscript>

@@ -250,9 +250,9 @@ export default function Nav({ title }: NavProps) {
   }, []);
 
   const tabs = [
+    { href: "/events", label: t("nav.events"), icon: "calendar_today", tourId: "events" },
     { href: "/connections", label: t("nav.discover"), icon: "explore", tourId: "discover" },
     { href: "/messages", label: t("nav.messages"), icon: "chat", tourId: "messages" },
-    { href: "/events", label: t("nav.events"), icon: "calendar_today", tourId: "events" },
     { href: "/network", label: t("nav.network"), icon: "hub", tourId: "network" },
     { href: "/activity", label: t("nav.trips"), icon: "dashboard_customize", tourId: "activity" },
   ];
@@ -304,7 +304,7 @@ export default function Nav({ title }: NavProps) {
     <header className="sticky top-0 z-50 hidden border-b border-[#2A2A2A] bg-[#0A0A0A]/95 backdrop-blur-md md:block">
       <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between px-4">
         <div className="flex items-center gap-4 lg:gap-7">
-          <Link href={isPublicContext ? "/" : "/connections"} className="flex items-center">
+          <Link href={isPublicContext ? "/" : "/events"} className="flex items-center">
             <div className="relative h-11 w-[132px] overflow-hidden sm:h-12 sm:w-[150px]">
               <Image src="/branding/CONXION-3-tight.png" alt="ConXion" fill sizes="150px" className="object-contain object-left" priority />
             </div>
