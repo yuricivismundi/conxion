@@ -1,7 +1,10 @@
 // Admin bulk import of public events (e.g. curated from Tallinn Telegram/FB posts).
 // Input: a JSON array, or tab-separated rows with a header (paste from Google Sheets).
-// Fields: title, date (YYYY-MM-DD), start (HH:MM), end (HH:MM, optional), venue, address,
-//         city, country, type, styles (comma separated), description, link, image, organizer
+// Fields: title, date (YYYY-MM-DD), start (HH:MM), end (HH:MM, optional), end_date (YYYY-MM-DD, optional,
+//         for multi-day festivals), venue, address, city, country, type, styles (comma separated),
+//         description, link, image, organizer, timezone (optional IANA name; otherwise from the country)
+
+import { eventCoverTimeZone } from "@/lib/events/generated-cover";
 
 export const IMPORT_EVENT_TYPES = ["Social", "Workshop", "Festival", "Masterclass", "Competition"] as const;
 export type ImportEventType = (typeof IMPORT_EVENT_TYPES)[number];
@@ -15,6 +18,10 @@ export type ImportEventInput = {
   date: string;
   start: string;
   end?: string;
+  /** Last day of a multi-day event (festival). Without it the event ends on `date` (or after midnight). */
+  end_date?: string;
+  /** IANA time zone for date/start/end. Defaults to the country's zone, then Europe/Tallinn. */
+  timezone?: string;
   venue: string;
   address?: string;
   city?: string;
@@ -112,14 +119,25 @@ export function normalizeImportRow(input: ImportEventInput, index: number): Pars
   if (!title) errors.push("title missing");
   if (!venueName) errors.push("venue missing");
 
-  const startsAt = zonedToUtcIso(date, start, IMPORT_DEFAULTS.timeZone);
-  if (!startsAt) errors.push("date/start invalid (use YYYY-MM-DD and HH:MM)");
+  const country = (input.country ?? "").trim() || IMPORT_DEFAULTS.country;
+  const timeZone = (input.timezone ?? "").trim() || eventCoverTimeZone(country) || IMPORT_DEFAULTS.timeZone;
+  let timeZoneValid = true;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+  } catch {
+    timeZoneValid = false;
+    errors.push(`unknown timezone "${timeZone}"`);
+  }
+
+  const startsAt = timeZoneValid ? zonedToUtcIso(date, start, timeZone) : null;
+  if (timeZoneValid && !startsAt) errors.push("date/start invalid (use YYYY-MM-DD and HH:MM)");
 
   let endsAt: string | null = null;
   if (startsAt) {
     const end = (input.end ?? "").trim();
-    endsAt = end ? zonedToUtcIso(date, end, IMPORT_DEFAULTS.timeZone) : null;
-    if (end && !endsAt) errors.push("end invalid (use HH:MM)");
+    const endDate = (input.end_date ?? "").trim();
+    endsAt = end || endDate ? zonedToUtcIso(endDate || date, end || "23:59", timeZone) : null;
+    if ((end || endDate) && !endsAt) errors.push(endDate ? "end_date invalid (use YYYY-MM-DD)" : "end invalid (use HH:MM)");
     if (endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) {
       endsAt = new Date(Date.parse(endsAt) + 24 * 60 * 60 * 1000).toISOString(); // ends after midnight
     }
@@ -153,7 +171,7 @@ export function normalizeImportRow(input: ImportEventInput, index: number): Pars
       venueName,
       venueAddress: (input.address ?? "").trim(),
       city: (input.city ?? "").trim() || IMPORT_DEFAULTS.city,
-      country: (input.country ?? "").trim() || IMPORT_DEFAULTS.country,
+      country,
       eventType,
       styles: normalizeStyles(input.styles),
       description,
