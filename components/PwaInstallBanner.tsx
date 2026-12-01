@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase/client";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -24,10 +25,14 @@ export default function PwaInstallBanner() {
 
     const handler = (e: Event) => {
       e.preventDefault();
-      setPromptEvent(e as BeforeInstallPromptEvent);
-      setVisible(true);
-      // Mark as shown immediately so it only ever appears on first visit
-      localStorage.setItem(DISMISSED_KEY, "1");
+      // Only offer install to signed-in members, never to someone opening a shared link.
+      void supabase.auth.getSession().then(({ data }) => {
+        if (!data.session) return;
+        setPromptEvent(e as BeforeInstallPromptEvent);
+        setVisible(true);
+        // Mark as shown immediately so it only ever appears once
+        try { localStorage.setItem(DISMISSED_KEY, "1"); } catch { /* ignore */ }
+      });
     };
 
     window.addEventListener("beforeinstallprompt", handler);

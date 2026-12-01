@@ -1072,15 +1072,15 @@ function EventsExplorePageContent() {
     const startTimeLabel = formatEventStartTime(event.startsAt);
     const currentResponseState = getResponseStateFromParticipation(myMembership, myRequest);
     const currentResponseLabel = responseLabel(currentResponseState);
-    const eventTitle = isAuthenticated ? event.title : "Public dance event";
+    // Public events are public info: show the title to everyone (it's the reason to sign up).
+    const eventTitle = event.title;
     const requiresApproval = event.accessType === "request";
 
     return (
       <article
         key={event.id}
         data-tour="tour-event-card"
-        className="relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-cyan-300/15 bg-[#121212] shadow-[0_6px_20px_rgba(0,0,0,0.3)] transition hover:-translate-y-0.5 hover:border-cyan-300/30"
-        style={{ height: "336px" }}
+        className="relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-cyan-300/15 bg-[#121212] shadow-[0_6px_20px_rgba(0,0,0,0.3)] transition hover:-translate-y-0.5 hover:border-cyan-300/30 sm:h-[336px]"
         onClick={() => router.push(`/events/${event.id}`)}
       >
         <Link href={`/events/${event.id}`} className="block">
@@ -1113,11 +1113,7 @@ function EventsExplorePageContent() {
               <span className="ml-1.5 text-white/45">{event.eventType}</span>
             </p>
             <Link href={`/events/${event.id}`} className="block min-w-0 pr-[98px]">
-              {isAuthenticated ? (
-                <h2 className="line-clamp-2 min-h-[34px] text-[15px] font-bold leading-tight text-white">{event.title}</h2>
-              ) : (
-                <div className="min-h-[34px]" />
-              )}
+              <h2 className="line-clamp-2 text-[15px] font-bold leading-tight text-white sm:min-h-[34px]">{eventTitle}</h2>
             </Link>
             <p className="mt-0.5 truncate text-[11px] font-semibold text-cyan-200/90">
               {rangeLabel}
@@ -1137,7 +1133,7 @@ function EventsExplorePageContent() {
               ) : null}
             </p>
 
-            <div className="mt-1 min-h-[20px]">
+            <div className="mt-1 sm:min-h-[20px]">
               {isAuthenticated ? (
                 friendCount > 0 ? (
                   <div className="flex items-center gap-2">
@@ -1159,15 +1155,8 @@ function EventsExplorePageContent() {
                     </div>
                     <p className="truncate text-[11px] text-slate-300">{friendText}</p>
                   </div>
-                ) : (
-                  <p className="text-[11px] text-slate-500">No direct connections attending yet</p>
-                )
-              ) : (
-                <p className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                  <span className="material-symbols-outlined text-[14px]">lock</span>
-                  Attendee identities are hidden
-                </p>
-              )}
+                ) : null
+              ) : null}
             </div>
           </div>
 

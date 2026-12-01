@@ -213,6 +213,21 @@ const panelClass =
 const accentPanelClass =
   "rounded-2xl border border-white/8 bg-[#1b1d21] shadow-[0_10px_24px_rgba(0,0,0,0.18)]";
 
+const URL_IN_TEXT = /(https?:\/\/[^\s)]+)/g;
+
+/** Turns plain URLs in user text into links (shown short, without "https://"). */
+function linkifyText(text: string) {
+  return text.split(URL_IN_TEXT).map((part, index) =>
+    index % 2 === 1 ? (
+      <a key={index} href={part} target="_blank" rel="noopener noreferrer nofollow" className="text-cyan-300 underline-offset-2 hover:underline">
+        {part.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+      </a>
+    ) : (
+      part
+    )
+  );
+}
+
 export default function EventDetailsPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -1421,7 +1436,7 @@ export default function EventDetailsPage() {
                 {preferredHeroUrl && <Image src={preferredHeroUrl} alt="" aria-hidden fill className="object-cover" sizes="100vw" />}
               </div>
               {/* Date badge — absolute, left side, bottom-aligned with image */}
-              <div className="absolute bottom-0 left-3 z-10 overflow-hidden rounded-xl shadow-lg" style={{ width: 64 }}>
+              <div className="absolute bottom-0 left-3 z-10 hidden overflow-hidden rounded-xl shadow-lg lg:block" style={{ width: 64 }}>
                 <div className="bg-[linear-gradient(90deg,#22d3ee,#d946ef)] py-1 text-center text-[9px] font-bold uppercase tracking-[0.12em] text-[#06121a]">
                   {monthToken(event.startsAt)}
                 </div>
@@ -1475,7 +1490,7 @@ export default function EventDetailsPage() {
 
             {/* Info section */}
             <div className="px-4 py-4 sm:px-5">
-              <div className="flex flex-row items-start justify-between gap-2">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
                 <div className="min-w-0 flex-1">
                   <h1 className="text-[20px] font-bold leading-tight text-white sm:text-[26px]">
                     {event.title}
@@ -1520,7 +1535,7 @@ export default function EventDetailsPage() {
                   </div>
                 </div>
 
-                <div className="flex shrink-0 flex-col items-end gap-2">
+                <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
                   {actionError ? (
                     <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-100">
                       {actionError}
@@ -2244,8 +2259,8 @@ export default function EventDetailsPage() {
 
                     {/* Description */}
                     {event.description?.trim() ? (
-                      <p className="pt-1 text-[15px] leading-7 text-slate-200 whitespace-pre-wrap">
-                        {event.description.trim()}
+                      <p className="pt-1 text-[15px] leading-7 text-slate-200 whitespace-pre-wrap break-words">
+                        {linkifyText(event.description.trim())}
                       </p>
                     ) : null}
 

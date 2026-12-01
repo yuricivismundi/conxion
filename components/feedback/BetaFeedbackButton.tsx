@@ -78,11 +78,12 @@ export default function BetaFeedbackButton() {
           setStatus(null);
           setOpen(true);
         }}
-        className="fixed bottom-24 right-3 z-[55] inline-flex items-center gap-1.5 rounded-full border border-fuchsia-300/30 bg-[#12101a]/90 px-3 py-2 text-[11px] font-black uppercase tracking-[0.12em] text-fuchsia-100 shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition hover:bg-[#1c1628] md:bottom-5 md:right-5"
+        className="fixed bottom-24 right-3 z-[55] inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-full border border-fuchsia-300/30 bg-[#12101a]/90 text-[11px] font-black uppercase tracking-[0.12em] text-fuchsia-100 shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition hover:bg-[#1c1628] md:bottom-5 md:right-5 md:h-auto md:w-auto md:px-3 md:py-2"
         aria-label="Send beta feedback"
       >
-        <span className="material-symbols-outlined text-[15px]">campaign</span>
-        Beta · Feedback
+        <span className="material-symbols-outlined text-[18px] md:text-[15px]">campaign</span>
+        {/* Phones: icon only, so it doesn't cover page content */}
+        <span className="hidden md:inline">Beta · Feedback</span>
       </button>
 
       {open ? (

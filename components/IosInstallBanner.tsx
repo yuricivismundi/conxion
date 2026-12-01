@@ -1,27 +1,50 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { supabase } from "@/lib/supabase/client";
 
 const DISMISSED_KEY = "cx_ios_install_dismissed_v1";
+const VISITS_KEY = "cx_ios_install_visits_v1";
+// Not on someone's first look at a shared link: only signed-in members, from their 3rd visit.
+const MIN_VISITS = 3;
+const HIDDEN_PREFIXES = ["/auth", "/onboarding", "/admin"];
 
 export default function IosInstallBanner() {
   const [visible, setVisible] = useState(false);
+  const pathname = usePathname() ?? "/";
 
   useEffect(() => {
-    // Only show in Safari on iOS (no standalone install prompt API there) —
-    // and only if not already installed and not shown before.
-    const isStandalone = window.matchMedia("(display-mode: standalone)").matches;
-    if (isStandalone) return;
-    if (localStorage.getItem(DISMISSED_KEY)) return;
-
-    const ua = navigator.userAgent;
-    const isIos = /iPhone|iPad|iPod/i.test(ua);
-    if (!isIos) return;
-
-    setVisible(true);
-    // Mark as shown immediately so it only ever appears on first visit
-    localStorage.setItem(DISMISSED_KEY, "1");
-  }, []);
+    // Only in Safari on iOS (no install prompt API there), not when already installed,
+    // never shown twice, and only for signed-in members who keep coming back.
+    let cancelled = false;
+    try {
+      if (window.matchMedia("(display-mode: standalone)").matches) return;
+      if (localStorage.getItem(DISMISSED_KEY)) return;
+      if (!/iPhone|iPad|iPod/i.test(navigator.userAgent)) return;
+      if (pathname === "/" || HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return;
+    } catch {
+      return;
+    }
+    void supabase.auth.getSession().then(({ data }) => {
+      if (cancelled || !data.session) return;
+      try {
+        const today = new Date().toISOString().slice(0, 10);
+        const raw = localStorage.getItem(VISITS_KEY) ?? "";
+        const [lastDay, countText] = raw.split("|");
+        const count = (Number(countText) || 0) + (lastDay === today ? 0 : 1);
+        localStorage.setItem(VISITS_KEY, `${today}|${count}`);
+        if (count < MIN_VISITS) return;
+        setVisible(true);
+        localStorage.setItem(DISMISSED_KEY, "1");
+      } catch {
+        /* storage blocked: skip the banner */
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
 
   if (!visible) return null;
 
@@ -39,7 +62,7 @@ export default function IosInstallBanner() {
         <button
           type="button"
           aria-label="Dismiss"
-          onClick={() => { localStorage.setItem(DISMISSED_KEY, "1"); setVisible(false); }}
+          onClick={() => { try { localStorage.setItem(DISMISSED_KEY, "1"); } catch { /* ignore */ } setVisible(false); }}
           className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-500 hover:text-white"
         >
           <span className="material-symbols-outlined text-[14px]">close</span>
