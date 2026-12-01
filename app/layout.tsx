@@ -63,6 +63,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <meta name="color-scheme" content="dark" />
         <script id="cx-landing-auth-redirect" dangerouslySetInnerHTML={{ __html: landingRedirectScript }} />
+        {process.env.VERCEL ? (
+          <>
+            {/* Vercel Web Analytics (page views, no cookies). Turn it on in Vercel → Analytics. */}
+            <script
+              dangerouslySetInnerHTML={{
+                __html: "window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };",
+              }}
+            />
+            <script defer src="/_vercel/insights/script.js" />
+          </>
+        ) : null}
       </head>
       <body className="pb-24 md:pb-0">
         <AppLanguageProvider>
