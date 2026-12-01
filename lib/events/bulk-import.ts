@@ -2,7 +2,8 @@
 // Input: a JSON array, or tab-separated rows with a header (paste from Google Sheets).
 // Fields: title, date (YYYY-MM-DD), start (HH:MM), end (HH:MM, optional), end_date (YYYY-MM-DD, optional,
 //         for multi-day festivals), venue, address, city, country, type, styles (comma separated),
-//         description, link, image, organizer, timezone (optional IANA name; otherwise from the country)
+//         description, link, image, organizer, timezone (optional IANA name; otherwise from the country),
+//         repeat ("weekly" or "biweekly": import one date and it stays listed 8 weeks ahead)
 
 import { eventCoverTimeZone } from "@/lib/events/generated-cover";
 
@@ -22,6 +23,8 @@ export type ImportEventInput = {
   end_date?: string;
   /** IANA time zone for date/start/end. Defaults to the country's zone, then Europe/Tallinn. */
   timezone?: string;
+  /** "weekly" or "biweekly": a repeating social. Import one date; the daily job keeps 8 weeks listed. */
+  repeat?: string;
   venue: string;
   address?: string;
   city?: string;
@@ -52,6 +55,8 @@ export type ImportEventRow = {
   link: string | null;
   coverUrl: string | null;
   organizerName: string | null;
+  repeat: "weekly" | "biweekly" | null;
+  timeZone: string;
 };
 
 export type ParsedImportRow = { index: number; row: ImportEventRow | null; errors: string[]; source: ImportEventInput };
@@ -91,6 +96,13 @@ function normalizeType(raw: string | undefined): ImportEventType {
   if (v === "masterclass") return "Masterclass";
   if (["competition", "contest"].includes(v)) return "Competition";
   return "Social";
+}
+
+function normalizeRepeat(raw: string | undefined): "weekly" | "biweekly" | null {
+  const v = (raw ?? "").trim().toLowerCase();
+  if (["weekly", "every week", "week"].includes(v)) return "weekly";
+  if (["biweekly", "every 2 weeks", "every two weeks", "fortnightly"].includes(v)) return "biweekly";
+  return null;
 }
 
 function normalizeStyles(raw: ImportEventInput["styles"]): string[] {
@@ -177,6 +189,8 @@ export function normalizeImportRow(input: ImportEventInput, index: number): Pars
       description,
       link,
       organizerName: (input.organizer ?? "").trim().slice(0, 80) || null,
+      repeat: normalizeRepeat(input.repeat),
+      timeZone,
       coverUrl: safeUrl(input.cover_url) ?? (/^https?:\/\//i.test((input.image ?? "").trim()) ? safeUrl(input.image) : null),
     },
   };

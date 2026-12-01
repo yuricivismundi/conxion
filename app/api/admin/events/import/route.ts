@@ -49,6 +49,26 @@ export async function POST(req: Request) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rpcClient = userClient as any;
     const results: ImportResult[] = [];
+    let repeating = 0;
+    // A repeating row becomes a weekly / every-two-weeks series; the daily job keeps 8 weeks listed.
+    const linkSeries = async (eventId: string, repeat: "weekly" | "biweekly", timeZone: string, title: string) => {
+      const { data: ev } = await service.from("events").select("event_series_id").eq("id", eventId).maybeSingle();
+      if (ev?.event_series_id) return;
+      const { data: series, error } = await service
+        .from("event_series")
+        .insert({
+          host_user_id: authData.user!.id,
+          recurrence_kind: repeat,
+          timezone: timeZone,
+          auto_extend: true,
+          metadata: { title, source: "import" },
+        })
+        .select("id")
+        .single();
+      if (error || !series?.id) return;
+      await service.from("events").update({ event_series_id: series.id, series_position: 1 }).eq("id", eventId);
+      repeating += 1;
+    };
     for (const p of parsed) {
       const title = p.row?.title ?? String(p.source?.title ?? "");
       if (!p.row) {
@@ -68,6 +88,7 @@ export async function POST(req: Request) {
             .update({ cover_url: p.row.coverUrl, cover_status: "approved", cover_reviewed_by: authData.user.id, cover_reviewed_at: new Date().toISOString() })
             .eq("id", existing.id);
         }
+        if (mine && p.row.repeat) await linkSeries(existing.id, p.row.repeat, p.row.timeZone, p.row.title);
         results.push({ index: p.index, title, status: "duplicate", eventId: existing.id, error: warn ?? undefined });
         continue;
       }
@@ -114,12 +135,21 @@ export async function POST(req: Request) {
           // Best effort only.
         }
       }
+      if (eventId && p.row.repeat) await linkSeries(eventId, p.row.repeat, p.row.timeZone, p.row.title);
       results.push({ index: p.index, title, status: "created", eventId, error: curatedWarning ?? undefined });
+    }
+
+    let repeatDatesAdded = 0;
+    if (repeating > 0) {
+      const { data } = await service.rpc("cx_extend_weekly_series", { p_weeks_ahead: 8 });
+      repeatDatesAdded = Number(data ?? 0);
     }
 
     return NextResponse.json({
       ok: true,
       created: results.filter((r) => r.status === "created").length,
+      repeating,
+      repeatDatesAdded,
       results,
     });
   } catch (e: unknown) {

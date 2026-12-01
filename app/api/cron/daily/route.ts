@@ -2,7 +2,7 @@
 // 1. Touches the database so the free Supabase project never pauses.
 // 2. Day-2 photo reminder: one email to members who signed up 2–3 days ago without a photo.
 // 3. Mondays: "This week in <city>" email listing that city's public events for the next 7 days.
-// Emails only run when the request carries the CRON_SECRET (Vercel adds it automatically once
+// Also tops up repeating (weekly) socials. Emails and the top-up only run when the request carries the CRON_SECRET (Vercel adds it automatically once
 // the CRON_SECRET env var is set). Members can opt out via the link in every email.
 
 import { NextResponse } from "next/server";
@@ -159,6 +159,16 @@ export async function GET(req: Request) {
   if (!authorized) {
     result.emails = secret ? "skipped (not authorized)" : "skipped (CRON_SECRET not set)";
     return NextResponse.json(result);
+  }
+
+  // Keep repeating socials listed 8 weeks ahead (before the digest, so it includes them).
+  try {
+    const extended = await (service as unknown as {
+      rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string } | null }>;
+    }).rpc("cx_extend_weekly_series", { p_weeks_ahead: 8 });
+    result.repeatingEvents = extended.error ? `error: ${extended.error.message}` : `${Number(extended.data ?? 0)} dates added`;
+  } catch (e) {
+    result.repeatingEvents = `error: ${e instanceof Error ? e.message : String(e)}`;
   }
 
   const budget = { left: MAX_EMAILS_PER_RUN };

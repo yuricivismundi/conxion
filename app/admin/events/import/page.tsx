@@ -62,6 +62,7 @@ export default function AdminEventImportPage() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<Result[] | null>(null);
+  const [repeatInfo, setRepeatInfo] = useState<{ series: number; dates: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
   const [progress, setProgress] = useState<string | null>(null);
@@ -133,9 +134,12 @@ export default function AdminEventImportPage() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ events: payload }),
       });
-      const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; results?: Result[] } | null;
+      const json = (await res.json().catch(() => null)) as
+        | { ok?: boolean; error?: string; results?: Result[]; repeating?: number; repeatDatesAdded?: number }
+        | null;
       if (!res.ok || !json?.ok) throw new Error(json?.error ?? "Import failed.");
       setResults(json.results ?? []);
+      setRepeatInfo(json.repeating ? { series: json.repeating, dates: json.repeatDatesAdded ?? 0 } : null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Import failed.");
     } finally {
@@ -283,6 +287,7 @@ export default function AdminEventImportPage() {
             <span className="text-sm text-white/60">
               {results.filter((r) => r.status === "created").length} created · {results.filter((r) => r.status === "duplicate").length} duplicates ·{" "}
               {results.filter((r) => r.status === "invalid" || r.status === "error").length} failed
+              {repeatInfo ? ` · ${repeatInfo.series} repeating (${repeatInfo.dates} upcoming dates added)` : ""}
             </span>
           ) : null}
         </div>
