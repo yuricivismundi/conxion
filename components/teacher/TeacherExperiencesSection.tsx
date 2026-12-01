@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { TeacherInfoBlock, TeacherInfoBlockKind } from "@/lib/teacher-info/types";
 import { TEACHER_INFO_KIND_LABELS } from "@/lib/teacher-info/types";
 import type { ProfileMediaItem } from "@/lib/profile-media/types";
@@ -69,64 +69,19 @@ function ServiceCard({ block }: { block: TeacherInfoBlock }) {
 }
 
 function ServicesMarquee({ blocks }: { blocks: TeacherInfoBlock[] }) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const animRef = useRef<number | null>(null);
-  const offsetRef = useRef(0);
-  const isDragging = useRef(false);
-  const dragStartX = useRef(0);
-  const dragStartOffset = useRef(0);
-  // Repeat enough copies to always fill a wide viewport seamlessly
-  const minCopies = Math.max(2, Math.ceil(6 / blocks.length));
-  const doubled = Array.from({ length: minCopies }, () => blocks).flat();
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    const cardW = 280 + 16; // width + gap
-    const half = cardW * blocks.length;
-
-    function step() {
-      if (!isDragging.current) {
-        offsetRef.current -= 0.5;
-        if (offsetRef.current <= -half) offsetRef.current += half;
-      }
-      if (track) track.style.transform = `translateX(${offsetRef.current}px)`;
-      animRef.current = requestAnimationFrame(step);
-    }
-    animRef.current = requestAnimationFrame(step);
-    return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
-  }, [blocks.length]);
-
-  function onPointerDown(e: React.PointerEvent) {
-    isDragging.current = true;
-    dragStartX.current = e.clientX;
-    dragStartOffset.current = offsetRef.current;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  }
-  function onPointerMove(e: React.PointerEvent) {
-    if (!isDragging.current) return;
-    const dx = e.clientX - dragStartX.current;
-    offsetRef.current = dragStartOffset.current + dx;
-  }
-  function onPointerUp() { isDragging.current = false; }
-
+  // A plain swipeable row (each service once, nothing moves on its own): readable and tappable on phones.
+  // Wide screens show the cards in a grid.
   return (
-    <section className="mb-12 sm:mb-24 overflow-hidden">
+    <section className="mb-12 sm:mb-24">
       <div className="mb-6 sm:mb-8">
         <h2 className="font-black text-3xl sm:text-4xl tracking-tighter leading-none text-white">Services</h2>
       </div>
-      <div
-        className="cursor-grab active:cursor-grabbing"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerLeave={onPointerUp}
-      >
-        <div ref={trackRef} className="flex gap-4 w-max">
-          {doubled.map((block, i) => (
-            <ServiceCard key={`${block.id}-${i}`} block={block} />
-          ))}
-        </div>
+      <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
+        {blocks.map((block) => (
+          <div key={block.id} className="flex snap-start lg:w-auto [&>div]:w-[78vw] [&>div]:max-w-[300px] lg:[&>div]:w-full lg:[&>div]:max-w-none">
+            <ServiceCard block={block} />
+          </div>
+        ))}
       </div>
     </section>
   );

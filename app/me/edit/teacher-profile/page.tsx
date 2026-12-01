@@ -292,6 +292,12 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>("profile");
+  useEffect(() => {
+    // Deep link, e.g. "Add open slots" on the Dance Page → ?tab=bookings
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    const tabs: ActiveTab[] = ["profile", "classes", "inquiries", "events", "bookings", "references"];
+    if (tab && (tabs as string[]).includes(tab)) setActiveTab(tab as ActiveTab);
+  }, []);
   const [featureUnavailable, setFeatureUnavailable] = useState(false);
   const [profileDisplayName, setProfileDisplayName] = useState("Teacher");
 

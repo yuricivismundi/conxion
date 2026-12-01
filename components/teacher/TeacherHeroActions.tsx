@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+/** Fired by the booking section when there are no open slots: "Ask for a private class". */
+export const OPEN_REQUEST_INFO_EVENT = "cx:open-request-info";
 import BookSessionModal from "@/components/teacher/BookSessionModal";
 import RequestInfoModal from "@/components/teacher/RequestInfoModal";
 
@@ -16,6 +19,12 @@ export default function TeacherHeroActions({ userId, displayName, avatarUrl, var
   const [bookingOpen, setBookingOpen] = useState(false);
   const [bookingSuccessMsg, setBookingSuccessMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const open = () => setRequestInfoOpen(true);
+    window.addEventListener(OPEN_REQUEST_INFO_EVENT, open);
+    return () => window.removeEventListener(OPEN_REQUEST_INFO_EVENT, open);
+  }, []);
 
   if (variant === "cta") {
     return (

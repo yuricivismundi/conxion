@@ -221,7 +221,7 @@ export default function RequestInfoModal({
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-4 pt-5">
           {pendingWarning ? <PendingRequestBanner message={pendingWarning} className="-mt-1" /> : null}
 
-          {usage ? (
+          {usage && usage.remaining <= 3 ? (
             <div className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.025] px-4 py-2 text-xs">
               <span className="text-white/35">Info requests left this month</span>
               <span className={usage.remaining <= 0 ? "font-bold text-rose-400" : usage.remaining === 1 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>

@@ -134,9 +134,8 @@ function formatTime(timeStr: string | null): string {
   const hour = parseInt(hourStr, 10);
   const minute = minuteStr ?? "00";
   if (isNaN(hour)) return timeStr;
-  const suffix = hour >= 12 ? "pm" : "am";
-  const displayHour = hour % 12 === 0 ? 12 : hour % 12;
-  return minute === "00" ? `${displayHour}${suffix}` : `${displayHour}:${minute}${suffix}`;
+  // 24-hour clock, as used in Estonia and most of Europe.
+  return `${String(hour).padStart(2, "0")}:${minute.slice(0, 2).padStart(2, "0")}`;
 }
 
 function formatEventDate(dateStr: string | null): string {
@@ -555,7 +554,8 @@ export default async function TeacherProfilePage({
           languages={languages}
         />
 
-        {/* ── Upcoming events (where to find them next) ──────────────────────── */}
+        {/* ── Upcoming events (where to find them next) — only when there are some ── */}
+        {upcomingEvents.length > 0 ? (
         <section className="mb-12 sm:mb-24">
           <div className="mb-6 sm:mb-10">
             <h2 className="font-black text-3xl sm:text-4xl tracking-tighter text-white">Where to find me next</h2>
@@ -589,6 +589,7 @@ export default async function TeacherProfilePage({
             </div>
           )}
         </section>
+        ) : null}
 
         {/* ── Competition history ──────────────────────────────────────────── */}
         {competitions.length > 0 || pageLabel === "Competitor" ? (

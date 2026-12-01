@@ -578,7 +578,7 @@ export default function TeacherBookingFlow({
                   {(() => {
                     function timeToMinutes(t: string) { const [h, m] = t.split(":").map(Number); return h * 60 + m; }
                     function minutesToValue(mins: number) { const h = Math.floor(mins / 60); const m = mins % 60; return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`; }
-                    function minutesToLabel(mins: number) { const h = Math.floor(mins / 60); const m = mins % 60; const suffix = h >= 12 ? "PM" : "AM"; const dh = h % 12 === 0 ? 12 : h % 12; return `${dh}:${String(m).padStart(2,"0")} ${suffix}`; }
+                    function minutesToLabel(mins: number) { const h = Math.floor(mins / 60) % 24; const m = mins % 60; return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`; }
                     const winStartMins = timeToMinutes(windowStart);
                     const winEndMins = timeToMinutes(windowEnd);
                     const startOptions: number[] = [];
@@ -666,6 +666,44 @@ export default function TeacherBookingFlow({
     );
   }
 
+  if (variant === "inline" && !loading && availableDates.length === 0) {
+    // No open slots: don't show an empty calendar and a disabled button. Give a next step instead.
+    return (
+      <div className="w-full min-w-0 max-w-full rounded-2xl border border-white/[0.07] p-6 text-center sm:p-8" style={{ background: "#272d36" }}>
+        <span className="material-symbols-outlined text-[32px] text-white/30">event_available</span>
+        {isSelf ? (
+          <>
+            <p className="mt-3 text-base font-bold text-white">Students can&apos;t book you yet</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-white/55">
+              Add the times you&apos;re free and students can request a private class straight from this page.
+            </p>
+            <a
+              href="/me/edit/teacher-profile?tab=bookings"
+              className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#0df2f2,#d93bff)] px-5 py-2.5 text-sm font-bold text-[#041316]"
+            >
+              Add open slots
+              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+            </a>
+          </>
+        ) : (
+          <>
+            <p className="mt-3 text-base font-bold text-white">No open slots right now</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-white/55">
+              Ask {teacherName} for a private class and they&apos;ll reply with times that work.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent("cx:open-request-info"))}
+              className="mt-5 inline-flex items-center justify-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#0df2f2,#d93bff)] px-5 py-2.5 text-sm font-bold text-[#041316]"
+            >
+              Ask for a private class
+            </button>
+          </>
+        )}
+      </div>
+    );
+  }
+
   if (variant === "inline") {
     return (
       <div className="w-full min-w-0 max-w-full overflow-hidden">
@@ -692,7 +730,7 @@ export default function TeacherBookingFlow({
             <div className="mb-4">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/60">Selected date</p>
-                {!isSelf && bookingUsage && bookingUsage.limit !== null ? (
+                {!isSelf && bookingUsage && bookingUsage.limit !== null && (bookingUsage.remaining ?? 0) <= 3 ? (
                   <span className="text-[10px] tracking-wide text-white/30">
                     <span className={(bookingUsage.remaining ?? 0) <= 0 ? "text-rose-400/80" : (bookingUsage.remaining ?? 0) === 1 ? "text-amber-300/80" : "text-white/40"}>
                       {bookingUsage.remaining ?? 0}/{bookingUsage.limit}
