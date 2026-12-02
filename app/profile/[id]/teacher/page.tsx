@@ -647,7 +647,8 @@ export default async function TeacherProfilePage({
           </div>
         </section>
 
-        {/* ── Weekly Classes ──────────────────────────────────────────────── */}
+        {/* ── Weekly Classes — only when there are some ─────────────────────── */}
+        {regularClasses.length > 0 ? (
         <section className="mb-12 sm:mb-24">
           <div className="mb-8 sm:mb-12">
             <h2 className="font-black text-3xl sm:text-4xl tracking-tighter text-white">Weekly Classes</h2>
@@ -708,6 +709,7 @@ export default async function TeacherProfilePage({
             </div>
           )}
         </section>
+        ) : null}
 
         </>
         ) : null}

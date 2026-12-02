@@ -130,7 +130,7 @@ function buildSuggestions(profile: ProfileRow | null): Suggestion[] {
       title: "Create your Dance Page",
       body: "One link for your dance bio, videos, upcoming events and competitions. Put it in your Instagram bio.",
       cta: "Create Dance Page",
-      href: "/me/edit/teacher-profile",
+      href: "/me/dance-page/setup",
       priority: 12,
     });
   }
@@ -145,7 +145,7 @@ function buildSuggestions(profile: ProfileRow | null): Suggestion[] {
       title: "Set up your Dance Page",
       body: "One shareable link with your classes, events and availability, so students can find and book you.",
       cta: "Create Dance Page",
-      href: "/me/edit/teacher-profile",
+      href: "/me/dance-page/setup",
       priority: 12,
     });
   } else if (isOrganizer) {

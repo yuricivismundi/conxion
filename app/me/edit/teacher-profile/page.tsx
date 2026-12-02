@@ -1078,6 +1078,21 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
           </div>
         )}
 
+        {/* ── Quick setup for people who haven't published yet ─────────── */}
+        {!isEnabled ? (
+          <Link
+            href="/me/dance-page/setup"
+            className="mb-5 flex items-center gap-3 rounded-2xl border border-cyan-300/30 bg-gradient-to-r from-cyan-400/10 to-fuchsia-500/10 px-4 py-3.5 transition hover:border-cyan-300/50"
+          >
+            <span className="material-symbols-outlined text-[24px] text-cyan-300">bolt</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-white">Set it up in 3 quick steps</span>
+              <span className="block text-xs text-white/55">Headline, what you offer and when students can book. Live in about a minute.</span>
+            </span>
+            <span className="material-symbols-outlined text-[20px] text-white/60">arrow_forward</span>
+          </Link>
+        ) : null}
+
         {/* ── Enable / disable + the shareable link ──────────────────────── */}
         <div data-tour="tour-teacher-enable" className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-4">
           <div className="flex items-center gap-3">

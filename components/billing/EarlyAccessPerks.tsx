@@ -123,7 +123,7 @@ export default function EarlyAccessPerks() {
             </p>
             <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
-                href="/me/edit/teacher-profile"
+                href="/me/dance-page/setup"
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 px-6 py-3 text-sm font-black uppercase tracking-widest text-[#06121a] hover:brightness-110"
               >
                 <span className="material-symbols-outlined text-[18px]">auto_awesome</span>

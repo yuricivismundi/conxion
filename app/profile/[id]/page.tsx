@@ -1045,7 +1045,7 @@ function MemberProfilePage() {
       [
         { href: "/me/edit", label: "Profile settings", icon: "manage_accounts" },
         ...(teacherPageAvailable || EARLY_ACCESS_ENABLED
-          ? [{ href: "/me/edit/teacher-profile", label: teacherPageAvailable ? "Dance Page settings" : "Create your Dance Page", icon: "badge" }]
+          ? [{ href: teacherPageAvailable ? "/me/edit/teacher-profile" : "/me/dance-page/setup", label: teacherPageAvailable ? "Dance Page settings" : "Create your Dance Page", icon: "badge" }]
           : []),
         { href: "/account-settings", label: "Account settings", icon: "settings" },
         { href: "/notifications", label: "Notifications", icon: "notifications" },
@@ -2717,7 +2717,7 @@ function MemberProfilePage() {
             ) : isSelf && EARLY_ACCESS_ENABLED ? (
               <div className="absolute bottom-2.5 right-4 z-20 sm:bottom-3 sm:right-6 lg:right-8">
                 <Link
-                  href="/me/edit/teacher-profile"
+                  href="/me/dance-page/setup"
                   className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/30 px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-white/85 backdrop-blur-sm transition hover:bg-black/50"
                 >
                   <span className="material-symbols-outlined text-[15px]">add</span>
