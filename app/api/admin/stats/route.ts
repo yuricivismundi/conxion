@@ -65,20 +65,12 @@ export async function GET(req: Request) {
         count(() => table("events").select("*", { count: "exact", head: true }).eq("status", "published").gte("starts_at", nowIso)),
       ]);
 
-    // Members who signed in this week (auth users; fine for the first few thousand members)
-    let activeThisWeek = 0;
-    let activeLastWeek = 0;
-    for (let page = 1; page <= 5; page += 1) {
-      const { data, error } = await service.auth.admin.listUsers({ page, perPage: 1000 });
-      if (error) break;
-      const users = (data?.users ?? []) as Array<{ last_sign_in_at?: string | null }>;
-      for (const u of users) {
-        const t = u.last_sign_in_at ? Date.parse(u.last_sign_in_at) : 0;
-        if (t >= now - 7 * DAY) activeThisWeek += 1;
-        else if (t >= now - 14 * DAY) activeLastWeek += 1;
-      }
-      if (users.length < 1000) break;
-    }
+    // Members who opened the app (profiles.last_seen_at is stamped on every page load; sessions last
+    // for weeks, so sign-in times would miss almost everyone).
+    const [activeThisWeek, activeLastWeek] = await Promise.all([
+      count(() => table("profiles").select("*", { count: "exact", head: true }).gte("last_seen_at", weekAgo)),
+      count(() => table("profiles").select("*", { count: "exact", head: true }).gte("last_seen_at", twoWeeksAgo).lt("last_seen_at", weekAgo)),
+    ]);
 
     const { data: recent } = await service
       .from("profiles")

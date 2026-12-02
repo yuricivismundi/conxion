@@ -28,7 +28,7 @@ type Stats = {
 
 const WEEK_ROWS: Array<{ key: keyof Stats["week"]; label: string; hint: string }> = [
   { key: "newMembers", label: "New members", hint: "Finished sign-up" },
-  { key: "signedIn", label: "Signed in", hint: "Members who opened the app" },
+  { key: "signedIn", label: "Active members", hint: "Opened the app this week" },
   { key: "eventResponses", label: "Going / interested", hint: "Event responses" },
   { key: "messages", label: "Messages sent", hint: "Chat messages" },
   { key: "connectionRequests", label: "Connection requests", hint: "Sent between members" },
