@@ -11,6 +11,7 @@ import { canManageTeacherInfo } from "@/lib/teacher-info/roles";
 import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
 import { DANCE_PAGE_LABELS, dancePagePath, resolveDancePageLabel, showsTeachingSections } from "@/lib/dance-page";
 import { isPaymentVerified } from "@/lib/verification";
+import { hasProfilePhoto } from "@/lib/profile/photo-nudge";
 import {
   getCachedCitiesOfCountry,
   getCachedCountriesAll,
@@ -292,6 +293,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>("profile");
+  const [hasPhoto, setHasPhoto] = useState(true);
   useEffect(() => {
     // Deep link, e.g. "Add open slots" on the Dance Page → ?tab=bookings
     const tab = new URLSearchParams(window.location.search).get("tab");
@@ -390,13 +392,14 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
 
         const profileRes = await supabase
           .from("profiles")
-          .select("user_id,display_name,roles,verified,verified_label,username")
+          .select("user_id,display_name,roles,verified,verified_label,username,avatar_url,avatar_path")
           .eq("user_id", currentUser.id)
           .maybeSingle();
 
         if (profileRes.error || !profileRes.data) {
           throw new Error(profileRes.error?.message ?? "Could not load your profile.");
         }
+        setHasPhoto(hasProfilePhoto(profileRes.data as { avatar_url?: string | null; avatar_path?: string | null }));
 
         const profileRow = profileRes.data as {
           user_id?: string;
@@ -561,6 +564,11 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
 
   function handleToggleEnabled() {
     const nextEnabled = !(teacherProfile?.teacher_profile_enabled ?? false);
+    // A Dance Page is a shop window for strangers: it only goes live with a photo.
+    if (nextEnabled && !hasPhoto) {
+      setError("Add a profile photo first: your Dance Page goes live once students can see who you are.");
+      return;
+    }
     // Optimistically update UI
     setTeacherProfile((prev) =>
       prev ? { ...prev, teacher_profile_enabled: nextEnabled } : null

@@ -2,16 +2,20 @@
 
 // Dance Page in 3 steps: who you are (pre-filled from the profile), what you offer (ready-made
 // services with prices), when students can book (days + hours → open slots for 8 weeks).
+// A Dance Page only goes public with a photo (it's a shop window for strangers); without one it's
+// saved as a draft and goes live as soon as a photo is added.
 // Ends with a live, shareable link. The full editor stays at /me/edit/teacher-profile for extras.
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
 import { DANCE_PAGE_NAME, dancePagePath, resolveDancePageLabel, type DancePageLabel } from "@/lib/dance-page";
 import { serializeTeacherInfoContent, type TeacherInfoBlockKind } from "@/lib/teacher-info/types";
+import { hasProfilePhoto } from "@/lib/profile/photo-nudge";
+import { resolveAvatarUrl } from "@/lib/avatar-storage";
 
 const FIELD =
   "w-full rounded-xl border border-white/10 bg-[#121212] px-4 py-3 text-left text-sm text-[#E0E0E0] outline-none focus:border-[#00F5FF]/60 focus:ring-1 focus:ring-[#00F5FF]/30 disabled:opacity-50";
@@ -60,6 +64,32 @@ function localDateKey(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** Center-crops to a square and scales to 800px JPEG, like the profile editor's avatar crop. */
+async function squareJpeg(file: File): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new window.Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Could not read that image."));
+      el.src = url;
+    });
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const size = Math.min(800, side);
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not process that image.");
+    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not process that image."))), "image/jpeg", 0.88)
+    );
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function suggestedHeadline(label: DancePageLabel, styles: string[], city: string) {
   const styleText = styles.slice(0, 2).join(" & ");
   const where = city ? ` in ${city}` : "";
@@ -84,6 +114,7 @@ type ProfileRow = {
   username: string | null;
   display_name: string | null;
   avatar_url: string | null;
+  avatar_path: string | null;
   city: string | null;
   country: string | null;
   roles: string[] | null;
@@ -108,7 +139,11 @@ export default function DancePageSetup() {
   const [skipSlots, setSkipSlots] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ url: string; slots: number; services: number } | null>(null);
+  const [done, setDone] = useState<{ url: string; slots: number; services: number; published: boolean } | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
 
   const isTeacher = label === "Teacher";
@@ -130,7 +165,7 @@ export default function DancePageSetup() {
       const [profileRes, teacherRes, blocksRes] = await Promise.all([
         supabase
           .from("profiles")
-          .select("user_id,username,display_name,avatar_url,city,country,roles,languages,dance_styles")
+          .select("user_id,username,display_name,avatar_url,avatar_path,city,country,roles,languages,dance_styles")
           .eq("user_id", user.id)
           .maybeSingle(),
         supabase.from("teacher_profiles").select("headline,bio,page_label").eq("user_id", user.id).maybeSingle(),
@@ -145,6 +180,7 @@ export default function DancePageSetup() {
       const t = (teacherRes.data ?? null) as { headline?: string | null; bio?: string | null; page_label?: string | null } | null;
       const initialLabel = resolveDancePageLabel(t?.page_label, p.roles);
       setProfile(p);
+      setPhotoUrl(hasProfilePhoto(p) ? resolveAvatarUrl({ avatarUrl: p.avatar_url, avatarPath: p.avatar_path }) : null);
       setLabel(initialLabel === "Artist" || initialLabel === "Competitor" ? "Performer" : initialLabel);
       if (t?.headline) {
         setHeadline(t.headline);
@@ -158,6 +194,12 @@ export default function DancePageSetup() {
       cancelled = true;
     };
   }, [router]);
+
+  // Each step (and the final screen) starts at the top, especially on phones.
+  const doneKey = done ? (done.published ? "live" : "draft") : "editing";
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [step, doneKey]);
 
   // Keep the suggested headline in sync with the role until they type their own.
   const shownHeadline = headlineTouched ? headline : suggestedHeadline(label, styles, profile?.city ?? "");
@@ -174,6 +216,38 @@ export default function DancePageSetup() {
     }
     return out;
   }, [days, from, to, skipSlots]);
+
+  async function uploadPhoto(file: File) {
+    setUploading(true);
+    setPhotoError(null);
+    try {
+      if (!file.type.startsWith("image/")) throw new Error("Choose a photo (JPG or PNG).");
+      const blob = await squareJpeg(file);
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Please sign in again.");
+      const form = new FormData();
+      form.append("file", new File([blob], "avatar.jpg", { type: "image/jpeg" }));
+      const res = await fetch("/api/profile/avatar", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; url?: string } | null;
+      if (!res.ok || !json?.ok || !json.url) throw new Error(json?.error ?? "Upload failed.");
+      setPhotoUrl(json.url);
+      // Saved as a draft earlier? The photo was the only thing missing: go live now.
+      if (done && !done.published && profile) {
+        const { error: publishError } = await supabase
+          .from("teacher_profiles")
+          .update({ is_public: true, updated_at: new Date().toISOString() })
+          .eq("user_id", profile.user_id);
+        if (publishError) throw new Error(publishError.message);
+        setDone({ ...done, published: true });
+      }
+    } catch (e) {
+      setPhotoError(e instanceof Error ? e.message : "Upload failed.");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
 
   async function finish() {
     if (!profile) return;
@@ -197,7 +271,8 @@ export default function DancePageSetup() {
         {
           user_id: profile.user_id,
           teacher_profile_enabled: true,
-          is_public: true,
+          // Public only with a photo; otherwise a draft that goes live once a photo is added.
+          is_public: Boolean(photoUrl),
           page_label: label,
           headline: shownHeadline.trim().slice(0, 120) || null,
           bio: bio.trim().slice(0, 1000) || null,
@@ -251,7 +326,7 @@ export default function DancePageSetup() {
       }
 
       const path = dancePagePath({ username: profile.username, userId: profile.user_id });
-      setDone({ url: `${window.location.origin}${path}`, slots, services });
+      setDone({ url: `${window.location.origin}${path}`, slots, services, published: Boolean(photoUrl) });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save your Dance Page.");
     } finally {
@@ -312,12 +387,38 @@ export default function DancePageSetup() {
       </header>
 
       <main className="mx-auto max-w-xl px-5 pb-16 pt-4">
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void uploadPhoto(file);
+          }}
+        />
         {loading ? (
           <div className="mt-8 space-y-4 animate-pulse">
             <div className="h-10 w-2/3 rounded-xl bg-white/5" />
             <div className="h-24 rounded-xl bg-white/5" />
             <div className="h-12 rounded-xl bg-white/5" />
           </div>
+        ) : done && !done.published ? (
+          <section>
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-amber-300">Saved as a draft</p>
+            <h1 className="mt-2 text-3xl font-black tracking-tight text-white">One thing left: your photo</h1>
+            <p className="mt-2 text-sm text-white/60">
+              Everything else is saved. Add a photo and your {DANCE_PAGE_NAME} goes live straight away. Pages without a face aren&apos;t
+              shown to students.
+            </p>
+            <div className="mt-8 space-y-3">
+              {primaryButton(uploading ? "Uploading…" : "Add a photo and publish", () => fileRef.current?.click(), uploading)}
+              {photoError ? <p className="text-center text-sm text-rose-300">{photoError}</p> : null}
+              <Link href="/events" className="block w-full py-2 text-center text-sm font-semibold text-white/50 hover:text-white">
+                Later
+              </Link>
+            </div>
+          </section>
         ) : done ? (
           <section>
             <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#00F5FF]">You&apos;re live</p>
@@ -358,20 +459,42 @@ export default function DancePageSetup() {
             <h1 className="text-3xl font-black tracking-tight text-white">Your {DANCE_PAGE_NAME}</h1>
             <p className="mt-2 text-sm text-white/60">One link for your dancing. Takes about a minute.</p>
 
-            <div className="mt-6 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-              <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-white/10">
-                {profile?.avatar_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
-                ) : null}
+            <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={uploading}
+                  aria-label={photoUrl ? "Change photo" : "Add a photo"}
+                  className={[
+                    "relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full",
+                    photoUrl ? "" : "border-2 border-dashed border-[#00F5FF]/60 bg-[#00F5FF]/[0.06]",
+                  ].join(" ")}
+                >
+                  {photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={photoUrl} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="material-symbols-outlined text-[24px] text-[#00F5FF]">add_a_photo</span>
+                  )}
+                  {uploading ? <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-[10px] font-bold">…</span> : null}
+                </button>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-white">{profile?.display_name || "You"}</p>
+                  <p className="truncate text-xs text-white/50">
+                    {[profile?.city, styles.join(", ")].filter(Boolean).join(" · ") || "From your profile"}
+                  </p>
+                  <button type="button" onClick={() => fileRef.current?.click()} className="mt-0.5 text-xs font-semibold text-[#00F5FF]">
+                    {uploading ? "Uploading…" : photoUrl ? "Change photo" : "Add a photo"}
+                  </button>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-white">{profile?.display_name || "You"}</p>
-                <p className="truncate text-xs text-white/50">
-                  {[profile?.city, styles.join(", ")].filter(Boolean).join(" · ") || "From your profile"}
+              {!photoUrl ? (
+                <p className="mt-3 text-xs text-white/50">
+                  Needed to publish. Students book teachers they can see: a clear photo of your face works best.
                 </p>
-              </div>
-              <span className="ml-auto shrink-0 text-[11px] text-white/35">from your profile</span>
+              ) : null}
+              {photoError ? <p className="mt-2 text-xs text-rose-300">{photoError}</p> : null}
             </div>
 
             <div className="mt-7">
@@ -416,7 +539,7 @@ export default function DancePageSetup() {
             <div className="mt-8">
               {isTeacher
                 ? primaryButton("Next: what you offer", () => setStep(2), !shownHeadline.trim())
-                : primaryButton(saving ? "Publishing…" : "Publish my page", () => void finish(), saving || !shownHeadline.trim())}
+                : primaryButton(saving ? "Saving…" : photoUrl ? "Publish my page" : "Save draft", () => void finish(), saving || uploading || !shownHeadline.trim())}
             </div>
           </section>
         ) : step === 2 ? (
@@ -535,10 +658,13 @@ export default function DancePageSetup() {
             {error ? <p className="mt-4 text-sm text-rose-300">{error}</p> : null}
             <div className="mt-8 space-y-3">
               {primaryButton(
-                saving ? "Publishing…" : "Publish my page",
+                saving ? "Saving…" : photoUrl ? "Publish my page" : "Save draft",
                 () => void finish(),
-                saving || (!skipSlots && (days.length === 0 || to <= from))
+                saving || uploading || (!skipSlots && (days.length === 0 || to <= from))
               )}
+              {!photoUrl ? (
+                <p className="text-center text-xs text-white/40">No photo yet: we&apos;ll save everything and publish when you add one.</p>
+              ) : null}
               <button type="button" onClick={() => setStep(2)} className="w-full py-2 text-sm font-semibold text-white/50 hover:text-white">
                 Back
               </button>

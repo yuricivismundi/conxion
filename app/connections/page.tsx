@@ -2870,8 +2870,9 @@ function ConnectionsPageContent() {
 
   // ── Teachers from members (only those with activated teacher profiles) ──
   const teachers = useMemo(() => {
+    // Only teachers with a live Dance Page and a photo: students book people they can see.
     return members.filter((m) =>
-      m.roles.some((r) => r.toLowerCase() === "teacher") && activeTeacherIds.has(m.id)
+      m.roles.some((r) => r.toLowerCase() === "teacher") && activeTeacherIds.has(m.id) && Boolean(m.photoUrl)
     );
   }, [members, activeTeacherIds]);
 
