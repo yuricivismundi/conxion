@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { supabase } from "@/lib/supabase/client";
@@ -136,6 +137,8 @@ export default function TeacherBookingFlow({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  // Inline page: after sending, the side panel turns into a confirmation instead of the same form again.
+  const [sent, setSent] = useState<{ dateLabel: string; start: string; end: string } | null>(null);
   const [isSelf, setIsSelf] = useState(false);
   // null while checking; false = visitor without an account (booking asks for a quick sign-up)
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -361,10 +364,14 @@ export default function TeacherBookingFlow({
         throw new Error(result?.error ?? "Could not send booking request.");
       }
 
+      const sentDateLabel = selectedDate ? formatShortDate(selectedDate) : "";
       setNote("");
       await loadAvailability(selectedDateRef.current);
       if (onSubmitted) {
         onSubmitted("Booking request sent.");
+      } else if (variant === "inline") {
+        setSent({ dateLabel: sentDateLabel, start: requestedStartTime, end: requestedEndTime });
+        window.setTimeout(() => slotsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
       } else {
         setInfo("Booking request sent.");
       }
@@ -373,7 +380,7 @@ export default function TeacherBookingFlow({
     } finally {
       setBusy(false);
     }
-  }, [busy, isSelf, loadAvailability, note, onSubmitted, requestedEndTime, requestedStartTime, selectedAvailabilityId, selectedDate, serviceType, teacherUserId]);
+  }, [busy, isSelf, loadAvailability, note, onSubmitted, requestedEndTime, requestedStartTime, selectedAvailabilityId, selectedDate, serviceType, teacherUserId, variant]);
 
   function renderStateBanners() {
     return (
@@ -426,6 +433,7 @@ export default function TeacherBookingFlow({
                 type="button"
                 disabled={!cell.available}
                 onClick={() => {
+                  setSent(null);
                   setSelectedDate(cell.date as string);
                   setSelectedAvailabilityId(firstAvailabilityIdForDate(slots, cell.date as string));
                   setTimeout(() => slotsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
@@ -684,7 +692,7 @@ export default function TeacherBookingFlow({
       <section className="space-y-2">
         <div className="flex items-center justify-between">
           <label className="text-[10px] font-bold uppercase tracking-widest text-white/60">{labelPrefix}</label>
-          <span className="text-[10px] text-white/40">{Math.max(0, NOTE_LIMIT - note.length)}/{NOTE_LIMIT}</span>
+          <span className="text-[10px] text-white/40">{note.length}/{NOTE_LIMIT}</span>
         </div>
         <textarea
           value={note}
@@ -700,7 +708,11 @@ export default function TeacherBookingFlow({
         {selectedSlot ? (
           <p className="flex items-center gap-1.5 text-[11px] text-white/35">
             <span className="material-symbols-outlined text-[13px]">event</span>
-            Requesting {selectedSlot.dateLabel || formatShortDate(selectedSlot.date)} at {selectedSlot.timeLabel || formatShortTime(selectedSlot.startTime)}.
+            Requesting {selectedSlot.dateLabel || formatShortDate(selectedSlot.date)},{" "}
+            {requestedStartTime && requestedEndTime
+              ? `${requestedStartTime}–${requestedEndTime}`
+              : selectedSlot.timeLabel || formatShortTime(selectedSlot.startTime)}
+            .
           </p>
         ) : null}
       </section>
@@ -797,13 +809,41 @@ export default function TeacherBookingFlow({
             {selectedDate && (
               <button
                 type="button"
-                onClick={() => { setSelectedDate(""); setSelectedAvailabilityId(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                onClick={() => { setSent(null); setSelectedDate(""); setSelectedAvailabilityId(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                 className="mb-4 flex items-center gap-1.5 text-[11px] font-semibold text-white/40 transition hover:text-white lg:hidden"
               >
                 <span className="material-symbols-outlined text-[16px]">arrow_back</span>
                 Back to calendar
               </button>
             )}
+            {sent ? (
+              <div className="py-2 text-center">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full" style={{ background: "linear-gradient(135deg,#5DD8D8,#3ab8b8)" }}>
+                  <span className="material-symbols-outlined text-[26px] text-[#040a0f]">check</span>
+                </span>
+                <h3 className="mt-4 text-xl font-black text-white">Request sent to {teacherName}</h3>
+                <p className="mt-1 text-sm font-semibold text-[#5DD8D8]">
+                  {sent.dateLabel} · {sent.start}–{sent.end}
+                </p>
+                <p className="mx-auto mt-3 max-w-xs text-sm text-white/55">
+                  {teacherName} confirms or suggests another time in Messages. You&apos;ll get a notification.
+                </p>
+                <Link
+                  href="/messages"
+                  className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-[#5DD8D8] via-[#3ab8b8] to-[#B670CC] px-5 py-3 text-sm font-black text-[#040a0f]"
+                >
+                  <span className="material-symbols-outlined text-[18px]">chat</span>
+                  Open messages
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setSent(null)}
+                  className="mt-3 w-full rounded-2xl border border-white/10 px-5 py-2.5 text-sm font-semibold text-white/70 transition hover:text-white"
+                >
+                  Request another time
+                </button>
+              </div>
+            ) : (<>
             <div className="mb-4">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/60">Selected date</p>
@@ -827,6 +867,7 @@ export default function TeacherBookingFlow({
             <div className="mb-5">{renderSlotButtons()}</div>
             {renderNoteField("Note")}
             <div className="mt-4">{renderSubmit("uppercase tracking-[0.16em]")}</div>
+            </>)}
           </aside>
         </div>
       </div>

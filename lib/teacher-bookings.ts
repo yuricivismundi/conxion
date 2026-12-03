@@ -120,9 +120,7 @@ export function formatShortDate(date: string) {
 export function formatShortTime(value: string) {
   const parts = parseTimeParts(value);
   if (!parts) return value;
-  const suffix = parts.hour >= 12 ? "PM" : "AM";
-  const displayHour = parts.hour % 12 === 0 ? 12 : parts.hour % 12;
-  return `${displayHour}:${pad2(parts.minute)} ${suffix}`;
+  return `${pad2(parts.hour)}:${pad2(parts.minute)}`;
 }
 
 function toCalendarDateTime(date: string, time: string) {
