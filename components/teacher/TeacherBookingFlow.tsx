@@ -115,6 +115,8 @@ function serviceLabel(serviceType: TeacherBookingServiceType) {
   return SERVICE_OPTIONS.find((option) => option.id === serviceType)?.label ?? "Private class";
 }
 
+const PENDING_BOOKING_KEY = "cx_pending_booking_v1";
+
 export default function TeacherBookingFlow({
   teacherUserId,
   teacherName,
@@ -135,6 +137,8 @@ export default function TeacherBookingFlow({
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [isSelf, setIsSelf] = useState(false);
+  // null while checking; false = visitor without an account (booking asks for a quick sign-up)
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [bookingUsage, setBookingUsage] = useState<{ used: number; limit: number | null; remaining: number | null } | null>(null);
   const selectedDateRef = useRef("");
 
@@ -142,8 +146,16 @@ export default function TeacherBookingFlow({
     selectedDateRef.current = selectedDate;
   }, [selectedDate]);
 
+  // A choice restored after sign-up survives any later reload of the slots.
+  const restoredChoiceRef = useRef<{ date: string; availabilityId: string } | null>(null);
   const applySlots = useCallback((nextSlots: BookingAvailabilitySlot[], preferredDate?: string | null) => {
     setSlots(nextSlots);
+    const restored = restoredChoiceRef.current;
+    if (restored && nextSlots.some((slot) => slot.availabilityId === restored.availabilityId)) {
+      setSelectedDate(restored.date);
+      setSelectedAvailabilityId(restored.availabilityId);
+      return;
+    }
     const nextDate =
       preferredDate && nextSlots.some((slot) => slot.date === preferredDate)
         ? preferredDate
@@ -180,7 +192,10 @@ export default function TeacherBookingFlow({
   useEffect(() => {
     let cancelled = false;
     void supabase.auth.getUser().then(({ data }) => {
-      if (!cancelled) setIsSelf(Boolean(data.user && data.user.id === teacherUserId));
+      if (!cancelled) {
+        setIsSelf(Boolean(data.user && data.user.id === teacherUserId));
+        setSignedIn(Boolean(data.user));
+      }
     });
     return () => {
       cancelled = true;
@@ -265,6 +280,31 @@ export default function TeacherBookingFlow({
   const [mobileMonthIndex, setMobileMonthIndex] = useState(0);
   const slotsRef = useRef<HTMLDivElement>(null);
 
+  // Back from sign-up: restore the date, time and note they picked before.
+  useEffect(() => {
+    if (loading || signedIn !== true || slots.length === 0) return;
+    let draft: { teacherUserId?: string; date?: string; availabilityId?: string; start?: string; end?: string; note?: string; at?: number } | null = null;
+    try {
+      const raw = localStorage.getItem(PENDING_BOOKING_KEY);
+      if (!raw) return;
+      localStorage.removeItem(PENDING_BOOKING_KEY);
+      draft = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (!draft || draft.teacherUserId !== teacherUserId || !draft.at || Date.now() - draft.at > 2 * 60 * 60 * 1000) return;
+    const slot = slots.find((x) => x.availabilityId === draft!.availabilityId);
+    if (!slot) return;
+    restoredChoiceRef.current = { date: slot.date, availabilityId: slot.availabilityId };
+    setSelectedDate(slot.date);
+    setSelectedAvailabilityId(slot.availabilityId);
+    if (draft.start) setRequestedStartTime(draft.start);
+    if (draft.end) setRequestedEndTime(draft.end);
+    if (draft.note) setNote(draft.note);
+    setInfo("You're in. Check your request and send it.");
+    window.setTimeout(() => slotsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+  }, [loading, signedIn, slots, teacherUserId]);
+
   const submitBooking = useCallback(async () => {
     if (!selectedAvailabilityId || busy || isSelf) return;
     if (!requestedStartTime || !requestedEndTime || requestedEndTime <= requestedStartTime) {
@@ -278,10 +318,28 @@ export default function TeacherBookingFlow({
       const sessionRes = await supabase.auth.getSession();
       const accessToken = sessionRes.data.session?.access_token ?? "";
       if (!accessToken) {
+        // Keep what they picked, so after the quick sign-up they land back here ready to send.
+        try {
+          localStorage.setItem(
+            PENDING_BOOKING_KEY,
+            JSON.stringify({
+              teacherUserId,
+              date: selectedDate,
+              availabilityId: selectedAvailabilityId,
+              start: requestedStartTime,
+              end: requestedEndTime,
+              note,
+              at: Date.now(),
+            })
+          );
+        } catch {
+          /* storage blocked: they pick again */
+        }
         const next = `${window.location.pathname}${window.location.search}`;
         window.location.assign(`/auth?next=${encodeURIComponent(next)}`);
         return;
       }
+      restoredChoiceRef.current = null;
 
       const response = await fetch("/api/teacher-bookings", {
         method: "POST",
@@ -315,7 +373,7 @@ export default function TeacherBookingFlow({
     } finally {
       setBusy(false);
     }
-  }, [busy, isSelf, loadAvailability, note, onSubmitted, requestedEndTime, requestedStartTime, selectedAvailabilityId, serviceType, teacherUserId]);
+  }, [busy, isSelf, loadAvailability, note, onSubmitted, requestedEndTime, requestedStartTime, selectedAvailabilityId, selectedDate, serviceType, teacherUserId]);
 
   function renderStateBanners() {
     return (
@@ -661,8 +719,27 @@ export default function TeacherBookingFlow({
           extraClassName,
         ].join(" ")}
       >
-        {busy ? "Sending..." : atLimit ? "Monthly booking limit reached" : "Send booking request"}
+        {busy
+          ? "Sending..."
+          : atLimit
+          ? "Monthly booking limit reached"
+          : signedIn === false
+          ? "Book with a free account (30 sec)"
+          : "Send booking request"}
       </button>
+    );
+  }
+
+  function renderSubmit(extraClassName = "") {
+    return (
+      <>
+        {renderSubmitButton(extraClassName)}
+        {signedIn === false ? (
+          <p className="mt-2 text-center text-[11px] text-white/45">
+            Free ConXion account: email code, no password. You&apos;ll come straight back here with your choice saved.
+          </p>
+        ) : null}
+      </>
     );
   }
 
@@ -749,7 +826,7 @@ export default function TeacherBookingFlow({
 
             <div className="mb-5">{renderSlotButtons()}</div>
             {renderNoteField("Note")}
-            <div className="mt-4">{renderSubmitButton("uppercase tracking-[0.16em]")}</div>
+            <div className="mt-4">{renderSubmit("uppercase tracking-[0.16em]")}</div>
           </aside>
         </div>
       </div>
@@ -781,7 +858,7 @@ export default function TeacherBookingFlow({
 
         {renderNoteField("3. Note (optional)")}
 
-        {renderSubmitButton()}
+        {renderSubmit()}
       </div>
     );
   }
@@ -806,7 +883,7 @@ export default function TeacherBookingFlow({
           </div>
 
           {renderNoteField("3. Note (optional)")}
-          {renderSubmitButton()}
+          {renderSubmit()}
         </aside>
       </div>
     </div>
