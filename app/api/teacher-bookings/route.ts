@@ -12,6 +12,8 @@ import {
   ensureTeacherBookingThread,
   upsertTeacherBookingContext,
   emitTeacherBookingEvent,
+  activateTeacherBookingThread,
+  teacherBookingMessageMetadata,
 } from "@/lib/teacher-bookings/thread";
 import { getBillingAccountStateForUserId } from "@/lib/billing/account-state";
 import { getPlanLimits } from "@/lib/billing/limits";
@@ -150,20 +152,26 @@ export async function POST(req: Request) {
           studentId: booking.student_id,
           actorUserId: auth.userId,
         });
+        const bookingMeta = {
+          bookingId: booking.id,
+          teacherId: booking.teacher_id,
+          studentId: booking.student_id,
+          serviceType: booking.service_type,
+          sessionDate: booking.session_date,
+          sessionTime: booking.session_time,
+          durationMin: booking.duration_min,
+          note: booking.note,
+        };
         await upsertTeacherBookingContext({
           serviceClient: auth.serviceClient,
           threadId,
-          meta: {
-            bookingId: booking.id,
-            teacherId: booking.teacher_id,
-            studentId: booking.student_id,
-            serviceType: booking.service_type,
-            sessionDate: booking.session_date,
-            sessionTime: booking.session_time,
-            durationMin: booking.duration_min,
-            note: booking.note,
-          },
+          meta: bookingMeta,
           statusTag: "pending",
+        });
+        await activateTeacherBookingThread({
+          serviceClient: auth.serviceClient,
+          threadId,
+          userIds: [booking.teacher_id, booking.student_id],
         });
         const endTime = (() => {
           const [hh, mm] = requestedStartTime.split(":").map(Number);
@@ -178,7 +186,7 @@ export async function POST(req: Request) {
           senderId: auth.userId,
           body: `Booking request for ${formatShortDate(booking.session_date)} from ${formatShortTime(booking.session_time)} to ${formatShortTime(endTime)}`,
           statusTag: "pending",
-          metadata: { booking_id: booking.id },
+          metadata: teacherBookingMessageMetadata(bookingMeta),
         });
       } catch { /* non-fatal */ }
 

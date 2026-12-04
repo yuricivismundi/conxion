@@ -40,6 +40,50 @@ export async function ensureTeacherBookingThread(params: {
   return threadId;
 }
 
+/** Booking card fields stored on each booking message, so the chat card can show date/time and actions. */
+export function teacherBookingMessageMetadata(meta: TeacherBookingThreadMeta, extra?: Record<string, unknown>) {
+  return {
+    booking_id: meta.bookingId,
+    teacher_id: meta.teacherId,
+    student_id: meta.studentId,
+    service_type: meta.serviceType,
+    session_date: meta.sessionDate,
+    session_time: meta.sessionTime,
+    duration_min: meta.durationMin,
+    note: meta.note,
+    ...(extra ?? {}),
+  };
+}
+
+/** A booking request opens the chat for both sides (no chat activation spent), so they can agree details. */
+export async function activateTeacherBookingThread(params: {
+  serviceClient: SupabaseServiceClient;
+  threadId: string;
+  userIds: string[];
+}) {
+  const now = new Date();
+  const monthLater = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const client = params.serviceClient as unknown as {
+    from: (t: string) => {
+      update: (v: Record<string, unknown>) => {
+        eq: (k: string, v: string) => { in: (k: string, v: string[]) => Promise<{ error: unknown }> };
+      };
+    };
+  };
+  await client
+    .from("thread_participants")
+    .update({
+      messaging_state: "active",
+      archived_at: null,
+      activated_at: now.toISOString(),
+      activation_cycle_start: now.toISOString(),
+      activation_cycle_end: monthLater.toISOString(),
+      state_changed_at: now.toISOString(),
+    })
+    .eq("thread_id", params.threadId)
+    .in("user_id", params.userIds);
+}
+
 export async function upsertTeacherBookingContext(params: {
   serviceClient: SupabaseServiceClient;
   threadId: string;

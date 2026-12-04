@@ -648,7 +648,7 @@ function formatTime(iso?: string) {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(date);
+  return new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
 }
 
 function supportsSyncedMessageReactions(kind: ThreadKind) {
@@ -1656,6 +1656,18 @@ function MessagesPageContent() {
   const [meId, setMeId] = useState<string | null>(null);
   const [viewerBookingEnabled, setViewerBookingEnabled] = useState<boolean | null>(null);
   const [viewerServiceEnabled, setViewerServiceEnabled] = useState<boolean | null>(null);
+  // Which inbox filter a thread belongs to. Bookings/Service filters are only shown to teachers,
+  // so for everyone else (e.g. a student who booked a class) those chats live under Connections.
+  const threadBucket = useCallback(
+    (thread: ThreadRow): "connection" | "event" | "group" | "booking" | "service" => {
+      if (thread.kind === "event") return "event";
+      if (thread.kind === "group") return "group";
+      if (thread.contextTag === "teacher_booking") return viewerBookingEnabled === false ? "connection" : "booking";
+      if (thread.contextTag === "service_inquiry") return viewerServiceEnabled === false ? "connection" : "service";
+      return "connection";
+    },
+    [viewerBookingEnabled, viewerServiceEnabled]
+  );
   const [activeThreadToken, setActiveThreadToken] = useState<string | null>(null);
   const [activeMeta, setActiveMeta] = useState<ActiveThreadMeta | null>(null);
   const [activeThreadEntitlement, setActiveThreadEntitlement] = useState<{ effectiveStatus: string; opensAt: string; expiresAt: string } | null>(null);
@@ -7317,6 +7329,7 @@ function MessagesPageContent() {
     // If the primary context on this thread is a teacher_booking, use the booking-specific
     // placeholder regardless of any older service_inquiry state on the same thread.
     if ((activePrimaryContext?.contextTag ?? activeMeta.contextTag) === "teacher_booking") {
+      if (chatActivated || otherParticipantHasWritten) return null;
       const viewerIsRecipient = activePrimaryContext?.recipientId === meId;
       return viewerIsRecipient
         ? "Accept or decline the private class request below."
@@ -7355,6 +7368,7 @@ function MessagesPageContent() {
           : "Waiting for the teacher to review this professional inquiry.";
       }
       if (contextTag === "teacher_booking") {
+        if (chatActivated || otherParticipantHasWritten) return null;
         const viewerIsRecipient = context?.recipientId === meId;
         return viewerIsRecipient
           ? "Accept or decline the private class request below."
@@ -7556,18 +7570,7 @@ function MessagesPageContent() {
         !hasPendingRequest &&
         toTime(thread.updatedAt) < Date.now() - 30 * 24 * 60 * 60 * 1000;
       const isHidden = isArchived || isEffectivelyDeclined || isLegacyExpired;
-      const kindMatches =
-        kindFilter === "all"
-          ? true
-          : kindFilter === "event"
-            ? thread.kind === "event"
-          : kindFilter === "group"
-            ? thread.kind === "group"
-          : kindFilter === "booking"
-            ? thread.contextTag === "teacher_booking" && thread.kind !== "event" && thread.kind !== "group"
-          : kindFilter === "service"
-            ? thread.contextTag === "service_inquiry"
-            : thread.kind !== "event" && thread.kind !== "group" && thread.contextTag !== "teacher_booking" && thread.contextTag !== "service_inquiry";
+      const kindMatches = kindFilter === "all" || threadBucket(thread) === kindFilter;
 
       if (activeTab === "all" && isHidden) return false;
       if (activeTab === "archived" && !isHidden) return false;
@@ -7611,17 +7614,10 @@ function MessagesPageContent() {
       if (a.kind === "group" && b.kind === "group") return toTime(b.updatedAt) - toTime(a.updatedAt);
       return toTime(b.updatedAt) - toTime(a.updatedAt);
     });
-  }, [activeTab, archivedThreads, kindFilter, manualUnreadByThread, pinnedThreads, query, threads]);
+  }, [activeTab, archivedThreads, kindFilter, manualUnreadByThread, pinnedThreads, query, threadBucket, threads]);
   const kindScopedThreads = useMemo(() => {
-    return threads.filter((thread) => {
-      if (kindFilter === "all") return true;
-      if (kindFilter === "event") return thread.kind === "event";
-      if (kindFilter === "group") return thread.kind === "group";
-      if (kindFilter === "booking") return thread.contextTag === "teacher_booking" && thread.kind !== "event" && thread.kind !== "group";
-      if (kindFilter === "service") return thread.contextTag === "service_inquiry";
-      return thread.kind !== "event" && thread.kind !== "group" && thread.contextTag !== "teacher_booking" && thread.contextTag !== "service_inquiry";
-    });
-  }, [kindFilter, threads]);
+    return threads.filter((thread) => kindFilter === "all" || threadBucket(thread) === kindFilter);
+  }, [kindFilter, threadBucket, threads]);
   const tabCounts = useMemo(() => {
     const counts = { all: 0, active: 0, pending: 0, archived: 0, created: 0, past: 0 };
     for (const thread of kindScopedThreads) {
@@ -7683,13 +7679,13 @@ function MessagesPageContent() {
   const kindCounts = useMemo(
     () => ({
       all: threads.length,
-      connection: threads.filter((thread) => thread.kind !== "event" && thread.kind !== "group" && thread.contextTag !== "teacher_booking" && thread.contextTag !== "service_inquiry").length,
+      connection: threads.filter((thread) => threadBucket(thread) === "connection").length,
       event: threads.filter((thread) => thread.kind === "event").length,
       group: threads.filter((thread) => thread.kind === "group").length,
-      booking: threads.filter((thread) => thread.contextTag === "teacher_booking" && thread.kind !== "event" && thread.kind !== "group").length,
-      service: threads.filter((thread) => thread.contextTag === "service_inquiry").length,
+      booking: threads.filter((thread) => threadBucket(thread) === "booking").length,
+      service: threads.filter((thread) => threadBucket(thread) === "service").length,
     }),
-    [threads]
+    [threadBucket, threads]
   );
   const pendingByKind = useMemo(() => {
     const counts = { connection: 0, event: 0, group: 0, booking: 0, service: 0 };
@@ -7697,14 +7693,10 @@ function MessagesPageContent() {
       const isArchived = t.messagingState === "archived" || Boolean(archivedThreads[t.threadId]);
       if (isArchived) continue;
       if (!t.hasPendingRequest && t.statusTag !== "pending") continue;
-      if (t.contextTag === "teacher_booking" && t.kind !== "event" && t.kind !== "group") counts.booking += 1;
-      else if (t.contextTag === "service_inquiry") counts.service += 1;
-      else if (t.kind === "event") counts.event += 1;
-      else if (t.kind === "group") counts.group += 1;
-      else counts.connection += 1;
+      counts[threadBucket(t)] += 1;
     }
     return counts;
-  }, [archivedThreads, threads]);
+  }, [archivedThreads, threadBucket, threads]);
   // Once the user clicks OPEN on the cross-kind hint, we snapshot a "dismissed-at"
   // timestamp. The hint only reappears later if a pending request UPDATED at a time
   // newer than the snapshot exists — meaning something genuinely new arrived after
@@ -7741,12 +7733,7 @@ function MessagesPageContent() {
       const isArchived = t.messagingState === "archived" || Boolean(archivedThreads[t.threadId]);
       if (isArchived) continue;
       if (!t.hasPendingRequest && t.statusTag !== "pending") continue;
-      const k: OtherKind =
-        t.contextTag === "teacher_booking" && t.kind !== "event" && t.kind !== "group" ? "booking"
-        : t.contextTag === "service_inquiry" ? "service"
-        : t.kind === "event" ? "event"
-        : t.kind === "group" ? "group"
-        : "connection";
+      const k: OtherKind = threadBucket(t);
       // Don't hint towards booking/service filters if viewer has explicitly disabled them
       if (k === "booking" && viewerBookingEnabled === false) continue;
       if (k === "service" && viewerServiceEnabled === false) continue;
@@ -7777,7 +7764,7 @@ function MessagesPageContent() {
       : `${leading === 1 ? "1 new" : `${leading} new`} ${labels[latestKind]} request${leading === 1 ? "" : "s"}`;
 
     return { kind: latestKind, label };
-  }, [activeTab, archivedThreads, kindFilter, threads, viewerBookingEnabled, viewerServiceEnabled, crossKindDismissedAt]);
+  }, [activeTab, archivedThreads, kindFilter, threadBucket, threads, viewerBookingEnabled, viewerServiceEnabled, crossKindDismissedAt]);
   const lastCrossKindTotalRef = useRef<number>(0);
   const [crossKindPulse, setCrossKindPulse] = useState(false);
   useEffect(() => {
@@ -10667,10 +10654,30 @@ function MessagesPageContent() {
                         }
 
                         if (messageContextTag === "teacher_booking") {
-                          const bmeta = asRecord(message.metadata);
+                          const bMsgMeta = asRecord(message.metadata);
+                          const bMsgBookingId = asString(bMsgMeta.booking_id);
+                          const bCtx = bMsgBookingId
+                            ? (activeDbThreadId ? threadContextsByDbId[activeDbThreadId] ?? [] : []).find(
+                                (ctx) => ctx.sourceTable === "teacher_session_bookings" && ctx.sourceId === bMsgBookingId
+                              ) ?? null
+                            : null;
+                          const bmeta: Record<string, unknown> = {
+                            ...(bCtx?.metadata ?? {}),
+                            ...(bCtx?.recipientId ? { teacher_id: bCtx.recipientId } : {}),
+                            ...(bCtx?.requesterId ? { student_id: bCtx.requesterId } : {}),
+                            ...Object.fromEntries(Object.entries(bMsgMeta).filter(([, v]) => v !== null && v !== "")),
+                          };
                           const bDate = asString(bmeta.session_date || bmeta.booking_date);
                           const bTime = asString(bmeta.session_time || bmeta.booking_time);
                           const bDuration = typeof bmeta.duration_min === "number" ? bmeta.duration_min : null;
+                          const bEnd = (() => {
+                            if (!bTime || !bDuration) return "";
+                            const [hh, mm] = bTime.split(":").map(Number);
+                            if (!Number.isFinite(hh) || !Number.isFinite(mm)) return "";
+                            const total = hh * 60 + mm + bDuration;
+                            return `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+                          })();
+                          const bBodyText = (parsedMessagesById[message.id] ?? parseReplyPayload(message.body)).text;
                           const bNote = asString(bmeta.note);
                           const bService = asString(bmeta.service_type);
                           const bTeacherId = asString(bmeta.teacher_id);
@@ -10697,13 +10704,18 @@ function MessagesPageContent() {
                                 </div>
                                 <div className="space-y-1 text-sm text-white/80">
                                   {bService && <p className="font-semibold text-white capitalize">{bService.replace(/_/g, " ")}</p>}
-                                  {bDate && (
-                                    <p className="flex items-center gap-1.5 text-white/60">
+                                  {bDate ? (
+                                    <p className="flex items-center gap-1.5 text-white/70">
                                       <span className="material-symbols-outlined text-[13px]">calendar_month</span>
-                                      {bDate}{bTime ? ` at ${bTime.slice(0, 5)}` : ""}
-                                      {bDuration ? ` · ${bDuration} min` : ""}
+                                      {formatBookingShortDate(bDate)}
+                                      {bTime ? ` · ${bTime.slice(0, 5)}${bEnd ? `–${bEnd}` : ""}` : ""}
                                     </p>
-                                  )}
+                                  ) : bBodyText ? (
+                                    <p className="text-white/70">{bBodyText}</p>
+                                  ) : null}
+                                  {bDate && messageStatusTag !== "pending" && bBodyText ? (
+                                    <p className="text-xs text-white/45">{bBodyText}</p>
+                                  ) : null}
                                   {bNote && <p className="mt-1 text-xs text-white/40 line-clamp-2">{bNote}</p>}
                                 </div>
                                 {messageStatusTag === "pending" && (isTeacher || isStudent) && bBookingId && isLatestCard && (
