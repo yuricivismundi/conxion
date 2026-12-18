@@ -49,6 +49,7 @@ import {
 import {
   HOSTING_OFFER_SPACE_TYPE_OPTIONS,
   isHostingListingOpen,
+  formatSleepingArrangement,
   normalizeHostingSleepingArrangement,
   type HostingSleepingArrangement,
 } from "@/lib/hosting/preferences";
@@ -676,6 +677,8 @@ function ConnectionsPageContent() {
   const searchParams = useSearchParams();
   const [tab, setTab] = useState<Tab>("members");
   const [discoverMode, setDiscoverMode] = useState<DiscoverMode>("dancers");
+  // Hosts: their one place photo, space type and note (loaded only for hosts on screen).
+  const [hostPlaces, setHostPlaces] = useState<Record<string, { photo: string | null; space: string | null; note: string | null }>>({});
   const [myCityOnly, setMyCityOnly] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("recommended");
   const [myCity, setMyCity] = useState<string | null>(null);
@@ -2287,6 +2290,39 @@ function ConnectionsPageContent() {
   ]);
 
   useEffect(() => {
+    if (discoverMode !== "hosts" && !hostsOnlyQuick) return;
+    const ids = members
+      .filter((m) => isHostingListingOpen(m.canHost === true, m.hostingStatus) && !(m.id in hostPlaces))
+      .map((m) => m.id)
+      .slice(0, 200);
+    if (ids.length === 0) return;
+    let cancelled = false;
+    void (async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("user_id,hosting_photo_url,hosting_sleeping_arrangement,hosting_notes")
+        .in("user_id", ids);
+      if (cancelled || error) return;
+      setHostPlaces((prev) => {
+        const next = { ...prev };
+        for (const id of ids) next[id] = { photo: null, space: null, note: null };
+        for (const row of (data ?? []) as Array<Record<string, unknown>>) {
+          const arrangement = normalizeHostingSleepingArrangement(row.hosting_sleeping_arrangement);
+          next[String(row.user_id)] = {
+            photo: typeof row.hosting_photo_url === "string" && row.hosting_photo_url ? row.hosting_photo_url : null,
+            space: arrangement !== "not_specified" ? formatSleepingArrangement(arrangement) : null,
+            note: typeof row.hosting_notes === "string" && row.hosting_notes.trim() ? row.hosting_notes.trim() : null,
+          };
+        }
+        return next;
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [discoverMode, hostsOnlyQuick, members, hostPlaces]);
+
+  useEffect(() => {
     const requestedHostId = (searchParams.get("request_host") ?? "").trim();
     if (!requestedHostId || loadingMembers) return;
     if (autoRequestedHostRef.current === requestedHostId) return;
@@ -3157,6 +3193,20 @@ function ConnectionsPageContent() {
           </div>
         </section>
 
+        {tab === "members" && (discoverMode === "hosts" || hostsOnlyQuick) ? (
+          <Link
+            href="/me/hosting"
+            className="mt-5 flex items-center gap-3 rounded-2xl border border-cyan-300/25 bg-[linear-gradient(135deg,rgba(0,245,255,0.07),rgba(255,0,255,0.07))] px-4 py-3"
+          >
+            <span className="material-symbols-outlined text-[22px] text-cyan-300">home</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-white">Can you host dancers?</span>
+              <span className="block text-xs text-white/55">List your couch or room with one photo. You choose who stays.</span>
+            </span>
+            <span className="material-symbols-outlined text-[20px] text-white/40">chevron_right</span>
+          </Link>
+        ) : null}
+
         {/* Mobile: single row — label + search + filter icon. Desktop: two-column layout */}
         <div className="mt-6 md:mt-8">
           {/* Desktop layout */}
@@ -3453,6 +3503,24 @@ function ConnectionsPageContent() {
                           ) : null}
                         </div>
 
+                        {discoverMode === "hosts" && hostPlaces[m.id] && (hostPlaces[m.id].photo || hostPlaces[m.id].space || hostPlaces[m.id].note) ? (
+                          <div className="mt-3 overflow-hidden rounded-2xl border border-white/10 bg-black/20">
+                            {hostPlaces[m.id].photo ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={hostPlaces[m.id].photo as string} alt={`Where ${m.name} hosts`} className="h-36 w-full object-cover" loading="lazy" />
+                            ) : null}
+                            {hostPlaces[m.id].space || hostPlaces[m.id].note ? (
+                              <div className="px-3 py-2">
+                                {hostPlaces[m.id].space ? (
+                                  <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300/80">
+                                    {hostPlaces[m.id].space}{m.maxGuests ? ` · up to ${m.maxGuests}` : ""}
+                                  </p>
+                                ) : null}
+                                {hostPlaces[m.id].note ? <p className="mt-0.5 line-clamp-2 text-xs text-white/60">{hostPlaces[m.id].note}</p> : null}
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
                         <div className="mt-3 grid grid-cols-2 gap-2">
                           <button
                             type="button"
@@ -3605,6 +3673,24 @@ function ConnectionsPageContent() {
                           </div>
                         </div>
 
+                        {discoverMode === "hosts" && hostPlaces[m.id] && (hostPlaces[m.id].photo || hostPlaces[m.id].space || hostPlaces[m.id].note) ? (
+                          <div className="mt-3 overflow-hidden rounded-2xl border border-white/10 bg-black/20">
+                            {hostPlaces[m.id].photo ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={hostPlaces[m.id].photo as string} alt={`Where ${m.name} hosts`} className="h-36 w-full object-cover" loading="lazy" />
+                            ) : null}
+                            {hostPlaces[m.id].space || hostPlaces[m.id].note ? (
+                              <div className="px-3 py-2">
+                                {hostPlaces[m.id].space ? (
+                                  <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300/80">
+                                    {hostPlaces[m.id].space}{m.maxGuests ? ` · up to ${m.maxGuests}` : ""}
+                                  </p>
+                                ) : null}
+                                {hostPlaces[m.id].note ? <p className="mt-0.5 line-clamp-2 text-xs text-white/60">{hostPlaces[m.id].note}</p> : null}
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
                         <div className="pt-3">
                           <div className="flex items-center gap-2">
                             <button

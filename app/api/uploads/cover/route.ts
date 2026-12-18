@@ -18,6 +18,7 @@ function sanitizePrefix(value: FormDataEntryValue | null) {
   if (typeof value !== "string") return "event-cover";
   const trimmed = value.trim().toLowerCase();
   if (trimmed === "group-cover") return "group-cover";
+  if (trimmed === "hosting-photo") return "hosting-photo";
   return "event-cover";
 }
 
