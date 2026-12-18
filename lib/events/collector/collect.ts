@@ -1,0 +1,264 @@
+import type { CollectorCity } from "@/lib/events/collector/sources";
+import type { ImportEventInput } from "@/lib/events/bulk-import";
+
+const USER_AGENT = "ConXionEventsBot/1.0 (+https://conxion.social; dance events calendar)";
+const MAX_PAGE_CHARS = 60_000;
+const MODEL = process.env.ANTHROPIC_COLLECTOR_MODEL?.trim() || process.env.ANTHROPIC_FLYER_MODEL?.trim() || "claude-haiku-4-5";
+
+export type SourceReport = { url: string; ok: boolean; status: number | null; found: number; error?: string; tokens?: { input: number; output: number } };
+
+/** HTML → readable text that keeps links as "text (url)" so the model can cite event pages. */
+export function htmlToText(html: string, baseUrl: string) {
+  let s = html;
+  s = s.replace(/<(script|style|noscript|svg|iframe|template|head)[\s\S]*?<\/\1>/gi, " ");
+  s = s.replace(/<!--[\s\S]*?-->/g, " ");
+  s = s.replace(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_m, href: string, inner: string) => {
+    const text = inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    let url = href;
+    try {
+      url = new URL(href, baseUrl).toString();
+    } catch {
+      /* keep raw */
+    }
+    if (!text) return " ";
+    if (/^(mailto:|tel:|javascript:|#)/i.test(href)) return ` ${text} `;
+    return ` ${text} (${url}) `;
+  });
+  s = s.replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr|\/section|\/article)\b[^>]*>/gi, "\n");
+  s = s.replace(/<[^>]+>/g, " ");
+  s = s
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_m, n: string) => String.fromCharCode(Number(n)));
+  s = s.replace(/[ \t\f\v]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
+  return s.slice(0, MAX_PAGE_CHARS);
+}
+
+const TOOL = {
+  name: "dance_events",
+  description: "Return the public dance events (socials, parties, festivals, congresses, workshops, bootcamps) found on the page.",
+  input_schema: {
+    type: "object",
+    properties: {
+      events: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            title: { type: "string", description: "Short event name, max 60 chars, no date in it" },
+            kind: { type: "string", enum: ["social", "party", "festival", "workshop", "class_only"] },
+            styles: { type: "array", items: { type: "string" }, description: "lowercase: salsa, bachata, kizomba, zouk, urban kiz, west coast swing, tango…" },
+            date: { type: "string", description: "Next upcoming date, YYYY-MM-DD" },
+            end_date: { type: "string", description: "Last day for multi-day events, else empty" },
+            start_time: { type: "string", description: "HH:MM 24h, empty if unknown" },
+            end_time: { type: "string", description: "HH:MM 24h, empty if unknown" },
+            repeat: { type: "string", enum: ["none", "weekly", "biweekly"], description: "weekly if it happens every week on the same weekday" },
+            venue_name: { type: "string" },
+            venue_address: { type: "string" },
+            city: { type: "string" },
+            country: { type: "string", description: "English name" },
+            organizer: { type: "string" },
+            price_text: { type: "string" },
+            summary: {
+              type: "string",
+              description: "1–2 sentences IN YOUR OWN WORDS (never copy the page): what it is, styles, lesson before the party, price if known. 60–300 chars.",
+            },
+            event_url: { type: "string", description: "The event's own page or ticket link from the page text (absolute URL)" },
+          },
+          required: ["title", "kind", "styles", "date", "repeat", "city", "summary", "event_url"],
+        },
+      },
+    },
+    required: ["events"],
+  },
+} as const;
+
+type RawEvent = {
+  title?: string;
+  kind?: string;
+  styles?: string[];
+  date?: string;
+  end_date?: string;
+  start_time?: string;
+  end_time?: string;
+  repeat?: string;
+  venue_name?: string;
+  venue_address?: string;
+  city?: string;
+  country?: string;
+  organizer?: string;
+  price_text?: string;
+  summary?: string;
+  event_url?: string;
+};
+
+async function fetchPage(url: string) {
+  const res = await fetch(url, {
+    headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml", "accept-language": "en,es;q=0.8" },
+    redirect: "follow",
+    signal: AbortSignal.timeout(15_000),
+  });
+  const html = res.ok ? await res.text() : "";
+  return { status: res.status, ok: res.ok, html };
+}
+
+async function extract(apiKey: string, city: CollectorCity, url: string, text: string) {
+  const today = new Date().toISOString().slice(0, 10);
+  const prompt = [
+    `Today is ${today}. This is a public listing page for dance events in or near ${city.city}, ${city.country}. Source: ${url}`,
+    "Call dance_events with every social, party, festival, congress, workshop or bootcamp that happens from today on.",
+    `Only events in ${city.city} itself (not other towns). Ignore regular classes and courses unless they end with a social/party (then kind = social).`,
+    "A recurring social listed on several dates is ONE event: give its next date and repeat = weekly (or biweekly).",
+    "Festivals and one-off parties: repeat = none. Never invent times, venues or prices; leave them empty if not shown.",
+    "",
+    "PAGE TEXT:",
+    text,
+  ].join("\n");
+
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 6000,
+      tools: [TOOL],
+      tool_choice: { type: "tool", name: TOOL.name },
+      messages: [{ role: "user", content: prompt }],
+    }),
+    signal: AbortSignal.timeout(50_000),
+  });
+  const json = (await res.json().catch(() => null)) as {
+    content?: Array<{ type: string; input?: { events?: RawEvent[] } }>;
+    usage?: { input_tokens?: number; output_tokens?: number };
+    error?: { message?: string };
+  } | null;
+  if (!res.ok) throw new Error(json?.error?.message ?? `Claude error ${res.status}`);
+  const events = json?.content?.find((c) => c.type === "tool_use")?.input?.events ?? [];
+  return { events, tokens: { input: json?.usage?.input_tokens ?? 0, output: json?.usage?.output_tokens ?? 0 } };
+}
+
+export function normalizeTitle(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\b(19|20)\d{2}\b/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\b(at|en|in|the|la|el|de|del|and|y|&)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function weekday(date: string) {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay();
+}
+
+const TYPE_BY_KIND: Record<string, string> = { social: "Social", party: "Social", festival: "Festival", workshop: "Workshop" };
+
+function toImportRow(e: RawEvent, city: CollectorCity, sourceUrl: string): ImportEventInput | null {
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(e.date ?? "") ? (e.date as string) : "";
+  const title = (e.title ?? "").trim().slice(0, 60);
+  if (!date || !title || e.kind === "class_only") return null;
+  const today = new Date().toISOString().slice(0, 10);
+  if (date < today) return null;
+  const horizon = new Date(Date.now() + (e.kind === "festival" ? 400 : 90) * 86_400_000).toISOString().slice(0, 10);
+  if (date > horizon) return null;
+  if ((e.city ?? city.city).trim().toLowerCase() !== city.city.toLowerCase()) return null;
+  const time = (v?: string) => (/^\d{2}:\d{2}$/.test(v ?? "") ? (v as string) : "");
+  const start = time(e.start_time) || (e.kind === "festival" ? "18:00" : "20:00");
+  const summary = (e.summary ?? "").trim();
+  const price = (e.price_text ?? "").trim();
+  let description = summary;
+  if (price && !summary.toLowerCase().includes(price.toLowerCase())) description += ` Entry: ${price}.`;
+  description += ` Details may change: check with the organizer before you go.`;
+  const link = /^https?:\/\//i.test(e.event_url ?? "") ? (e.event_url as string) : sourceUrl;
+  const repeat = e.kind !== "festival" && (e.repeat === "weekly" || e.repeat === "biweekly") ? e.repeat : undefined;
+  return {
+    title,
+    date,
+    start,
+    ...(time(e.end_time) ? { end: time(e.end_time) } : {}),
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(e.end_date ?? "") && (e.end_date as string) > date ? { end_date: e.end_date } : {}),
+    ...(repeat ? { repeat } : {}),
+    venue: (e.venue_name ?? "").trim() || "Venue to be announced",
+    ...(e.venue_address?.trim() ? { address: e.venue_address.trim() } : {}),
+    city: city.city,
+    country: city.country,
+    type: TYPE_BY_KIND[e.kind ?? ""] ?? "Social",
+    styles: (e.styles ?? []).map((s) => s.trim().toLowerCase()).filter(Boolean).slice(0, 6),
+    description: description.slice(0, 1500),
+    link,
+    ...(e.organizer?.trim() ? { organizer: e.organizer.trim() } : {}),
+  };
+}
+
+/** When it happens: the date, or the weekday for weekly socials. */
+export function slotKey(row: Pick<ImportEventInput, "date" | "repeat">) {
+  return row.repeat ? `w${weekday(row.date)}` : row.date;
+}
+
+/** Same event under two names? ("Blue Bachata Mondays" vs "Blue Bachata Mondays at Casa de Baile") */
+export function similarTitles(a: string, b: string) {
+  const x = normalizeTitle(a);
+  const y = normalizeTitle(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+  if (short.length >= 8 && long.includes(short)) return true;
+  const ta = new Set(x.split(" "));
+  const tb = new Set(y.split(" "));
+  const inter = [...ta].filter((t) => tb.has(t)).length;
+  return inter / new Set([...ta, ...tb]).size >= 0.6;
+}
+
+export async function collectCity(city: CollectorCity, apiKey: string) {
+  const reports: SourceReport[] = [];
+  const all: ImportEventInput[] = [];
+  await Promise.all(
+    city.sources.map(async (url) => {
+      const report: SourceReport = { url, ok: false, status: null, found: 0 };
+      reports.push(report);
+      try {
+        const page = await fetchPage(url);
+        report.status = page.status;
+        if (!page.ok) {
+          report.error = `HTTP ${page.status}`;
+          return;
+        }
+        const text = htmlToText(page.html, url);
+        if (text.length < 200) {
+          report.error = "Page has no readable text (built by JavaScript?)";
+          return;
+        }
+        const { events, tokens } = await extract(apiKey, city, url, text);
+        report.tokens = tokens;
+        const rows = events.map((e) => toImportRow(e, city, url)).filter((r): r is ImportEventInput => Boolean(r));
+        report.found = rows.length;
+        report.ok = true;
+        all.push(...rows);
+      } catch (e) {
+        report.error = e instanceof Error ? e.message : String(e);
+      }
+    })
+  );
+
+  // Merge duplicates across sources: keep the earliest date, fill missing details from the other copy.
+  const merged: ImportEventInput[] = [];
+  for (const row of all.sort((a, b) => a.date.localeCompare(b.date))) {
+    const existing = merged.find((m) => slotKey(m) === slotKey(row) && similarTitles(m.title, row.title));
+    if (!existing) {
+      merged.push(row);
+      continue;
+    }
+    if (existing.venue === "Venue to be announced" && row.venue !== "Venue to be announced") existing.venue = row.venue;
+    if (!existing.address && row.address) existing.address = row.address;
+    if (!existing.end && row.end) existing.end = row.end;
+    if (!existing.organizer && row.organizer) existing.organizer = row.organizer;
+  }
+  return { rows: merged, reports };
+}

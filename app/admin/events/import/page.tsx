@@ -66,6 +66,45 @@ export default function AdminEventImportPage() {
   const [error, setError] = useState<string | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
   const [progress, setProgress] = useState<string | null>(null);
+  const [collectCity, setCollectCity] = useState("tallinn");
+  const [collecting, setCollecting] = useState(false);
+  const [collectInfo, setCollectInfo] = useState<string | null>(null);
+  const [collectReports, setCollectReports] = useState<Array<{ url: string; ok: boolean; found: number; error?: string }>>([]);
+
+  async function runCollect() {
+    setCollecting(true);
+    setCollectInfo(null);
+    setCollectReports([]);
+    setError(null);
+    try {
+      const session = await supabase.auth.getSession();
+      const res = await fetch("/api/admin/events/collect", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${session.data.session?.access_token ?? ""}` },
+        body: JSON.stringify({ city: collectCity }),
+      });
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        city?: string;
+        rows?: unknown[];
+        alreadyOnConxion?: number;
+        reports?: Array<{ url: string; ok: boolean; found: number; error?: string }>;
+        estimatedCostUsd?: number;
+      } | null;
+      if (!json?.ok) throw new Error(json?.error ?? `Collector failed (${res.status}).`);
+      setCollectReports(json.reports ?? []);
+      setText(JSON.stringify(json.rows ?? [], null, 2));
+      setResults(null);
+      setCollectInfo(
+        `${json.city}: ${json.rows?.length ?? 0} new events to review, ${json.alreadyOnConxion ?? 0} already on ConXion. Cost about $${json.estimatedCostUsd ?? 0}. Check each row below, delete what's wrong, then import.`
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Collector failed.");
+    } finally {
+      setCollecting(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -166,6 +205,45 @@ export default function AdminEventImportPage() {
           description, link, image, organizer). Times are {IMPORT_DEFAULTS.timeZone}. City defaults to {IMPORT_DEFAULTS.city}. Duplicates (same title and
           start) are skipped. Each event gets a note with the source link and &quot;Organizer? Message us to manage or remove&quot;.
         </p>
+
+        <section className="mt-5 rounded-2xl border border-cyan-300/25 bg-cyan-300/[0.04] p-4">
+          <p className="text-sm font-bold text-white">Collect from the web</p>
+          <p className="mt-1 text-xs text-white/55">
+            Reads public dance listings for the city (salsavida, goandance), pulls out socials, parties, festivals and workshops, and drops
+            duplicates. Nothing is published until you import. Takes up to a minute.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select
+              value={collectCity}
+              onChange={(e) => setCollectCity(e.target.value)}
+              className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white"
+            >
+              {["tallinn", "riga", "vilnius", "helsinki", "stockholm", "madrid", "barcelona", "valencia"].map((c) => (
+                <option key={c} value={c}>
+                  {c[0].toUpperCase() + c.slice(1)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => void runCollect()}
+              disabled={collecting}
+              className="rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-500 px-4 py-2 text-sm font-bold text-black disabled:opacity-50"
+            >
+              {collecting ? "Collecting…" : "Collect events"}
+            </button>
+          </div>
+          {collectInfo ? <p className="mt-3 text-sm text-cyan-200">{collectInfo}</p> : null}
+          {collectReports.length > 0 ? (
+            <ul className="mt-2 space-y-1 text-xs text-white/50">
+              {collectReports.map((r) => (
+                <li key={r.url} className="break-all">
+                  {r.ok ? "✓" : "✗"} {r.url} · {r.ok ? `${r.found} events` : r.error}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
 
         <textarea
           value={text}
