@@ -73,6 +73,26 @@ function privateGroupWindow() {
   return { startsAt: starts.toISOString(), endsAt: ends.toISOString() };
 }
 
+/** Shrink an image in the browser: smaller upload, and fewer AI tokens when reading a flyer. */
+async function downscaleImage(file: File, maxSide: number, quality: number): Promise<{ file: File; base64: string }> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Could not read the image.");
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const dataUrl = canvas.toDataURL("image/jpeg", quality);
+  const blob = await (await fetch(dataUrl)).blob();
+  return {
+    file: new File([blob], (file.name.replace(/\.[^.]+$/, "") || "flyer") + ".jpg", { type: "image/jpeg" }),
+    base64: dataUrl.split(",")[1] ?? "",
+  };
+}
+
+const FLYER_EVENT_TYPES = ["Social", "Workshop", "Festival", "Masterclass", "Competition"];
+
 function localDatePart(value: string) {
   return value.split("T")[0] ?? "";
 }
@@ -168,6 +188,10 @@ function CreateEventForm() {
   const [coverUrl, setCoverUrl] = useState("");
   const [pendingCoverFile, setPendingCoverFile] = useState<File | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
+  const flyerInputRef = useRef<HTMLInputElement | null>(null);
+  const [flyerBusy, setFlyerBusy] = useState(false);
+  const [flyerNote, setFlyerNote] = useState<{ tone: "ok" | "warn"; text: string } | null>(null);
+  const [repeat, setRepeat] = useState<"none" | "weekly" | "biweekly">("none");
   const [hasCapacity, setHasCapacity] = useState(false);
   const [capacity, setCapacity] = useState<number | "">("");
   const [links, setLinks] = useState<EventLinkDraft[]>([]);
@@ -407,6 +431,81 @@ function CreateEventForm() {
     }
   }
 
+  async function readFlyer(file: File | null) {
+    if (!file) return;
+    if (!accessToken) {
+      setError("Missing auth session. Please sign in again.");
+      return;
+    }
+    setFlyerBusy(true);
+    setFlyerNote(null);
+    setError(null);
+    try {
+      const [forCover, forAi] = await Promise.all([downscaleImage(file, 1600, 0.86), downscaleImage(file, 1100, 0.8)]);
+      // The flyer becomes the event image as it is (no crop), while Claude reads it.
+      const coverUpload = uploadPreparedCover(forCover.file).catch(() => null);
+      const res = await fetch("/api/events/flyer-extract", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
+        body: JSON.stringify({ image: forAi.base64, mediaType: "image/jpeg", city, country }),
+      });
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; fields?: Record<string, unknown> } | null;
+      await coverUpload;
+      if (!res.ok || !json?.ok || !json.fields) {
+        setFlyerNote({ tone: "warn", text: json?.error ?? "Couldn't read this flyer. Your flyer is the event image; fill the rest below." });
+        return;
+      }
+      const f = json.fields;
+      const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+      const filled: string[] = [];
+      const missing: string[] = [];
+      if (str(f.title)) { setTitle(str(f.title).slice(0, MAX_TITLE_LENGTH)); filled.push("title"); } else missing.push("title");
+      if (FLYER_EVENT_TYPES.includes(str(f.event_type))) setEventType(str(f.event_type));
+      if (Array.isArray(f.styles) && f.styles.length > 0) setStylesInput(f.styles.map((x) => String(x).toLowerCase()).join(", "));
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(str(f.date)) ? str(f.date) : "";
+      const startTime = /^\d{2}:\d{2}$/.test(str(f.start_time)) ? str(f.start_time) : "";
+      const endTime = /^\d{2}:\d{2}$/.test(str(f.end_time)) ? str(f.end_time) : "";
+      const endDate = /^\d{4}-\d{2}-\d{2}$/.test(str(f.end_date)) ? str(f.end_date) : "";
+      if (date) {
+        const start = mergeLocalDateTime(date, startTime || "21:00");
+        setStartsAtLocal(start);
+        let end: string;
+        if (endDate && endTime) end = mergeLocalDateTime(endDate, endTime);
+        else if (endDate) end = mergeLocalDateTime(endDate, "23:00");
+        else if (endTime) end = endTime > (startTime || "21:00") ? mergeLocalDateTime(date, endTime) : shiftLocalDateTimeByHours(mergeLocalDateTime(date, endTime), 24);
+        else end = shiftLocalDateTimeByHours(start, str(f.event_type) === "Social" ? 4 : 3);
+        setEndsAtLocal(end);
+        filled.push("date");
+        if (!startTime) missing.push("start time");
+      } else missing.push("date");
+      if (str(f.venue_name)) { setVenueName(str(f.venue_name).slice(0, MAX_VENUE_NAME_LENGTH)); filled.push("venue"); } else missing.push("venue");
+      if (str(f.venue_address)) setVenueAddress(str(f.venue_address).slice(0, MAX_VENUE_ADDRESS_LENGTH));
+      if (str(f.city)) setCity(str(f.city));
+      if (str(f.country)) setCountry(str(f.country));
+      const price = str(f.price_text);
+      const desc = [str(f.description), price ? `Entry: ${price}` : ""].filter(Boolean).join("\n\n");
+      if (desc) { setDescription(desc.slice(0, MAX_DESCRIPTION_LENGTH)); filled.push("description"); } else missing.push("description");
+      if (Array.isArray(f.links)) {
+        const nextLinks = (f.links as Array<Record<string, unknown>>)
+          .map((l) => ({ label: str(l.label) || "Link", url: str(l.url), type: "link" }))
+          .filter((l) => /^https?:\/\//i.test(l.url))
+          .slice(0, 5);
+        if (nextLinks.length > 0) setLinks(nextLinks);
+      }
+      if (f.repeat === "weekly" || f.repeat === "biweekly") setRepeat(f.repeat);
+      setFlyerNote({
+        tone: missing.length ? "warn" : "ok",
+        text: missing.length
+          ? `Filled from your flyer. Please add: ${missing.join(", ")}. Check everything before publishing.`
+          : "Filled from your flyer. Check the details, then publish.",
+      });
+    } catch (e) {
+      setFlyerNote({ tone: "warn", text: e instanceof Error ? e.message : "Couldn't read this flyer." });
+    } finally {
+      setFlyerBusy(false);
+    }
+  }
+
   async function uploadPreparedCover(preparedFile: File) {
     if (!meId) {
       throw new Error("Missing user session. Please sign in again.");
@@ -543,6 +642,8 @@ function CreateEventForm() {
           coverUrl: coverUrl.trim(),
           links: isGroupCreate ? [] : cleanedLinks,
           status: nextStatus,
+          repeat: isGroupCreate || repeat === "none" ? null : repeat,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           settings: isGroupCreate
             ? undefined
             : {
@@ -659,6 +760,39 @@ function CreateEventForm() {
         ) : null}
 
         <div className="space-y-8 rounded-3xl border border-white/10 bg-[radial-gradient(circle_at_top_left,rgba(0,245,255,0.055),transparent_34%),radial-gradient(circle_at_bottom_right,rgba(255,0,255,0.06),transparent_32%),linear-gradient(180deg,rgba(8,10,16,0.98),rgba(4,5,10,0.99))] p-6 shadow-[0_28px_90px_rgba(0,0,0,0.52)] sm:p-8">
+          {!isGroupCreate ? (
+            <section className="rounded-3xl border border-cyan-300/25 bg-[linear-gradient(135deg,rgba(0,245,255,0.08),rgba(255,0,255,0.08))] p-5">
+              <input
+                ref={flyerInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(event) => {
+                  void readFlyer(event.target.files?.[0] ?? null);
+                  event.currentTarget.value = "";
+                }}
+              />
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-base font-bold text-white">Have a flyer? We fill the form for you.</p>
+                  <p className="mt-1 text-sm text-white/60">Upload it: title, date, time, venue and description get filled in. You check and publish.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => flyerInputRef.current?.click()}
+                  disabled={flyerBusy || uploadingCover}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-cyan-300 to-fuchsia-400 px-5 py-3 text-sm font-bold text-[#052328] disabled:opacity-60"
+                >
+                  <span className="material-symbols-outlined text-[18px]">{flyerBusy ? "hourglass_top" : "document_scanner"}</span>
+                  {flyerBusy ? "Reading your flyer…" : "Upload flyer"}
+                </button>
+              </div>
+              {flyerNote ? (
+                <p className={`mt-3 text-sm ${flyerNote.tone === "ok" ? "text-cyan-200" : "text-amber-200"}`}>{flyerNote.text}</p>
+              ) : null}
+            </section>
+          ) : null}
+
           <section className="space-y-4">
             {!isGroupCreate ? (
               <h2 className="text-lg font-bold text-white">Event Cover</h2>
@@ -1079,6 +1213,38 @@ function CreateEventForm() {
             </div>
             {!isGroupCreate && !isValidWindow ? (
               <p className="text-sm text-amber-200">End date-time must be after start date-time.</p>
+            ) : null}
+            {!isGroupCreate ? (
+              <div className="space-y-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-300">Repeats</span>
+                <div className="flex flex-wrap gap-2">
+                  {([
+                    ["none", "One-time"],
+                    ["weekly", "Every week"],
+                    ["biweekly", "Every 2 weeks"],
+                  ] as const).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setRepeat(value)}
+                      aria-pressed={repeat === value}
+                      className={[
+                        "rounded-full border px-4 py-2 text-sm font-semibold transition",
+                        repeat === value
+                          ? "border-cyan-300/50 bg-cyan-300/15 text-cyan-100"
+                          : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20",
+                      ].join(" ")}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {repeat !== "none" ? (
+                  <p className="text-xs text-slate-400">
+                    We list the next 8 weeks and keep adding dates. Cancel a single date anytime; stop the series from the event page.
+                  </p>
+                ) : null}
+              </div>
             ) : null}
           </section>
           

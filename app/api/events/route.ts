@@ -17,6 +17,7 @@ type EventOccurrenceInput = {
 };
 
 const MIN_DESCRIPTION_LENGTH = 32;
+const MAX_REPEATING_SERIES = 5;
 const MAX_DESCRIPTION_LENGTH = 1600;
 
 function privateGroupWindow() {
@@ -237,6 +238,10 @@ export async function POST(req: Request) {
     const occurrences = sanitizeOccurrences(recurrence?.occurrences);
     const recurrenceKind = typeof recurrence?.kind === "string" ? recurrence.kind.trim().toLowerCase() : "none";
     const recurrenceTimezone = typeof recurrence?.timezone === "string" ? recurrence.timezone.trim() : null;
+    // Simple repeat (one-time / every week / every 2 weeks): the daily job keeps the next 8 weeks listed.
+    const repeat = body?.repeat === "weekly" || body?.repeat === "biweekly" ? (body.repeat as "weekly" | "biweekly") : null;
+    const repeatTimeZone =
+      typeof body?.timeZone === "string" && /^[A-Za-z_]+\/[A-Za-z_/+-]+$/.test(body.timeZone) ? body.timeZone : "Europe/Tallinn";
 
     if (!title) {
       return NextResponse.json(
@@ -288,6 +293,26 @@ export async function POST(req: Request) {
         { ok: false, error: `Too many requests. Try again in ${rl.retryAfterSec}s.` },
         { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
       );
+    }
+
+    // Anti-spam: a member can keep at most MAX_REPEATING_SERIES self-extending events.
+    if (repeat && !isPrivateGroup && !isDraft) {
+      const { getSupabaseServiceClient } = await import("@/lib/supabase/service-role");
+      const service = getSupabaseServiceClient();
+      const { data: adminRow } = await service.from("admins").select("user_id").eq("user_id", authData.user.id).maybeSingle();
+      if (!adminRow) {
+        const { count } = await service
+          .from("event_series")
+          .select("id", { count: "exact", head: true })
+          .eq("host_user_id", authData.user.id)
+          .eq("auto_extend", true);
+        if ((count ?? 0) >= MAX_REPEATING_SERIES) {
+          return NextResponse.json(
+            { ok: false, error: `You already have ${MAX_REPEATING_SERIES} repeating events. Stop one before adding another.` },
+            { status: 400 }
+          );
+        }
+      }
     }
 
     if (!isPrivateGroup && occurrences.length > 1 && recurrenceKind !== "none") {
@@ -379,6 +404,31 @@ export async function POST(req: Request) {
         });
       } catch {
         // Best effort only.
+      }
+    }
+
+    if (newEventId && repeat && !isPrivateGroup && !isDraft) {
+      try {
+        const { getSupabaseServiceClient } = await import("@/lib/supabase/service-role");
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const service = getSupabaseServiceClient() as any;
+        const { data: series } = await service
+          .from("event_series")
+          .insert({
+            host_user_id: authData.user.id,
+            recurrence_kind: repeat,
+            timezone: repeatTimeZone,
+            auto_extend: true,
+            metadata: { title, source: "create" },
+          })
+          .select("id")
+          .single();
+        if (series?.id) {
+          await service.from("events").update({ event_series_id: series.id, series_position: 1 }).eq("id", newEventId);
+          await service.rpc("cx_extend_weekly_series", { p_weeks_ahead: 8 });
+        }
+      } catch {
+        // Best effort: the event exists; the daily job retries extending.
       }
     }
 

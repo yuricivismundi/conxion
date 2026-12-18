@@ -106,6 +106,8 @@ export default function EditEventPage() {
   const [uploadingCover, setUploadingCover] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [repeatingKind, setRepeatingKind] = useState<string | null>(null);
+  const [stoppingSeries, setStoppingSeries] = useState(false);
 
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [meId, setMeId] = useState<string | null>(null);
@@ -189,6 +191,17 @@ export default function EditEventPage() {
         if (eventRes.error) {
           setError(eventRes.error.message);
           return;
+        }
+
+        const seriesId = (eventRes.data as { event_series_id?: string | null } | null)?.event_series_id ?? null;
+        if (seriesId) {
+          const { data: seriesRow } = await supabase
+            .from("event_series")
+            .select("recurrence_kind,auto_extend")
+            .eq("id", seriesId)
+            .maybeSingle();
+          const sr = seriesRow as { recurrence_kind?: string; auto_extend?: boolean } | null;
+          if (!cancelled && sr?.auto_extend) setRepeatingKind(sr.recurrence_kind ?? "weekly");
         }
 
         const event = mapEventRows(eventRes.data ? [eventRes.data] : [])[0] ?? null;
@@ -903,6 +916,36 @@ export default function EditEventPage() {
               <p className="text-sm text-amber-200">End date-time must be after start date-time.</p>
             ) : null}
           </section>
+
+          {repeatingKind ? (
+            <section className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-white">Repeats {repeatingKind === "biweekly" ? "every 2 weeks" : "every week"}</p>
+                <p className="text-xs text-slate-400">The next 8 weeks stay listed automatically.</p>
+              </div>
+              <button
+                type="button"
+                disabled={stoppingSeries || !accessToken}
+                onClick={async () => {
+                  if (!accessToken) return;
+                  setStoppingSeries(true);
+                  const res = await fetch(`/api/events/${eventId}/series`, {
+                    method: "POST",
+                    headers: { authorization: `Bearer ${accessToken}` },
+                  });
+                  const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+                  setStoppingSeries(false);
+                  if (json?.ok) {
+                    setRepeatingKind(null);
+                    setInfo("Stopped repeating. Dates already listed stay; cancel any you don't run.");
+                  } else setError(json?.error ?? "Could not stop repeating.");
+                }}
+                className="rounded-full border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm font-semibold text-rose-200 disabled:opacity-50"
+              >
+                {stoppingSeries ? "Stopping…" : "Stop repeating"}
+              </button>
+            </section>
+          ) : null}
 
           <section className="space-y-4">
             <h2 className="text-lg font-bold text-white">Details</h2>
