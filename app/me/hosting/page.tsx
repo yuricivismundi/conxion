@@ -42,7 +42,9 @@ export default function HostingSetupPage() {
   const [guests, setGuests] = useState(1);
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
+  const [photoStatus, setPhotoStatus] = useState<string | null>(null);
   const [city, setCity] = useState("");
+  const [avatarApproved, setAvatarApproved] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,7 +57,7 @@ export default function HostingSetupPage() {
       const { data: session } = await supabase.auth.getSession();
       const { data } = await supabase
         .from("profiles")
-        .select("can_host,hosting_status,max_guests,hosting_sleeping_arrangement,hosting_notes,hosting_photo_url,city,country")
+        .select("can_host,hosting_status,max_guests,hosting_sleeping_arrangement,hosting_notes,hosting_photo_url,hosting_photo_status,avatar_status,city,country")
         .eq("user_id", auth.user.id)
         .maybeSingle();
       if (cancelled) return;
@@ -70,6 +72,8 @@ export default function HostingSetupPage() {
       if (typeof p.max_guests === "number" && p.max_guests > 0) setGuests(Math.min(4, p.max_guests));
       if (typeof p.hosting_notes === "string") setNote(p.hosting_notes);
       if (typeof p.hosting_photo_url === "string" && p.hosting_photo_url) setPhoto(p.hosting_photo_url);
+      setPhotoStatus(typeof p.hosting_photo_status === "string" ? p.hosting_photo_status : null);
+      setAvatarApproved(p.avatar_status === "approved");
       setCity([p.city, p.country].filter((x) => typeof x === "string" && x).join(", "));
       setLoading(false);
     })();
@@ -90,6 +94,7 @@ export default function HostingSetupPage() {
       const json = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
       if (!json?.ok || !json.url) throw new Error(json?.error ?? "Photo upload failed.");
       setPhoto(json.url);
+      setPhotoStatus("pending");
     } catch (e) {
       setMessage({ tone: "error", text: e instanceof Error ? e.message : "Photo upload failed." });
     } finally {
@@ -119,7 +124,11 @@ export default function HostingSetupPage() {
     }
     setMessage({
       tone: "ok",
-      text: canHost ? "You're listed as a host. Travelling dancers can ask to stay; you choose who." : "Hosting is off. You're not listed.",
+      text: !canHost
+        ? "Hosting is off. You're not listed."
+        : avatarApproved
+          ? "You're listed as a host. Travelling dancers can ask to stay; you choose who."
+          : "Saved. You show up in Hosts once our team approves your profile photo.",
     });
   }
 
@@ -190,6 +199,9 @@ export default function HostingSetupPage() {
                 </span>
               )}
             </button>
+            {photo && photoStatus !== "approved" ? (
+              <p className="mt-2 text-xs text-amber-200/80">Shows on your host card after a quick review by our team.</p>
+            ) : null}
             {photo ? (
               <button type="button" onClick={() => fileRef.current?.click()} className="mt-2 text-xs font-semibold text-cyan-300">
                 {uploading ? "Uploading…" : "Change photo"}

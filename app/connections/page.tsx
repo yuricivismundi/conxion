@@ -678,7 +678,7 @@ function ConnectionsPageContent() {
   const [tab, setTab] = useState<Tab>("members");
   const [discoverMode, setDiscoverMode] = useState<DiscoverMode>("dancers");
   // Hosts: their one place photo, space type and note (loaded only for hosts on screen).
-  const [hostPlaces, setHostPlaces] = useState<Record<string, { photo: string | null; space: string | null; note: string | null }>>({});
+  const [hostPlaces, setHostPlaces] = useState<Record<string, { photo: string | null; space: string | null; note: string | null; listed: boolean }>>({});
   const [myCityOnly, setMyCityOnly] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("recommended");
   const [myCity, setMyCity] = useState<string | null>(null);
@@ -2236,7 +2236,7 @@ function ConnectionsPageContent() {
     if (filters.verifiedOnly) list = list.filter((m) => !!m.verified);
 
     if (discoverMode === "hosts") {
-      list = list.filter((m) => isHostingListingOpen(m.canHost === true, m.hostingStatus));
+      list = list.filter((m) => isHostingListingOpen(m.canHost === true, m.hostingStatus) && hostPlaces[m.id]?.listed !== false);
     }
 
     if (memberSearchQuery) {
@@ -2287,6 +2287,7 @@ function ConnectionsPageContent() {
     getMemberRecommendationMeta,
     discoverMode,
     memberSearch,
+    hostPlaces,
   ]);
 
   useEffect(() => {
@@ -2300,16 +2301,22 @@ function ConnectionsPageContent() {
     void (async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("user_id,hosting_photo_url,hosting_sleeping_arrangement,hosting_notes")
+        .select("user_id,avatar_status,hosting_photo_url,hosting_photo_status,hosting_sleeping_arrangement,hosting_notes")
         .in("user_id", ids);
       if (cancelled || error) return;
       setHostPlaces((prev) => {
         const next = { ...prev };
-        for (const id of ids) next[id] = { photo: null, space: null, note: null };
+        for (const id of ids) next[id] = { photo: null, space: null, note: null, listed: true };
         for (const row of (data ?? []) as Array<Record<string, unknown>>) {
           const arrangement = normalizeHostingSleepingArrangement(row.hosting_sleeping_arrangement);
           next[String(row.user_id)] = {
-            photo: typeof row.hosting_photo_url === "string" && row.hosting_photo_url ? row.hosting_photo_url : null,
+            // Trust: hosts are listed only once an admin approved their profile photo,
+            // and their place photo shows only once it's approved too.
+            listed: row.avatar_status === "approved",
+            photo:
+              row.hosting_photo_status === "approved" && typeof row.hosting_photo_url === "string" && row.hosting_photo_url
+                ? row.hosting_photo_url
+                : null,
             space: arrangement !== "not_specified" ? formatSleepingArrangement(arrangement) : null,
             note: typeof row.hosting_notes === "string" && row.hosting_notes.trim() ? row.hosting_notes.trim() : null,
           };
@@ -2412,8 +2419,8 @@ function ConnectionsPageContent() {
   const totalTravellersPages = Math.max(1, Math.ceil(filteredTrips.length / DISCOVER_PAGE_SIZE));
 
   const displayedMembers = useMemo(
-    () => hostsOnlyQuick ? members.filter((m) => isHostingListingOpen(m.canHost === true, m.hostingStatus)) : members,
-    [members, hostsOnlyQuick]
+    () => hostsOnlyQuick ? members.filter((m) => isHostingListingOpen(m.canHost === true, m.hostingStatus) && hostPlaces[m.id]?.listed !== false) : members,
+    [members, hostsOnlyQuick, hostPlaces]
   );
 
   const totalMembersPages = Math.max(1, Math.ceil(displayedMembers.length / DISCOVER_PAGE_SIZE));

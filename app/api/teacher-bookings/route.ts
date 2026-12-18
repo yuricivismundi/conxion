@@ -19,6 +19,8 @@ import {
 import { getBillingAccountStateForUserId } from "@/lib/billing/account-state";
 import { getPlanLimits } from "@/lib/billing/limits";
 
+const MAX_OPEN_REQUESTS = 3;
+
 export const runtime = "nodejs";
 
 type CreateBookingPayload = {
@@ -62,6 +64,20 @@ export async function POST(req: Request) {
     if (teacherId === auth.userId) return jsonError("You cannot book yourself.", 400);
     if (!requestedStartTime || !requestedEndTime) return jsonError("Pick a start and end time within the available window.", 400);
     if (requestedEndTime <= requestedStartTime) return jsonError("End time must be after start time.", 400);
+
+    // Anti-spam: at most MAX_OPEN_REQUESTS unanswered requests per student at once.
+    const openRes = await auth.serviceClient
+      .from("teacher_session_bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("student_id", auth.userId)
+      .eq("status", "pending")
+      .gte("session_date", new Date().toISOString().slice(0, 10));
+    if (!openRes.error && (openRes.count ?? 0) >= MAX_OPEN_REQUESTS) {
+      return jsonError(
+        `You have ${MAX_OPEN_REQUESTS} requests waiting for an answer. Wait for a reply or cancel one in Messages first.`,
+        429
+      );
+    }
 
     // Enforce monthly booking-request limit per plan tier.
     const accountState = await getBillingAccountStateForUserId(auth.serviceClient, auth.userId);

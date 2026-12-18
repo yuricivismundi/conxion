@@ -81,9 +81,14 @@ export default function AdminStatsPage() {
     <main className="mx-auto w-full max-w-4xl px-4 py-8 text-white">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-black tracking-tight">This week on ConXion</h1>
-        <Link href="/admin/events/import" className="text-sm font-semibold text-cyan-300 hover:text-cyan-200">
-          Import events
-        </Link>
+        <div className="flex gap-4">
+          <Link href="/admin/hosting" className="text-sm font-semibold text-cyan-300 hover:text-cyan-200">
+            Hosting photos
+          </Link>
+          <Link href="/admin/events/import" className="text-sm font-semibold text-cyan-300 hover:text-cyan-200">
+            Import events
+          </Link>
+        </div>
       </div>
       <p className="mt-1 text-sm text-white/50">Last 7 days compared with the 7 days before. Page views are in Vercel → Analytics.</p>
 

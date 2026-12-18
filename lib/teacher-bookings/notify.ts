@@ -63,6 +63,36 @@ async function findThreadPath(teacherId: string, studentId: string) {
   return threadId ? `/messages?thread=${encodeURIComponent(`direct:${threadId}`)}` : "/messages";
 }
 
+/**
+ * Email budget. On Resend's free plan the whole app shares 100 emails a day, login codes included.
+ * Booking emails stop at BOOKING_EMAIL_DAILY_BUDGET a day (in-app notifications keep working),
+ * and one teacher gets at most BOOKING_EMAILS_PER_RECIPIENT_DAILY of them a day.
+ */
+const BOOKING_EMAIL_DAILY_BUDGET = Number(process.env.BOOKING_EMAIL_DAILY_BUDGET ?? 60);
+const BOOKING_EMAILS_PER_RECIPIENT_DAILY = Number(process.env.BOOKING_EMAILS_PER_RECIPIENT_DAILY ?? 10);
+
+async function bookingEmailAllowed(recipientId: string) {
+  const service = getSupabaseServiceClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const log = (service as any).from("email_send_log");
+  const dayStart = `${new Date().toISOString().slice(0, 10)}T00:00:00Z`;
+  const [all, mine] = await Promise.all([
+    log.select("id", { count: "exact", head: true }).like("kind", "booking_%").gte("created_at", dayStart),
+    log.select("id", { count: "exact", head: true }).like("kind", "booking_%").eq("recipient_id", recipientId).gte("created_at", dayStart),
+  ]);
+  if (all.error || mine.error) return true; // log not set up yet: don't block
+  return (all.count ?? 0) < BOOKING_EMAIL_DAILY_BUDGET && (mine.count ?? 0) < BOOKING_EMAILS_PER_RECIPIENT_DAILY;
+}
+
+async function logBookingEmail(kind: BookingNotifyKind, recipientId: string) {
+  const service = getSupabaseServiceClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await (service as any).from("email_send_log").insert({ kind: `booking_${kind}`, recipient_id: recipientId }).then(
+    () => null,
+    () => null
+  );
+}
+
 type Message = {
   recipientId: string;
   actorId: string;
@@ -98,6 +128,7 @@ async function deliver(message: Message, bookingId: string, kind: BookingNotifyK
   }
 
   if (!isResendConfigured()) return;
+  if (!(await bookingEmailAllowed(message.recipientId))) return;
   const recipient = await loadUserSummary(message.recipientId);
   if (!recipient?.email || shouldSkipRecipient(recipient.email)) return;
   const rendered = renderBrandedEmail({
@@ -113,13 +144,14 @@ async function deliver(message: Message, bookingId: string, kind: BookingNotifyK
     footerNote: "You get this email because you use private class bookings on ConXion.",
     titleSizePx: 30,
   });
-  await sendResendEmail({
+  const sent = await sendResendEmail({
     to: recipient.email,
     subject: message.subject,
     html: rendered.html,
     text: rendered.text,
     idempotencyKey: `booking-${kind}-${bookingId}-${message.recipientId}`,
   }).catch(() => null);
+  if (sent?.ok) await logBookingEmail(kind, message.recipientId);
 }
 
 export async function notifyTeacherBooking(params: { kind: BookingNotifyKind; bookingId: string; actorUserId?: string | null }) {
