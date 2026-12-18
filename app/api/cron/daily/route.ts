@@ -12,6 +12,7 @@ import { isEventDiscoverable } from "@/lib/events/access";
 import { mapEventRows } from "@/lib/events/model";
 import { isPlaceholderAvatarUrl } from "@/lib/profile/photo-nudge";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
+import { sendTeacherBookingRemindersForTomorrow } from "@/lib/teacher-bookings/notify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -151,6 +152,7 @@ async function weeklyDigest(service: Service, budget: { left: number }, onlyUser
 export async function GET(req: Request) {
   const service = getSupabaseServiceClient();
   const started = Date.now();
+  const url0 = () => new URL(req.url);
   const ping = await db(service).from("profiles").select("user_id", { head: true, count: "exact" }).limit(1);
   const result: Record<string, unknown> = { database: ping.error ? `error: ${ping.error.message}` : "ok" };
 
@@ -169,6 +171,15 @@ export async function GET(req: Request) {
     result.repeatingEvents = extended.error ? `error: ${extended.error.message}` : `${Number(extended.data ?? 0)} dates added`;
   } catch (e) {
     result.repeatingEvents = `error: ${e instanceof Error ? e.message : String(e)}`;
+  }
+
+  // Private classes tomorrow: remind teacher and student (in-app + email).
+  if (!url0().searchParams.get("user")) {
+    try {
+      result.bookingReminders = await sendTeacherBookingRemindersForTomorrow();
+    } catch (e) {
+      result.bookingReminders = `error: ${e instanceof Error ? e.message : String(e)}`;
+    }
   }
 
   const budget = { left: MAX_EMAILS_PER_RUN };

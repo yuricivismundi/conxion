@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { notifyTeacherBookingBestEffort } from "@/lib/teacher-bookings/notify";
 import { validateCsrfOrigin, csrfError } from "@/lib/security/csrf";
 import { requireServiceInquiryAuth, jsonError } from "@/lib/service-inquiries/server";
 import { formatShortDate, formatShortTime } from "@/lib/teacher-bookings";
@@ -12,31 +13,6 @@ function asString(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-async function sendCancelNotificationBestEffort(params: {
-  service: ReturnType<typeof import("@/lib/supabase/service-role").getSupabaseServiceClient>;
-  recipientId: string;
-  actorId: string;
-  title: string;
-  body: string;
-  metadata: Record<string, unknown>;
-}) {
-  // Never notify the actor about their own action
-  if (params.recipientId === params.actorId) return;
-  const candidates = [
-    { user_id: params.recipientId, actor_id: params.actorId, kind: "teacher_booking_cancelled", title: params.title, body: params.body, metadata: params.metadata, is_read: false },
-    { user_id: params.recipientId, actor_id: params.actorId, kind: "teacher_booking_cancelled", title: params.title, message: params.body, metadata: params.metadata, is_read: false },
-    { user_id: params.recipientId, kind: "teacher_booking_cancelled", title: params.title, body: params.body, metadata: params.metadata },
-  ];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const table = (params.service as any).from("notifications");
-  try {
-    for (const payload of candidates) {
-      const { error } = await table.insert(payload);
-      if (!error) return;
-      if ((error.code === "23505") || (error.message ?? "").toLowerCase().includes("duplicate")) return;
-    }
-  } catch { /* best-effort */ }
-}
 
 export async function POST(req: Request, { params }: RouteParams) {
   if (!validateCsrfOrigin(req)) return csrfError();
@@ -104,14 +80,7 @@ export async function POST(req: Request, { params }: RouteParams) {
     const dateLabel = formatShortDate(booking.session_date);
     const timeLabel = formatShortTime(booking.session_time);
 
-    void sendCancelNotificationBestEffort({
-      service: auth.serviceClient,
-      recipientId: otherUserId,
-      actorId: auth.userId,
-      title: "Booking cancelled",
-      body: `${actorName} cancelled the private class booking for ${dateLabel} at ${timeLabel}.`,
-      metadata: { bookingId: booking.id },
-    });
+    after(() => notifyTeacherBookingBestEffort({ kind: "cancelled", bookingId: booking.id, actorUserId: auth.userId }));
 
     // Best-effort: emit cancelled event to thread
     try {

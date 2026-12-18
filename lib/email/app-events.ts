@@ -15,7 +15,7 @@ type UserSummary = {
   country: string | null;
 };
 
-async function loadUserSummary(userId: string): Promise<UserSummary | null> {
+export async function loadUserSummary(userId: string): Promise<UserSummary | null> {
   if (!userId) return null;
   const service = getSupabaseServiceClient();
 
@@ -168,7 +168,7 @@ async function loadSyncSummary(syncId: string | null | undefined): Promise<SyncS
   };
 }
 
-function shouldSkipRecipient(email: string | null) {
+export function shouldSkipRecipient(email: string | null) {
   if (!email) return true;
   return email.toLowerCase().endsWith("@local.test");
 }

@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { notifyTeacherBookingBestEffort } from "@/lib/teacher-bookings/notify";
 import { validateCsrfOrigin, csrfError } from "@/lib/security/csrf";
 import { requireServiceInquiryAuth, jsonError, singleLineTrimmed } from "@/lib/service-inquiries/server";
 import {
@@ -189,6 +190,8 @@ export async function POST(req: Request) {
           metadata: teacherBookingMessageMetadata(bookingMeta),
         });
       } catch { /* non-fatal */ }
+
+      after(() => notifyTeacherBookingBestEffort({ kind: "request", bookingId: booking.id, actorUserId: auth.userId }));
 
       return NextResponse.json({ ok: true, booking: insertRes.data });
     } catch (insertErr) {

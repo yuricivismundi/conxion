@@ -52,6 +52,7 @@ export function readAppBaseUrl() {
 }
 
 export function absoluteAppUrl(path: string) {
+  if (/^https?:\/\//i.test(path)) return path;
   const normalized = path.startsWith("/") ? path : `/${path}`;
   return `${readAppBaseUrl()}${normalized}`;
 }

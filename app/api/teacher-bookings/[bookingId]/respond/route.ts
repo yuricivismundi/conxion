@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { notifyTeacherBookingBestEffort } from "@/lib/teacher-bookings/notify";
 import { validateCsrfOrigin, csrfError } from "@/lib/security/csrf";
 import { requireServiceInquiryAuth, jsonError } from "@/lib/service-inquiries/server";
 import { buildTeacherBookingCalendarUrl, formatShortDate, formatShortTime } from "@/lib/teacher-bookings";
@@ -6,32 +7,6 @@ import { ensureTeacherBookingThread, upsertTeacherBookingContext, emitTeacherBoo
 
 export const runtime = "nodejs";
 
-async function sendBookingNotificationBestEffort(params: {
-  service: ReturnType<typeof import("@/lib/supabase/service-role").getSupabaseServiceClient>;
-  recipientId: string;
-  actorId: string;
-  kind: string;
-  title: string;
-  body: string;
-  metadata: Record<string, unknown>;
-}) {
-  // Never notify the actor about their own action
-  if (params.recipientId === params.actorId) return;
-  const candidates = [
-    { user_id: params.recipientId, actor_id: params.actorId, kind: params.kind, title: params.title, body: params.body, metadata: params.metadata, is_read: false },
-    { user_id: params.recipientId, actor_id: params.actorId, kind: params.kind, title: params.title, message: params.body, metadata: params.metadata, is_read: false },
-    { user_id: params.recipientId, kind: params.kind, title: params.title, body: params.body, metadata: params.metadata },
-  ];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const table = (params.service as any).from("notifications");
-  try {
-    for (const payload of candidates) {
-      const { error } = await table.insert(payload);
-      if (!error) return;
-      if ((error.code === "23505") || (error.message ?? "").toLowerCase().includes("duplicate")) return;
-    }
-  } catch { /* best-effort */ }
-}
 
 type RespondPayload = {
   action?: unknown;
@@ -97,15 +72,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         .eq("user_id", auth.userId)
         .maybeSingle();
       const tName = asString((teacherProfileRes.data as { display_name?: string } | null)?.display_name) || "Teacher";
-      void sendBookingNotificationBestEffort({
-        service: auth.serviceClient,
-        recipientId: booking.student_id,
-        actorId: auth.userId,
-        kind: "teacher_booking_declined",
-        title: "Booking request declined",
-        body: `${tName} was unable to accept your booking request for ${formatShortDate(booking.session_date)} at ${formatShortTime(booking.session_time)}.`,
-        metadata: { bookingId: booking.id, teacherId: auth.userId },
-      });
+      after(() => notifyTeacherBookingBestEffort({ kind: "declined", bookingId: booking.id, actorUserId: auth.userId }));
 
       // Best-effort: emit declined event to thread
       try {
@@ -178,15 +145,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       details: [booking.note, `Student: ${studentName}`].filter(Boolean).join("\n"),
     });
 
-    void sendBookingNotificationBestEffort({
-      service: auth.serviceClient,
-      recipientId: booking.student_id,
-      actorId: auth.userId,
-      kind: "teacher_booking_accepted",
-      title: "Booking request accepted",
-      body: `${teacherName} accepted your private class on ${formatShortDate(booking.session_date)} at ${formatShortTime(booking.session_time)}.`,
-      metadata: { bookingId: booking.id, teacherId: auth.userId, calendarUrl },
-    });
+    after(() => notifyTeacherBookingBestEffort({ kind: "accepted", bookingId: booking.id, actorUserId: auth.userId }));
 
     // Best-effort: emit accepted event to thread
     try {
