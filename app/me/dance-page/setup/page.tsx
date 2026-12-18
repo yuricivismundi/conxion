@@ -6,6 +6,7 @@
 // saved as a draft and goes live as soon as a photo is added.
 // Ends with a live, shareable link. The full editor stays at /me/edit/teacher-profile for extras.
 
+import { saveWeeklyHours } from "@/components/teacher/WeeklyHoursEditor";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -309,18 +310,27 @@ export default function DancePageSetup() {
         await supabase.from("teacher_info_profiles").upsert({ user_id: profile.user_id, is_enabled: true }, { onConflict: "user_id" });
 
         if (slotDates.length > 0) {
-          const { error: slotsError } = await supabase.from("teacher_session_availability").upsert(
-            slotDates.map((date) => ({
-              teacher_id: profile.user_id,
-              availability_date: date,
-              start_time: from,
-              end_time: to,
-              is_available: true,
-              note: null,
-            })),
-            { onConflict: "teacher_id,availability_date,start_time,end_time" }
-          );
-          if (slotsError) throw new Error(slotsError.message);
+          // Weekly hours: the slots keep extending 8 weeks ahead on their own.
+          try {
+            await saveWeeklyHours(
+              profile.user_id,
+              days.map((weekday) => ({ weekday, start: from, end: to }))
+            );
+          } catch {
+            // Weekly hours not available yet (SQL not run): fall back to 8 weeks of one-off slots.
+            const { error: slotsError } = await supabase.from("teacher_session_availability").upsert(
+              slotDates.map((date) => ({
+                teacher_id: profile.user_id,
+                availability_date: date,
+                start_time: from,
+                end_time: to,
+                is_available: true,
+                note: null,
+              })),
+              { onConflict: "teacher_id,availability_date,start_time,end_time" }
+            );
+            if (slotsError) throw new Error(slotsError.message);
+          }
           slots = slotDates.length;
         }
       }
@@ -644,8 +654,7 @@ export default function DancePageSetup() {
               {to <= from ? <p className="mt-2 text-xs text-rose-300">&quot;To&quot; has to be after &quot;From&quot;.</p> : null}
               {!skipSlots && slotDates.length > 0 ? (
                 <p className="mt-3 text-xs text-white/50">
-                  {slotDates.length} open dates, {from}–{to}, until{" "}
-                  {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(`${slotDates[slotDates.length - 1]}T12:00:00`))}.
+                  Every {WEEKDAYS.filter((d) => days.includes(d.key)).map((d) => d.short).join(", ")}, {from}–{to}. Repeats every week; change it anytime.
                 </p>
               ) : null}
             </div>

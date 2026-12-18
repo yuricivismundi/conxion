@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import WeeklyHoursEditor from "@/components/teacher/WeeklyHoursEditor";
 import {
   buildTeacherBookingCalendarUrl,
   formatShortDate,
@@ -164,7 +165,7 @@ export default function TeacherBookingsManager({ teacherUserId, teacherName }: P
   const [draftStartTime, setDraftStartTime] = useState("");
   const [draftEndTime, setDraftEndTime] = useState("");
   const [draftNote, setDraftNote] = useState("");
-  const [draftRepeatMonths, setDraftRepeatMonths] = useState<number>(3);
+  const [draftRepeatMonths, setDraftRepeatMonths] = useState<number>(0);
   const [calendarLinks, setCalendarLinks] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -420,7 +421,10 @@ export default function TeacherBookingsManager({ teacherUserId, teacherName }: P
 
       <div className="grid w-full min-w-0 grid-cols-1 gap-6 lg:gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="min-w-0 border-0 p-0 lg:rounded-2xl lg:border lg:border-white/10 lg:bg-black/20 lg:p-4">
-          <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-slate-400">Add private class slot</p>
+          <WeeklyHoursEditor teacherUserId={teacherUserId} onSaved={() => void loadData()} />
+          <details className="mt-6 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-white/70">Add a one-off time</summary>
+          <p className="mb-4 mt-1 text-xs text-white/40">For a single extra date outside your weekly hours.</p>
           <div className="grid gap-3 grid-cols-2 sm:grid-cols-3">
             <label className="block min-w-0 col-span-2 sm:col-span-1">
               <span className="text-xs text-slate-400">Date</span>
@@ -450,7 +454,7 @@ export default function TeacherBookingsManager({ teacherUserId, teacherName }: P
               />
             </label>
           </div>
-          <div className="mt-3">
+          <div className="mt-3 hidden">
             <span className="text-xs text-slate-400">Repeat weekly</span>
             <select
               value={draftRepeatMonths}
@@ -478,17 +482,18 @@ export default function TeacherBookingsManager({ teacherUserId, teacherName }: P
             disabled={saving}
             className="mt-4 rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-500 px-5 py-2 text-sm font-semibold text-[#06121a] disabled:opacity-60"
           >
-            {saving ? "Saving..." : "Add slot"}
+            {saving ? "Saving..." : "Add this time"}
           </button>
+          </details>
         </div>
 
         <div className="min-w-0 border-0 p-0 lg:rounded-2xl lg:border lg:border-white/10 lg:bg-black/20 lg:p-4">
           <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Available slots{availability.length > 0 ? <span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-slate-300">{availability.length}</span> : null}
+            Upcoming open times{availability.length > 0 ? <span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-slate-300">{availability.length}</span> : null}
           </p>
           {loading ? <p className="text-sm text-slate-500">Loading...</p> : null}
           {!loading && availability.length === 0 ? (
-            <p className="text-sm text-slate-500">No availability added yet.</p>
+            <p className="text-sm text-slate-500">No open times yet. Set your weekly hours.</p>
           ) : null}
           <AvailabilityByMonth slots={availability} saving={saving} onRemove={(id) => void handleDisableAvailability(id)} />
         </div>

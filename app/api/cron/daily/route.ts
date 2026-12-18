@@ -173,6 +173,16 @@ export async function GET(req: Request) {
     result.repeatingEvents = `error: ${e instanceof Error ? e.message : String(e)}`;
   }
 
+  // Teachers' weekly hours: keep open slots listed 8 weeks ahead.
+  try {
+    const slots = await (service as unknown as {
+      rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message?: string } | null }>;
+    }).rpc("cx_extend_teacher_weekly_hours", { p_weeks_ahead: 8 });
+    result.teacherSlots = slots.error ? `error: ${slots.error.message}` : `${Number(slots.data ?? 0)} slots added`;
+  } catch (e) {
+    result.teacherSlots = `error: ${e instanceof Error ? e.message : String(e)}`;
+  }
+
   // Private classes tomorrow: remind teacher and student (in-app + email).
   if (!url0().searchParams.get("user")) {
     try {
