@@ -195,7 +195,7 @@ function toImportRow(e: RawEvent, city: CollectorCity, sourceUrl: string): Impor
     ...(time(e.end_time) ? { end: time(e.end_time) } : {}),
     ...(/^\d{4}-\d{2}-\d{2}$/.test(e.end_date ?? "") && (e.end_date as string) > date ? { end_date: e.end_date } : {}),
     ...(repeat ? { repeat } : {}),
-    venue: (e.venue_name ?? "").trim() || "Venue to be announced",
+    venue: (e.venue_name ?? "").trim() || TBA_VENUE,
     ...(e.venue_address?.trim() ? { address: e.venue_address.trim() } : {}),
     city: city.city,
     country: city.country,
@@ -224,6 +224,77 @@ export function similarTitles(a: string, b: string) {
   const tb = new Set(y.split(" "));
   const inter = [...ta].filter((t) => tb.has(t)).length;
   return inter / new Set([...ta, ...tb]).size >= 0.6;
+}
+
+const TBA_VENUE = "Venue to be announced";
+const MAX_VENUE_LOOKUPS = 15;
+
+const VENUE_TOOL = {
+  name: "venue",
+  description: "The event's venue and street address as printed on the page. Leave empty if not shown. Never guess.",
+  input_schema: {
+    type: "object",
+    properties: {
+      venue_name: { type: "string" },
+      address: { type: "string", description: "Street address (street + number, optionally postcode). Empty if the page shows none." },
+    },
+    required: ["venue_name", "address"],
+  },
+} as const;
+
+/** The part of an event page around "Location"/"Venue" (any language), so the lookup stays cheap. */
+function venueWindow(text: string) {
+  const m = text.search(/\b(Location|Venue|Ubicaci[oó]n|Lugar|Lieu|Ort|Veranstaltungsort|Luogo|Address|Direcci[oó]n)\b/i);
+  return m >= 0 ? text.slice(Math.max(0, m - 300), m + 1500) : text.slice(0, 5000);
+}
+
+/** For events listed without a venue: open the event's own page and take venue + address, only if an address is shown. */
+async function fillVenues(apiKey: string, rows: ImportEventInput[], listingUrls: Set<string>) {
+  const targets = rows
+    .filter((r) => r.venue === TBA_VENUE && r.link && !listingUrls.has(r.link) && /^https:\/\//i.test(r.link))
+    .slice(0, MAX_VENUE_LOOKUPS);
+  let input = 0;
+  let output = 0;
+  let filled = 0;
+  await Promise.all(
+    targets.map(async (row) => {
+      try {
+        const page = await fetchPage(row.link as string);
+        if (!page.ok) return;
+        const text = venueWindow(htmlToText(page.html, row.link as string));
+        const res = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+          body: JSON.stringify({
+            model: MODEL,
+            max_tokens: 200,
+            tools: [VENUE_TOOL],
+            tool_choice: { type: "tool", name: VENUE_TOOL.name },
+            messages: [{ role: "user", content: `Event: ${row.title} (${row.city}). Find its venue and street address.\n\n${text}` }],
+          }),
+          signal: AbortSignal.timeout(20_000),
+        });
+        const json = (await res.json().catch(() => null)) as {
+          content?: Array<{ type: string; input?: { venue_name?: string; address?: string } }>;
+          usage?: { input_tokens?: number; output_tokens?: number };
+        } | null;
+        input += json?.usage?.input_tokens ?? 0;
+        output += json?.usage?.output_tokens ?? 0;
+        const v = json?.content?.find((c) => c.type === "tool_use")?.input;
+        const address = (v?.address ?? "").trim();
+        const venue = (v?.venue_name ?? "").trim();
+        // Only when the page actually shows an address.
+        if (address.length >= 5 && !/unknown|tba|n\/a/i.test(address)) {
+          row.address = address.slice(0, 180);
+          row.venue = (venue && !/unknown|tba|n\/a/i.test(venue) ? venue : address).slice(0, 120);
+          filled += 1;
+        }
+      } catch {
+        /* keep "Venue to be announced" */
+      }
+    })
+  );
+  return { looked: targets.length, filled, tokens: { input, output } };
 }
 
 export type CollectorExtras = {
@@ -295,10 +366,21 @@ export async function collectCity(city: CollectorCity, apiKey: string, extras: C
       merged.push(row);
       continue;
     }
-    if (existing.venue === "Venue to be announced" && row.venue !== "Venue to be announced") existing.venue = row.venue;
+    if (existing.venue === TBA_VENUE && row.venue !== TBA_VENUE) existing.venue = row.venue;
     if (!existing.address && row.address) existing.address = row.address;
     if (!existing.end && row.end) existing.end = row.end;
     if (!existing.organizer && row.organizer) existing.organizer = row.organizer;
+  }
+  // Events listed without a venue: look at their own page (only fills in when an address is shown).
+  const lookup = await fillVenues(apiKey, merged, new Set(urls));
+  if (lookup.looked > 0) {
+    reports.push({
+      url: `venue lookups: ${lookup.filled} of ${lookup.looked} found an address`,
+      ok: true,
+      status: null,
+      found: 0,
+      tokens: lookup.tokens,
+    });
   }
   return { rows: merged, reports };
 }
