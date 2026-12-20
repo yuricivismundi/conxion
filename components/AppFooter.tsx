@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase/client";
 import { useAppLanguage, type AppLanguage } from "@/components/AppLanguageProvider";
 import { BLOG_ENABLED } from "@/content/blog/posts";
 import { cx } from "@/lib/cx";
@@ -21,6 +23,20 @@ function shouldHideFooter(pathname: string) {
 export default function AppFooter() {
   const pathname = usePathname() ?? "";
   const { language, setLanguage, t, options } = useAppLanguage();
+  // Members on a phone use the app like an app: no website footer under every page.
+  // These links live in My Profile → Settings → "About ConXion" instead. Visitors still see it.
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!cancelled) setSignedIn(Boolean(data.session));
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => setSignedIn(Boolean(session)));
+    return () => {
+      cancelled = true;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
   if (shouldHideFooter(pathname)) return null;
 
   const primaryLinks = [
@@ -38,7 +54,7 @@ export default function AppFooter() {
   ];
 
   return (
-    <footer className="border-t border-white/10 bg-[#0A0A0A]">
+    <footer className={cx("border-t border-white/10 bg-[#0A0A0A]", signedIn && "hidden md:block")}>
       <div className="mx-auto w-full max-w-[1440px] px-4 py-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex flex-col gap-4">
