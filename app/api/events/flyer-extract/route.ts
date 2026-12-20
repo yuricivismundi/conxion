@@ -130,6 +130,8 @@ export async function POST(req: Request) {
       `Today is ${todayUtc()}.`,
       cityHint || countryHint ? `The organiser is based in ${[cityHint, countryHint].filter(Boolean).join(", ")} (use only if the flyer doesn't say).` : "",
       "Read this dance event flyer and call event_from_flyer. Times in 24h. Don't guess what isn't printed.",
+      "If the year isn't printed, use the next upcoming date on or after today. Leave unknown fields as empty strings: never write UNKNOWN, N/A or TBA.",
+      "If the flyer is a ticket promotion (e.g. a pass discount valid until a date), the event date is the event's own date, not the promotion's.",
     ]
       .filter(Boolean)
       .join("\n");

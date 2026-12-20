@@ -3,6 +3,7 @@
 
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { flyerToCover } from "@/lib/events/flyer-cover";
 import { DismissibleBanner } from "@/components/DismissibleBanner";
 import SearchableMobileSelect from "@/components/SearchableMobileSelect";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -92,6 +93,15 @@ async function downscaleImage(file: File, maxSide: number, quality: number): Pro
 }
 
 const FLYER_EVENT_TYPES = ["Social", "Workshop", "Festival", "Masterclass", "Competition"];
+
+/** "Sat 14 Dec · 21:00–02:00" from the form's local date-time values. */
+function coverWhen(startLocal: string, endLocal: string) {
+  const start = new Date(startLocal);
+  if (Number.isNaN(start.getTime())) return "";
+  const day = start.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+  const t = (v: string) => v.split("T")[1]?.slice(0, 5) ?? "";
+  return `${day} · ${t(startLocal)}${t(endLocal) ? `–${t(endLocal)}` : ""}`;
+}
 
 function localDatePart(value: string) {
   return value.split("T")[0] ?? "";
@@ -192,6 +202,8 @@ function CreateEventForm() {
   const [flyerBusy, setFlyerBusy] = useState(false);
   const [flyerNote, setFlyerNote] = useState<{ tone: "ok" | "warn"; text: string } | null>(null);
   const [repeat, setRepeat] = useState<"none" | "weekly" | "biweekly">("none");
+  // The original flyer: on publish it becomes a wide cover with the final title/date/venue.
+  const flyerFileRef = useRef<File | null>(null);
   const [hasCapacity, setHasCapacity] = useState(false);
   const [capacity, setCapacity] = useState<number | "">("");
   const [links, setLinks] = useState<EventLinkDraft[]>([]);
@@ -425,6 +437,7 @@ function CreateEventForm() {
     setError(null);
     try {
       validateEventCoverSourceFile(file);
+      flyerFileRef.current = null; // their own cover replaces the flyer-made one
       setPendingCoverFile(file);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Cover upload failed.");
@@ -442,23 +455,27 @@ function CreateEventForm() {
     setError(null);
     try {
       const [forCover, forAi] = await Promise.all([downscaleImage(file, 1600, 0.86), downscaleImage(file, 1100, 0.8)]);
-      // The flyer becomes the event image as it is (no crop), while Claude reads it.
-      const coverUpload = uploadPreparedCover(forCover.file).catch(() => null);
+      flyerFileRef.current = forCover.file;
       const res = await fetch("/api/events/flyer-extract", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({ image: forAi.base64, mediaType: "image/jpeg", city, country }),
       });
       const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; fields?: Record<string, unknown> } | null;
-      await coverUpload;
       if (!res.ok || !json?.ok || !json.fields) {
+        await uploadFlyerCover(forCover.file, { title, when: coverWhen(startsAtLocal, endsAtLocal), where: [venueName, city].filter(Boolean).join(" · "), styles: stylesInput }).catch(() => null);
         setFlyerNote({ tone: "warn", text: json?.error ?? "Couldn't read this flyer. Your flyer is the event image; fill the rest below." });
         return;
       }
       const f = json.fields;
-      const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+      // Models sometimes write "UNKNOWN", "N/A" or "TBA" instead of leaving a field empty.
+      const str = (v: unknown) => {
+        const t = typeof v === "string" ? v.trim() : "";
+        return /^<?\s*(unknown|n\/?a|tba|tbd|none|null|-)\s*>?$/i.test(t) ? "" : t;
+      };
       const filled: string[] = [];
       const missing: string[] = [];
+      const notes: string[] = [];
       if (str(f.title)) { setTitle(str(f.title).slice(0, MAX_TITLE_LENGTH)); filled.push("title"); } else missing.push("title");
       if (FLYER_EVENT_TYPES.includes(str(f.event_type))) setEventType(str(f.event_type));
       if (Array.isArray(f.styles) && f.styles.length > 0) setStylesInput(f.styles.map((x) => String(x).toLowerCase()).join(", "));
@@ -476,7 +493,8 @@ function CreateEventForm() {
         else end = shiftLocalDateTimeByHours(start, str(f.event_type) === "Social" ? 4 : 3);
         setEndsAtLocal(end);
         filled.push("date");
-        if (!startTime) missing.push("start time");
+        if (!startTime) notes.push("No start time on the flyer, so we put 21:00: change it if needed.");
+        if (date < new Date().toISOString().slice(0, 10)) notes.push("The date on the flyer is in the past: check the year.");
       } else missing.push("date");
       if (str(f.venue_name)) { setVenueName(str(f.venue_name).slice(0, MAX_VENUE_NAME_LENGTH)); filled.push("venue"); } else missing.push("venue");
       if (str(f.venue_address)) setVenueAddress(str(f.venue_address).slice(0, MAX_VENUE_ADDRESS_LENGTH));
@@ -493,12 +511,20 @@ function CreateEventForm() {
         if (nextLinks.length > 0) setLinks(nextLinks);
       }
       if (f.repeat === "weekly" || f.repeat === "biweekly") setRepeat(f.repeat);
-      setFlyerNote({
-        tone: missing.length ? "warn" : "ok",
-        text: missing.length
-          ? `Filled from your flyer. Please add: ${missing.join(", ")}. Check everything before publishing.`
-          : "Filled from your flyer. Check the details, then publish.",
-      });
+      // Preview cover now; it's rebuilt on publish with whatever you corrected.
+      const previewStart = date ? mergeLocalDateTime(date, startTime || "21:00") : startsAtLocal;
+      await uploadFlyerCover(forCover.file, {
+        title: str(f.title) || title,
+        when: coverWhen(previewStart, endTime && date ? mergeLocalDateTime(date, endTime) : ""),
+        where: [str(f.venue_name), str(f.city)].filter(Boolean).join(" · "),
+        styles: Array.isArray(f.styles) ? f.styles.map(String).join(", ") : "",
+      }).catch(() => null);
+      const parts = [
+        missing.length ? `Please add: ${missing.join(", ")}.` : "",
+        ...notes,
+        "Check everything before publishing.",
+      ].filter(Boolean);
+      setFlyerNote({ tone: missing.length || notes.length ? "warn" : "ok", text: `Filled from your flyer. ${parts.join(" ")}` });
     } catch (e) {
       setFlyerNote({ tone: "warn", text: e instanceof Error ? e.message : "Couldn't read this flyer." });
     } finally {
@@ -506,7 +532,23 @@ function CreateEventForm() {
     }
   }
 
-  async function uploadPreparedCover(preparedFile: File) {
+  async function uploadFlyerCover(flyer: File, info: { title: string; when: string; where: string; styles: string }) {
+    const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
+    const blob = await flyerToCover(flyer, {
+      title: info.title || "Dance event",
+      organizer: null,
+      when: info.when,
+      where: info.where,
+      styles: info.styles
+        .split(",")
+        .map((x) => cap(x.trim()))
+        .filter(Boolean)
+        .join(" · "),
+    });
+    return await uploadPreparedCover(new File([blob], "cover.jpg", { type: "image/jpeg" }));
+  }
+
+  async function uploadPreparedCover(preparedFile: File): Promise<string> {
     if (!meId) {
       throw new Error("Missing user session. Please sign in again.");
     }
@@ -528,6 +570,7 @@ function CreateEventForm() {
 
       setCoverUrl(json.url);
       setPendingCoverFile(null);
+      return json.url;
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : "Cover upload failed.";
       setError(message);
@@ -618,6 +661,21 @@ function CreateEventForm() {
       .filter((item) => item.length > 0)
       .slice(0, 12);
 
+    // A flyer becomes a wide cover with the final title, date and venue (after your corrections).
+    let finalCoverUrl = coverUrl.trim();
+    if (flyerFileRef.current && !isGroupCreate) {
+      try {
+        finalCoverUrl = await uploadFlyerCover(flyerFileRef.current, {
+          title: title.trim(),
+          when: coverWhen(startsAtLocal, endsAtLocal),
+          where: [venueName.trim(), city.trim()].filter(Boolean).join(" · "),
+          styles: stylesInput,
+        });
+      } catch {
+        // keep the preview cover
+      }
+    }
+
     try {
       const response = await fetch("/api/events", {
         method: "POST",
@@ -639,7 +697,7 @@ function CreateEventForm() {
           startsAt,
           endsAt,
           capacity: isGroupCreate || eventAccessType === "private_group" ? null : hasCapacity && typeof capacity === "number" ? capacity : null,
-          coverUrl: coverUrl.trim(),
+          coverUrl: finalCoverUrl,
           links: isGroupCreate ? [] : cleanedLinks,
           status: nextStatus,
           repeat: isGroupCreate || repeat === "none" ? null : repeat,
@@ -828,7 +886,10 @@ function CreateEventForm() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setCoverUrl("")}
+                      onClick={() => {
+                        flyerFileRef.current = null;
+                        setCoverUrl("");
+                      }}
                       className="rounded-full border border-white/20 bg-black/25 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-black/35"
                     >
                       Remove
@@ -1473,7 +1534,9 @@ function CreateEventForm() {
         file={pendingCoverFile}
         busy={uploadingCover}
         onClose={() => setPendingCoverFile(null)}
-        onConfirm={uploadPreparedCover}
+        onConfirm={async (file) => {
+          await uploadPreparedCover(file);
+        }}
       />
 
       {/* FB-style Find a Location modal */}
