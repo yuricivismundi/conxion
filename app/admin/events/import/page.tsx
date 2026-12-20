@@ -323,71 +323,132 @@ export default function AdminEventImportPage() {
         </label>
 
         {parsed.rows.length > 0 ? (
-          <div className="mt-6 overflow-x-auto rounded-xl border border-white/10">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-white/[0.04] text-xs uppercase tracking-wider text-white/50">
-                <tr>
-                  <th className="px-3 py-2">#</th>
-                  <th className="px-3 py-2">Event</th>
-                  <th className="px-3 py-2">When (local time)</th>
-                  <th className="px-3 py-2">Where</th>
-                  <th className="px-3 py-2">Type / styles</th>
-                  <th className="px-3 py-2">Flyer</th>
-                  <th className="px-3 py-2">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {parsed.rows.map((r) => {
-                  const result = results?.find((x) => x.index === r.index);
-                  return (
-                    <tr key={r.index} className="border-t border-white/5 align-top">
-                      <td className="px-3 py-2 text-white/40">{r.index + 1}</td>
-                      <td className="px-3 py-2 font-semibold text-white">
+          <div className="mt-6">
+            {/* Phones: one card per event (no sideways-scrolling table that traps the page scroll) */}
+            <div className="space-y-2 md:hidden">
+              {parsed.rows.map((r) => {
+                const result = results?.find((x) => x.index === r.index);
+                return (
+                  <div key={r.index} className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-sm">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="font-semibold text-white">
+                        <span className="mr-1.5 text-white/40">{r.index + 1}.</span>
                         {r.row?.title ?? String(r.source?.title ?? "—")}
-                        {r.row ? (
-                          <span className={`block text-xs font-normal ${r.row.organizerName ? "text-white/50" : "text-amber-300"}`}>
+                      </p>
+                      <span className="shrink-0 text-xs">{result ? (
+                            result.status === "created" && result.eventId ? (
+                              <>
+                                <Link href={`/events/${result.eventId}`} className="text-emerald-300 underline">
+                                  created
+                                </Link>
+                                {result.error ? <span className="block text-xs text-amber-300">{result.error}</span> : null}
+                              </>
+                            ) : (
+                              <span className={result.status === "duplicate" ? "text-amber-300" : "text-rose-300"}>
+                                {result.status}
+                                {result.error ? `: ${result.error}` : ""}
+                              </span>
+                            )
+                          ) : r.errors.length > 0 ? (
+                            <span className="text-rose-300">{r.errors.join(", ")}</span>
+                          ) : (
+                            <span className="text-white/50">ready</span>
+                          )}</span>
+                    </div>
+                    {r.row ? (
+                      <>
+                        <p className="mt-1 text-xs text-white/70">
+                          {fmt(r.row.startsAt, r.row.timeZone)} → {fmt(r.row.endsAt, r.row.timeZone)}
+                        </p>
+                        <p className="text-xs text-white/60">
+                          {r.row.venueName}, {r.row.city}
+                        </p>
+                        <p className="text-xs text-white/50">
+                          {r.row.eventType}
+                          {r.row.styles.length ? ` · ${r.row.styles.join(", ")}` : ""} ·{" "}
+                          <span className={r.row.organizerName ? "" : "text-amber-300"}>
                             {r.row.organizerName ? `by ${r.row.organizerName}` : "no organizer"}
                           </span>
-                        ) : null}
-                      </td>
-                      <td className="px-3 py-2 whitespace-nowrap">{r.row ? `${fmt(r.row.startsAt, r.row.timeZone)} → ${fmt(r.row.endsAt, r.row.timeZone)}` : "—"}</td>
-                      <td className="px-3 py-2">{r.row ? `${r.row.venueName}, ${r.row.city}` : "—"}</td>
-                      <td className="px-3 py-2">{r.row ? `${r.row.eventType}${r.row.styles.length ? ` · ${r.row.styles.join(", ")}` : ""}` : "—"}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">
-                        {(() => {
-                          const state = imageState(r.source?.image);
-                          if (state === "file") return <span className="text-emerald-300">✓ file</span>;
-                          if (state === "url") return <span className="text-emerald-300">✓ link</span>;
-                          if (state === "missing") return <span className="text-amber-300">not selected</span>;
-                          return <span className="text-white/40">default photo</span>;
-                        })()}
-                      </td>
-                      <td className="px-3 py-2">
-                        {result ? (
-                          result.status === "created" && result.eventId ? (
-                            <>
-                              <Link href={`/events/${result.eventId}`} className="text-emerald-300 underline">
-                                created
-                              </Link>
-                              {result.error ? <span className="block text-xs text-amber-300">{result.error}</span> : null}
-                            </>
-                          ) : (
-                            <span className={result.status === "duplicate" ? "text-amber-300" : "text-rose-300"}>
-                              {result.status}
-                              {result.error ? `: ${result.error}` : ""}
+                        </p>
+                        <p className="text-xs">{(() => {
+                            const state = imageState(r.source?.image);
+                            if (state === "file") return <span className="text-emerald-300">✓ file</span>;
+                            if (state === "url") return <span className="text-emerald-300">✓ link</span>;
+                            if (state === "missing") return <span className="text-amber-300">not selected</span>;
+                            return <span className="text-white/40">default photo</span>;
+                          })()}</p>
+                      </>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="hidden overflow-x-auto rounded-xl border border-white/10 md:block">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-white/[0.04] text-xs uppercase tracking-wider text-white/50">
+                  <tr>
+                    <th className="px-3 py-2">#</th>
+                    <th className="px-3 py-2">Event</th>
+                    <th className="px-3 py-2">When (local time)</th>
+                    <th className="px-3 py-2">Where</th>
+                    <th className="px-3 py-2">Type / styles</th>
+                    <th className="px-3 py-2">Flyer</th>
+                    <th className="px-3 py-2">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {parsed.rows.map((r) => {
+                    const result = results?.find((x) => x.index === r.index);
+                    return (
+                      <tr key={r.index} className="border-t border-white/5 align-top">
+                        <td className="px-3 py-2 text-white/40">{r.index + 1}</td>
+                        <td className="px-3 py-2 font-semibold text-white">
+                          {r.row?.title ?? String(r.source?.title ?? "—")}
+                          {r.row ? (
+                            <span className={`block text-xs font-normal ${r.row.organizerName ? "text-white/50" : "text-amber-300"}`}>
+                              {r.row.organizerName ? `by ${r.row.organizerName}` : "no organizer"}
                             </span>
-                          )
-                        ) : r.errors.length > 0 ? (
-                          <span className="text-rose-300">{r.errors.join(", ")}</span>
-                        ) : (
-                          <span className="text-white/50">ready</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                          ) : null}
+                        </td>
+                        <td className="px-3 py-2 whitespace-nowrap">{r.row ? `${fmt(r.row.startsAt, r.row.timeZone)} → ${fmt(r.row.endsAt, r.row.timeZone)}` : "—"}</td>
+                        <td className="px-3 py-2">{r.row ? `${r.row.venueName}, ${r.row.city}` : "—"}</td>
+                        <td className="px-3 py-2">{r.row ? `${r.row.eventType}${r.row.styles.length ? ` · ${r.row.styles.join(", ")}` : ""}` : "—"}</td>
+                        <td className="px-3 py-2 whitespace-nowrap">
+                          {(() => {
+                            const state = imageState(r.source?.image);
+                            if (state === "file") return <span className="text-emerald-300">✓ file</span>;
+                            if (state === "url") return <span className="text-emerald-300">✓ link</span>;
+                            if (state === "missing") return <span className="text-amber-300">not selected</span>;
+                            return <span className="text-white/40">default photo</span>;
+                          })()}
+                        </td>
+                        <td className="px-3 py-2">
+                          {result ? (
+                            result.status === "created" && result.eventId ? (
+                              <>
+                                <Link href={`/events/${result.eventId}`} className="text-emerald-300 underline">
+                                  created
+                                </Link>
+                                {result.error ? <span className="block text-xs text-amber-300">{result.error}</span> : null}
+                              </>
+                            ) : (
+                              <span className={result.status === "duplicate" ? "text-amber-300" : "text-rose-300"}>
+                                {result.status}
+                                {result.error ? `: ${result.error}` : ""}
+                              </span>
+                            )
+                          ) : r.errors.length > 0 ? (
+                            <span className="text-rose-300">{r.errors.join(", ")}</span>
+                          ) : (
+                            <span className="text-white/50">ready</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         ) : null}
 
