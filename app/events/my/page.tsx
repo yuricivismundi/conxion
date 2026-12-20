@@ -192,7 +192,7 @@ function EventRelationshipCard({
             <h2 className="line-clamp-2 min-h-[42px] text-[17px] font-bold leading-tight text-white">{event.title}</h2>
           </Link>
           <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-white/30">{event.eventType}</p>
-          <p className="mt-1 text-[12px] font-semibold text-cyan-200/90">{formatEventRange(event.startsAt, event.endsAt)}</p>
+          <p className="mt-1 text-[12px] font-semibold text-cyan-200/90">{formatEventRange(event.startsAt, event.endsAt, event.timeZone)}</p>
           <p className="mt-1 truncate text-[12px] text-slate-400">{[event.venueName, event.city, event.country].filter(Boolean).join(", ")}</p>
           {!isHost && host ? (
             <p className="mt-1 truncate text-[12px] text-slate-500">Hosted by {host.displayName}</p>
@@ -1020,7 +1020,7 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
                           </div>
                           <p className="mt-1 text-sm font-semibold text-cyan-100">{event?.title ?? "Request Event"}</p>
                           <p className="mt-1 text-sm text-slate-400">
-                            {[event?.city ?? "", event?.country ?? "", event?.startsAt ? formatEventRange(event.startsAt, event.endsAt) : ""]
+                            {[event?.city ?? "", event?.country ?? "", event?.startsAt ? formatEventRange(event.startsAt, event.endsAt, event.timeZone) : ""]
                               .filter(Boolean)
                               .join(" • ")}
                           </p>

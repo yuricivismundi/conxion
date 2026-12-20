@@ -1,4 +1,4 @@
-import { generatedEventCoverPath } from "@/lib/events/generated-cover";
+import { eventCoverTimeZone, generatedEventCoverPath } from "@/lib/events/generated-cover";
 import {
   type EventAccessType,
   type EventChatMode,
@@ -20,6 +20,8 @@ export type EventLink = {
 };
 
 export type EventRecord = {
+  /** IANA zone of the event's country (times are shown in the city's own time). Null: viewer's zone. */
+  timeZone: string | null;
   id: string;
   hostUserId: string;
   title: string;
@@ -231,6 +233,7 @@ export function mapEventRows(rows: unknown[]): EventRecord[] {
         visibility: normalizeEventVisibility(pickString(row, "visibility"), accessType),
         city: pickString(row, "city"),
         country: pickString(row, "country"),
+        timeZone: eventCoverTimeZone(pickString(row, "country")),
         venueName: pickNullableString(row, "venue_name"),
         venueAddress: pickNullableString(row, "venue_address"),
         startsAt,
@@ -368,16 +371,22 @@ function parseDate(value: string | null | undefined) {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-export function formatShortDate(value: string | null | undefined) {
-  const date = parseDate(value);
-  if (!date) return "-";
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(date);
+/** Day key (YYYY-MM-DD) in a zone, to compare calendar days the way the city sees them. */
+export function dayKeyInZone(date: Date, timeZone?: string | null) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: timeZone ?? undefined, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 
-export function formatDateTime(value: string | null | undefined) {
+export function formatShortDate(value: string | null | undefined, timeZone?: string | null) {
+  const date = parseDate(value);
+  if (!date) return "-";
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: timeZone ?? undefined }).format(date);
+}
+
+export function formatDateTime(value: string | null | undefined, timeZone?: string | null) {
   const date = parseDate(value);
   if (!date) return "-";
   return new Intl.DateTimeFormat("en-US", {
+    timeZone: timeZone ?? undefined,
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -387,36 +396,37 @@ export function formatDateTime(value: string | null | undefined) {
   }).format(date);
 }
 
-export function formatEventRange(start: string, end: string) {
+export function formatEventRange(start: string, end: string, timeZone?: string | null) {
   const startDate = parseDate(start);
   const endDate = parseDate(end);
   if (!startDate || !endDate) return "Date not available";
+  const tz = timeZone ?? undefined;
 
   // Same day, or an overnight social (ends within 24h): show one date and the two times.
-  const sameDay = startDate.toDateString() === endDate.toDateString();
+  const sameDay = dayKeyInZone(startDate, timeZone) === dayKeyInZone(endDate, timeZone);
   const overnight = !sameDay && endDate.getTime() > startDate.getTime() && endDate.getTime() - startDate.getTime() < 24 * 60 * 60 * 1000;
   if (sameDay || overnight) {
-    const day = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(startDate);
-    const startTime = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(startDate);
-    const endTime = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(endDate);
+    const day = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: tz }).format(startDate);
+    const startTime = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(startDate);
+    const endTime = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(endDate);
     return `${day} • ${startTime} – ${endTime}`;
   }
 
-  const startText = formatDateTime(start);
-  const endText = formatDateTime(end);
+  const startText = formatDateTime(start, timeZone);
+  const endText = formatDateTime(end, timeZone);
   return `${startText} - ${endText}`;
 }
 
-export function monthToken(value: string | null | undefined) {
+export function monthToken(value: string | null | undefined, timeZone?: string | null) {
   const date = parseDate(value);
   if (!date) return "";
-  return new Intl.DateTimeFormat("en-US", { month: "short" }).format(date).toUpperCase();
+  return new Intl.DateTimeFormat("en-US", { month: "short", timeZone: timeZone ?? undefined }).format(date).toUpperCase();
 }
 
-export function dayToken(value: string | null | undefined) {
+export function dayToken(value: string | null | undefined, timeZone?: string | null) {
   const date = parseDate(value);
   if (!date) return "";
-  return new Intl.DateTimeFormat("en-US", { day: "2-digit" }).format(date);
+  return new Intl.DateTimeFormat("en-US", { day: "2-digit", timeZone: timeZone ?? undefined }).format(date);
 }
 
 export function buildMapsUrl(event: EventRecord) {

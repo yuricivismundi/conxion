@@ -25,8 +25,7 @@ import {
   mapEventRows,
   mapProfileRows,
   pickEventFallbackHeroUrl,
-  pickEventHeroUrl,
-} from "@/lib/events/model";
+  pickEventHeroUrl, dayKeyInZone } from "@/lib/events/model";
 import { eventAccessTypeShortLabel, isEventDiscoverable } from "@/lib/events/access";
 import { cx } from "@/lib/cx";
 
@@ -123,27 +122,30 @@ function eventTypeBadge(eventType: string) {
   }
 }
 
-function eventDateBadgeParts(value: string) {
+// Times are shown in the event city's own time zone (a Barcelona social at 21:00 reads 21:00 everywhere).
+function eventDateBadgeParts(value: string, timeZone?: string | null) {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return { month: "--", day: "--", weekday: "--" };
+  const tz = timeZone ?? undefined;
   return {
-    weekday: new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(parsed),
-    month: new Intl.DateTimeFormat("en-US", { month: "short" }).format(parsed).toUpperCase(),
-    day: new Intl.DateTimeFormat("en-US", { day: "2-digit" }).format(parsed),
+    weekday: new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: tz }).format(parsed),
+    month: new Intl.DateTimeFormat("en-US", { month: "short", timeZone: tz }).format(parsed).toUpperCase(),
+    day: new Intl.DateTimeFormat("en-US", { day: "2-digit", timeZone: tz }).format(parsed),
   };
 }
 
-function formatEventRangeWithWeekday(startsAt: string, endsAt: string) {
+function formatEventRangeWithWeekday(startsAt: string, endsAt: string, timeZone?: string | null) {
   const start = new Date(startsAt);
   const end = new Date(endsAt);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return "Date not set";
+  const tz = timeZone ?? undefined;
 
-  const sameDay = start.toDateString() === end.toDateString();
-  const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
-  const startWeekday = new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(start);
-  const endWeekday = new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(end);
-  const startMonthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(start);
-  const endMonthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(end);
+  const sameDay = dayKeyInZone(start, timeZone) === dayKeyInZone(end, timeZone);
+  const sameMonth = dayKeyInZone(start, timeZone).slice(0, 7) === dayKeyInZone(end, timeZone).slice(0, 7);
+  const startWeekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: tz }).format(start);
+  const endWeekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: tz }).format(end);
+  const startMonthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: tz }).format(start);
+  const endMonthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: tz }).format(end);
 
   // An overnight social (ends within 24h) is one night, not a two-day event.
   const overnight = end.getTime() > start.getTime() && end.getTime() - start.getTime() < 24 * 60 * 60 * 1000;
@@ -152,10 +154,11 @@ function formatEventRangeWithWeekday(startsAt: string, endsAt: string) {
   return `${startWeekday}, ${startMonthDay} - ${endWeekday}, ${endMonthDay}`;
 }
 
-function formatEventStartTime(startsAt: string) {
+function formatEventStartTime(startsAt: string, timeZone?: string | null) {
   const start = new Date(startsAt);
   if (Number.isNaN(start.getTime())) return "";
   return new Intl.DateTimeFormat("en-US", {
+    timeZone: timeZone ?? undefined,
     hour: "2-digit",
     hourCycle: "h23",
     minute: "2-digit",
@@ -1082,9 +1085,9 @@ function EventsExplorePageContent() {
     const friendText = friendSummary(friendNames, friendCount);
 
     const timeline = getTimelineStatus(event);
-    const dateBadge = eventDateBadgeParts(event.startsAt);
-    const rangeLabel = formatEventRangeWithWeekday(event.startsAt, event.endsAt);
-    const startTimeLabel = formatEventStartTime(event.startsAt);
+    const dateBadge = eventDateBadgeParts(event.startsAt, event.timeZone);
+    const rangeLabel = formatEventRangeWithWeekday(event.startsAt, event.endsAt, event.timeZone);
+    const startTimeLabel = formatEventStartTime(event.startsAt, event.timeZone);
     const currentResponseState = getResponseStateFromParticipation(myMembership, myRequest);
     const currentResponseLabel = responseLabel(currentResponseState);
     // Public events are public info: show the title to everyone (it's the reason to sign up).

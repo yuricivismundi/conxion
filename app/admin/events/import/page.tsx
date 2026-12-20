@@ -46,9 +46,9 @@ function coverInfo(row: NonNullable<ReturnType<typeof parseImportText>["rows"][n
   };
 }
 
-function fmt(iso: string) {
+function fmt(iso: string, timeZone: string = IMPORT_DEFAULTS.timeZone) {
   return new Date(iso).toLocaleString("en-GB", {
-    timeZone: IMPORT_DEFAULTS.timeZone,
+    timeZone,
     weekday: "short",
     day: "2-digit",
     month: "short",
@@ -208,7 +208,7 @@ export default function AdminEventImportPage() {
         <h1 className="text-2xl font-black text-white">Import events</h1>
         <p className="mt-2 text-sm text-white/60">
           Paste a JSON array or tab-separated rows with a header (title, date, start, end, venue, address, city, country, type, styles,
-          description, link, image, organizer). Times are {IMPORT_DEFAULTS.timeZone}. City defaults to {IMPORT_DEFAULTS.city}. Duplicates (same title and
+          description, link, image, organizer). Times are each city&apos;s local time (from the country). City defaults to {IMPORT_DEFAULTS.city}. Duplicates (same title and
           start) are skipped. Each event gets a note with the source link and &quot;Organizer? Message us to manage or remove&quot;.
         </p>
 
@@ -329,7 +329,7 @@ export default function AdminEventImportPage() {
                 <tr>
                   <th className="px-3 py-2">#</th>
                   <th className="px-3 py-2">Event</th>
-                  <th className="px-3 py-2">When (Tallinn)</th>
+                  <th className="px-3 py-2">When (local time)</th>
                   <th className="px-3 py-2">Where</th>
                   <th className="px-3 py-2">Type / styles</th>
                   <th className="px-3 py-2">Flyer</th>
@@ -350,7 +350,7 @@ export default function AdminEventImportPage() {
                           </span>
                         ) : null}
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap">{r.row ? `${fmt(r.row.startsAt)} → ${fmt(r.row.endsAt)}` : "—"}</td>
+                      <td className="px-3 py-2 whitespace-nowrap">{r.row ? `${fmt(r.row.startsAt, r.row.timeZone)} → ${fmt(r.row.endsAt, r.row.timeZone)}` : "—"}</td>
                       <td className="px-3 py-2">{r.row ? `${r.row.venueName}, ${r.row.city}` : "—"}</td>
                       <td className="px-3 py-2">{r.row ? `${r.row.eventType}${r.row.styles.length ? ` · ${r.row.styles.join(", ")}` : ""}` : "—"}</td>
                       <td className="px-3 py-2 whitespace-nowrap">

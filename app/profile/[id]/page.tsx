@@ -485,7 +485,7 @@ function ProfileEventCard({ item }: { item: EventTimelineItem }) {
             <h3 className="line-clamp-2 min-h-[34px] text-[15px] font-bold leading-tight text-white">{item.event.title}</h3>
           </Link>
           <p className="mt-0.5 truncate text-[11px] font-semibold text-cyan-200/90">
-            {formatEventRange(item.event.startsAt, item.event.endsAt)}
+            {formatEventRange(item.event.startsAt, item.event.endsAt, item.event.timeZone)}
           </p>
         </div>
 

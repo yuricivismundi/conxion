@@ -1472,10 +1472,10 @@ export default function EventDetailsPage() {
               {/* Date badge — absolute, left side, bottom-aligned with image */}
               <div className="absolute bottom-0 left-3 z-10 hidden overflow-hidden rounded-xl shadow-lg lg:block" style={{ width: 64 }}>
                 <div className="bg-[linear-gradient(90deg,#22d3ee,#d946ef)] py-1 text-center text-[9px] font-bold uppercase tracking-[0.12em] text-[#06121a]">
-                  {monthToken(event.startsAt)}
+                  {monthToken(event.startsAt, event.timeZone)}
                 </div>
                 <div className="bg-[#111316] py-2 text-center">
-                  <div className="text-[30px] font-black leading-none text-white">{dayToken(event.startsAt)}</div>
+                  <div className="text-[30px] font-black leading-none text-white">{dayToken(event.startsAt, event.timeZone)}</div>
                 </div>
               </div>
               {/* Main cover image — centered */}
@@ -1548,7 +1548,7 @@ export default function EventDetailsPage() {
                     ) : null}
                     <p className="flex items-center gap-x-1 text-sm font-semibold text-cyan-400">
                       <span className="material-symbols-outlined text-[14px] shrink-0">calendar_month</span>
-                      <span className="whitespace-nowrap">{formatEventRange(event.startsAt, event.endsAt)}</span>
+                      <span className="whitespace-nowrap">{formatEventRange(event.startsAt, event.endsAt, event.timeZone)}</span>
                     </p>
                     {(() => {
                       if (isHappeningNow) return (
@@ -2145,10 +2145,11 @@ export default function EventDetailsPage() {
                             const hero = pickEventHeroUrl(suggested) || pickEventFallbackHeroUrl(suggested);
                             const location = [suggested.city, suggested.country].filter(Boolean).join(", ");
                             const startDate = new Date(suggested.startsAt);
-                            const weekday = startDate.toLocaleDateString("en-US", { weekday: "short" });
-                            const month = startDate.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
-                            const day = startDate.getDate();
-                            const timeStr = startDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+                            const sTz = suggested.timeZone ?? undefined;
+                            const weekday = startDate.toLocaleDateString("en-US", { weekday: "short", timeZone: sTz });
+                            const month = startDate.toLocaleDateString("en-US", { month: "short", timeZone: sTz }).toUpperCase();
+                            const day = Number(startDate.toLocaleDateString("en-US", { day: "numeric", timeZone: sTz }));
+                            const timeStr = startDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: sTz });
                             const now = new Date();
                             const daysUntil = Math.ceil((startDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
                             const upcomingLabel = daysUntil <= 7 ? "THIS WEEK" : daysUntil <= 30 ? "UPCOMING" : "UPCOMING";
@@ -2754,9 +2755,10 @@ export default function EventDetailsPage() {
                         const hero = pickEventHeroUrl(suggested) || pickEventFallbackHeroUrl(suggested);
                         const location = [suggested.city, suggested.country].filter(Boolean).join(", ");
                         const startDate = new Date(suggested.startsAt);
-                        const weekday = startDate.toLocaleDateString("en-US", { weekday: "short" });
-                        const month = startDate.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
-                        const day = startDate.getDate();
+                        const sTz = suggested.timeZone ?? undefined;
+                        const weekday = startDate.toLocaleDateString("en-US", { weekday: "short", timeZone: sTz });
+                        const month = startDate.toLocaleDateString("en-US", { month: "short", timeZone: sTz }).toUpperCase();
+                        const day = Number(startDate.toLocaleDateString("en-US", { day: "numeric", timeZone: sTz }));
                         const now = new Date();
                         const daysUntil = Math.ceil((startDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
                         const upcomingLabel = daysUntil <= 7 ? "THIS WEEK" : "UPCOMING";
