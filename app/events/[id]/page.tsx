@@ -235,6 +235,7 @@ export default function EventDetailsPage() {
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
+  const [imageOpen, setImageOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionInfo, setActionInfo] = useState<string | null>(null);
@@ -849,6 +850,18 @@ export default function EventDetailsPage() {
   const mapEmbedUrl = mapLocation ? buildOsmEmbedUrl(mapLocation.lat, mapLocation.lon) : null;
   const fallbackHeroUrl = event ? pickEventFallbackHeroUrl(event) : null;
   const preferredHeroUrl = event ? pickEventHeroUrl(event) : null;
+  // The original flyer (saved when the event was made from one): opens full size on tap.
+  const flyerUrl = event?.links.find((l) => l.type === "flyer")?.url ?? null;
+  const visibleLinks = (event?.links ?? []).filter((l) => l.type !== "flyer");
+  const fullImageUrl = flyerUrl ?? preferredHeroUrl;
+  useEffect(() => {
+    if (!imageOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setImageOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [imageOpen]);
   const eventMemberLimit = event ? getEventMemberLimit(event) : null;
   const spotsLeft = eventMemberLimit === null ? null : Math.max(eventMemberLimit - counts.going, 0);
   const currentResponseState = responseStateFromParticipation(myMembership, myRequest);
@@ -1426,6 +1439,27 @@ export default function EventDetailsPage() {
         ) : null}
       </div>
 
+      {imageOpen && fullImageUrl ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Event image"
+          onClick={() => setImageOpen(false)}
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 p-3 backdrop-blur-sm sm:p-8"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={fullImageUrl} alt={event?.title ?? "Event"} className="max-h-full max-w-full rounded-xl object-contain shadow-2xl" />
+          <button
+            type="button"
+            onClick={() => setImageOpen(false)}
+            aria-label="Close"
+            className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+          >
+            <span className="material-symbols-outlined">close</span>
+          </button>
+        </div>
+      ) : null}
+
       <main id="main-content" className="pb-40 md:pb-12">
         <section className="mx-auto w-full max-w-[1220px] px-4 pt-3 sm:px-6 sm:pt-5 lg:px-8">
           <div className="rounded-[20px] border border-white/8 bg-[#1b1d21] shadow-[0_20px_48px_rgba(0,0,0,0.24)]">
@@ -1445,7 +1479,20 @@ export default function EventDetailsPage() {
                 </div>
               </div>
               {/* Main cover image — centered */}
-              <div className="relative mx-auto overflow-hidden rounded-[16px] bg-[#0c1118]" style={{ aspectRatio: "16/9", maxHeight: 400, maxWidth: 700 }}>
+              <div className="relative mx-auto overflow-hidden rounded-[16px] bg-[#0c1118]" style={{ aspectRatio: "1920/1005", maxHeight: 400, maxWidth: 764 }}>
+                {fullImageUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => setImageOpen(true)}
+                    aria-label={flyerUrl ? "Open the flyer" : "Open the image"}
+                    className="absolute inset-0 z-[1] cursor-zoom-in"
+                  >
+                    <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white/85 backdrop-blur">
+                      <span className="material-symbols-outlined text-[14px]">zoom_in</span>
+                      {flyerUrl ? "View flyer" : "View"}
+                    </span>
+                  </button>
+                ) : null}
                 <EventHeroImage
                   primarySrc={preferredHeroUrl}
                   fallbackSrc={fallbackHeroUrl}
@@ -2219,8 +2266,8 @@ export default function EventDetailsPage() {
                     ) : null}
 
                     {/* Tickets / Links */}
-                    {(isAuthenticated || event.curated) && event.links.length > 0 ? (
-                      event.links.map((link, index) => (
+                    {(isAuthenticated || event.curated) && visibleLinks.length > 0 ? (
+                      visibleLinks.map((link, index) => (
                         <div key={`${link.url}-${index}`} className="flex items-start gap-3">
                           <span className="material-symbols-outlined mt-0.5 shrink-0 text-[20px] text-slate-400">
                             {link.type === "ticket" || link.label.toLowerCase().includes("ticket") ? "confirmation_number" : "link"}
@@ -2233,7 +2280,7 @@ export default function EventDetailsPage() {
                           </div>
                         </div>
                       ))
-                    ) : !isAuthenticated && event.links.length > 0 ? (
+                    ) : !isAuthenticated && visibleLinks.length > 0 ? (
                       <div className="flex items-center gap-3">
                         <span className="material-symbols-outlined shrink-0 text-[20px] text-slate-400">lock</span>
                         <div className="min-w-0">

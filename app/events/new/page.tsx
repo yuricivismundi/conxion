@@ -204,6 +204,8 @@ function CreateEventForm() {
   const [repeat, setRepeat] = useState<"none" | "weekly" | "biweekly">("none");
   // The original flyer: on publish it becomes a wide cover with the final title/date/venue.
   const flyerFileRef = useRef<File | null>(null);
+  // The flyer as uploaded (uncut), saved with the event so people can open it full size.
+  const flyerUrlRef = useRef<string | null>(null);
   const [hasCapacity, setHasCapacity] = useState(false);
   const [capacity, setCapacity] = useState<number | "">("");
   const [links, setLinks] = useState<EventLinkDraft[]>([]);
@@ -448,6 +450,7 @@ function CreateEventForm() {
     try {
       validateEventCoverSourceFile(file);
       flyerFileRef.current = null; // their own cover replaces the flyer-made one
+      flyerUrlRef.current = null;
       setPendingCoverFile(file);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Cover upload failed.");
@@ -466,6 +469,12 @@ function CreateEventForm() {
     try {
       const [forCover, forAi] = await Promise.all([downscaleImage(file, 1600, 0.86), downscaleImage(file, 1100, 0.8)]);
       flyerFileRef.current = forCover.file;
+      flyerUrlRef.current = null;
+      void uploadImageRaw(forCover.file)
+        .then((url) => {
+          flyerUrlRef.current = url;
+        })
+        .catch(() => null);
       const res = await fetch("/api/events/flyer-extract", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${accessToken}` },
@@ -546,13 +555,24 @@ function CreateEventForm() {
     }
   }
 
+  async function uploadImageRaw(file: File): Promise<string> {
+    if (!accessToken) throw new Error("Missing auth session.");
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("prefix", "event-cover");
+    const res = await fetch("/api/uploads/cover", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` }, body: formData });
+    const json = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
+    if (!json?.ok || !json.url) throw new Error(json?.error ?? "Upload failed.");
+    return json.url;
+  }
+
   async function uploadFlyerCover(flyer: File, info: { title: string; when: string; where: string; styles: string }) {
     const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
     const blob = await flyerToCover(flyer, {
       title: info.title || "Dance event",
       organizer: null,
       when: info.when,
-      where: info.where,
+      where: Array.from(new Set(info.where.split(" · ").map((x) => x.trim()).filter(Boolean))).join(" · "),
       styles: info.styles
         .split(",")
         .map((x) => cap(x.trim()))
@@ -712,7 +732,11 @@ function CreateEventForm() {
           endsAt,
           capacity: isGroupCreate || eventAccessType === "private_group" ? null : hasCapacity && typeof capacity === "number" ? capacity : null,
           coverUrl: finalCoverUrl,
-          links: isGroupCreate ? [] : cleanedLinks,
+          links: isGroupCreate
+            ? []
+            : flyerFileRef.current && flyerUrlRef.current
+              ? [...cleanedLinks, { label: "Flyer", url: flyerUrlRef.current, type: "flyer" }]
+              : cleanedLinks,
           status: nextStatus,
           repeat: isGroupCreate || repeat === "none" ? null : repeat,
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -902,6 +926,7 @@ function CreateEventForm() {
                       type="button"
                       onClick={() => {
                         flyerFileRef.current = null;
+                        flyerUrlRef.current = null;
                         setCoverUrl("");
                       }}
                       className="rounded-full border border-white/20 bg-black/25 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-black/35"
