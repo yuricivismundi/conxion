@@ -9,7 +9,7 @@ import { parseImportText, IMPORT_DEFAULTS } from "@/lib/events/bulk-import";
 import { flyerToCover, type FlyerCoverInfo } from "@/lib/events/flyer-cover";
 import { supabase } from "@/lib/supabase/client";
 
-type Result = { index: number; title: string; status: "created" | "duplicate" | "invalid" | "error"; eventId?: string; error?: string };
+type Result = { index: number; title: string; status: "created" | "duplicate" | "updated" | "invalid" | "error"; eventId?: string; error?: string };
 
 const EXAMPLE = `[
   {
@@ -95,6 +95,7 @@ export default function AdminEventImportPage() {
         city?: string;
         rows?: unknown[];
         alreadyOnConxion?: number;
+        flyerUpdates?: number;
         reports?: Array<{ url: string; ok: boolean; found: number; error?: string }>;
         estimatedCostUsd?: number;
       } | null;
@@ -103,7 +104,7 @@ export default function AdminEventImportPage() {
       setText(JSON.stringify(json.rows ?? [], null, 2));
       setResults(null);
       setCollectInfo(
-        `${json.city}: ${json.rows?.length ?? 0} new events to review, ${json.alreadyOnConxion ?? 0} already on ConXion. Cost about $${json.estimatedCostUsd ?? 0}. Check each row below, delete what's wrong, then import.`
+        `${json.city}: ${(json.rows?.length ?? 0) - (json.flyerUpdates ?? 0)} new events to review${json.flyerUpdates ? `, ${json.flyerUpdates} flyers for events already on ConXion` : ""}, ${json.alreadyOnConxion ?? 0} already on ConXion. Cost about $${json.estimatedCostUsd ?? 0}. Check each row below, delete what's wrong, then import.`
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Collector failed.");
@@ -352,10 +353,10 @@ export default function AdminEventImportPage() {
                         {r.row?.title ?? String(r.source?.title ?? "—")}
                       </p>
                       <span className="shrink-0 text-xs">{result ? (
-                            result.status === "created" && result.eventId ? (
+                            (result.status === "created" || result.status === "updated") && result.eventId ? (
                               <>
                                 <Link href={`/events/${result.eventId}`} className="text-emerald-300 underline">
-                                  created
+                                  {result.status === "updated" ? "flyer added" : "created"}
                                 </Link>
                                 {result.error ? <span className="block text-xs text-amber-300">{result.error}</span> : null}
                               </>
@@ -368,7 +369,7 @@ export default function AdminEventImportPage() {
                           ) : r.errors.length > 0 ? (
                             <span className="text-rose-300">{r.errors.join(", ")}</span>
                           ) : (
-                            <span className="text-white/50">ready</span>
+                            <span className="text-white/50">{r.source?.update_id ? "add flyer to existing" : "ready"}</span>
                           )}</span>
                     </div>
                     {r.row ? (
@@ -440,10 +441,10 @@ export default function AdminEventImportPage() {
                         </td>
                         <td className="px-3 py-2">
                           {result ? (
-                            result.status === "created" && result.eventId ? (
+                            (result.status === "created" || result.status === "updated") && result.eventId ? (
                               <>
                                 <Link href={`/events/${result.eventId}`} className="text-emerald-300 underline">
-                                  created
+                                  {result.status === "updated" ? "flyer added" : "created"}
                                 </Link>
                                 {result.error ? <span className="block text-xs text-amber-300">{result.error}</span> : null}
                               </>
@@ -456,7 +457,7 @@ export default function AdminEventImportPage() {
                           ) : r.errors.length > 0 ? (
                             <span className="text-rose-300">{r.errors.join(", ")}</span>
                           ) : (
-                            <span className="text-white/50">ready</span>
+                            <span className="text-white/50">{r.source?.update_id ? "add flyer to existing" : "ready"}</span>
                           )}
                         </td>
                       </tr>

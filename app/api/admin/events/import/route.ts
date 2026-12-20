@@ -6,7 +6,7 @@ import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-serve
 // Admin-only: create up to 100 public events in one go. Events are hosted by the admin
 // account (via the regular create_event RPC), deduplicated on title + start time.
 
-type ImportResult = { index: number; title: string; status: "created" | "duplicate" | "invalid" | "error"; eventId?: string; error?: string };
+type ImportResult = { index: number; title: string; status: "created" | "duplicate" | "updated" | "invalid" | "error"; eventId?: string; error?: string };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function markCurated(service: any, eventId: string, hostUserId: string, organizerName: string | null) {
@@ -73,6 +73,30 @@ export async function POST(req: Request) {
       const title = p.row?.title ?? String(p.source?.title ?? "");
       if (!p.row) {
         results.push({ index: p.index, title, status: "invalid", error: p.errors.join(", ") });
+        continue;
+      }
+      const updateId = typeof p.source?.update_id === "string" ? p.source.update_id : "";
+      if (updateId) {
+        // Flyer for an event that's already on ConXion: set the cover, create nothing.
+        const { data: target } = await service.from("events").select("id,host_user_id,cover_url,event_series_id").eq("id", updateId).maybeSingle();
+        if (!target || target.host_user_id !== authData.user.id) {
+          results.push({ index: p.index, title, status: "error", error: "not your event" });
+        } else if (!p.row.coverUrl) {
+          results.push({ index: p.index, title, status: "duplicate", eventId: updateId, error: "flyer couldn't be downloaded" });
+        } else {
+          const patch = { cover_url: p.row.coverUrl, cover_status: "approved", cover_reviewed_by: authData.user.id, cover_reviewed_at: new Date().toISOString() };
+          await service.from("events").update(patch).eq("id", updateId);
+          if (target.event_series_id) {
+            // Future dates of the same weekly series without a cover get it too.
+            await service
+              .from("events")
+              .update(patch)
+              .eq("event_series_id", target.event_series_id)
+              .is("cover_url", null)
+              .gte("starts_at", new Date().toISOString());
+          }
+          results.push({ index: p.index, title, status: "updated", eventId: updateId });
+        }
         continue;
       }
       const key = `${p.row.title.toLowerCase()}|${p.row.startsAt}`;

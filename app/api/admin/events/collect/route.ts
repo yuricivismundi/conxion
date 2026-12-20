@@ -67,18 +67,34 @@ export async function POST(req: Request) {
   const today = new Date().toISOString().slice(0, 10);
   const { data: existing } = await service
     .from("events")
-    .select("title,starts_at,event_series_id")
+    .select("id,title,starts_at,cover_url,host_user_id")
     .ilike("city", city.city)
     .gte("starts_at", `${today}T00:00:00Z`)
     .limit(2000);
-  const known = ((existing ?? []) as Array<{ title: string | null; starts_at: string | null }>).map((e) => {
+  const known = ((existing ?? []) as Array<{ id: string; title: string | null; starts_at: string | null; cover_url: string | null; host_user_id: string | null }>).map((e) => {
     const d = (e.starts_at ?? "").slice(0, 10);
-    return { title: e.title ?? "", date: d, weekday: d ? new Date(`${d}T12:00:00Z`).getUTCDay() : -1 };
+    return {
+      id: e.id,
+      title: e.title ?? "",
+      date: d,
+      weekday: d ? new Date(`${d}T12:00:00Z`).getUTCDay() : -1,
+      hasCover: Boolean(e.cover_url),
+      mine: e.host_user_id === authData.user!.id,
+    };
   });
-  const fresh = rows.filter((r) => {
+  const fresh: typeof rows = [];
+  let flyerUpdates = 0;
+  for (const r of rows) {
     const wd = new Date(`${r.date}T12:00:00Z`).getUTCDay();
-    return !known.some((k) => (k.date === r.date || (r.repeat && k.weekday === wd)) && similarTitles(k.title, r.title));
-  });
+    const match = known.find((k) => (k.date === r.date || (r.repeat && k.weekday === wd)) && similarTitles(k.title, r.title));
+    if (!match) {
+      fresh.push(r);
+    } else if (r.image && !match.hasCover && match.mine) {
+      // Already on ConXion without a flyer: offer just the flyer (matched by id, no duplicate is created).
+      fresh.push({ ...r, update_id: match.id });
+      flyerUpdates += 1;
+    }
+  }
 
   const inputTokens = reports.reduce((s, r) => s + (r.tokens?.input ?? 0), 0);
   const outputTokens = reports.reduce((s, r) => s + (r.tokens?.output ?? 0), 0);
@@ -86,7 +102,8 @@ export async function POST(req: Request) {
     ok: true,
     city: city.city,
     rows: fresh,
-    alreadyOnConxion: rows.length - fresh.length,
+    alreadyOnConxion: rows.length - (fresh.length - flyerUpdates),
+    flyerUpdates,
     reports,
     estimatedCostUsd: Number(((inputTokens * 1 + outputTokens * 5) / 1_000_000).toFixed(3)),
   });

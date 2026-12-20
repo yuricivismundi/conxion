@@ -39,6 +39,8 @@ export type ImportEventInput = {
   image?: string;
   /** Set by the import page after uploading the flyer. */
   cover_url?: string;
+  /** Set by the collector: this event is already on ConXion; importing only gives it this flyer. */
+  update_id?: string;
 };
 
 export type ImportEventRow = {
