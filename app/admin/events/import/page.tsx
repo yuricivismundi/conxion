@@ -70,6 +70,8 @@ export default function AdminEventImportPage() {
   const [collecting, setCollecting] = useState(false);
   const [collectInfo, setCollectInfo] = useState<string | null>(null);
   const [collectReports, setCollectReports] = useState<Array<{ url: string; ok: boolean; found: number; error?: string }>>([]);
+  const [collectUrl, setCollectUrl] = useState("");
+  const [chatFile, setChatFile] = useState<{ name: string; text: string } | null>(null);
 
   async function runCollect() {
     setCollecting(true);
@@ -81,7 +83,11 @@ export default function AdminEventImportPage() {
       const res = await fetch("/api/admin/events/collect", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${session.data.session?.access_token ?? ""}` },
-        body: JSON.stringify({ city: collectCity }),
+        body: JSON.stringify({
+          city: collectCity,
+          ...(collectUrl.trim() ? { url: collectUrl.trim() } : {}),
+          ...(chatFile ? { chatText: chatFile.text, chatLabel: chatFile.name } : {}),
+        }),
       });
       const json = (await res.json().catch(() => null)) as {
         ok?: boolean;
@@ -233,6 +239,42 @@ export default function AdminEventImportPage() {
               {collecting ? "Collecting…" : "Collect events"}
             </button>
           </div>
+          <details className="mt-3">
+            <summary className="cursor-pointer text-xs font-semibold text-white/70">
+              Other sources: a Telegram channel, a studio page or a WhatsApp/Telegram chat export
+            </summary>
+            <div className="mt-2 space-y-2">
+              <input
+                value={collectUrl}
+                onChange={(e) => setCollectUrl(e.target.value)}
+                placeholder="https://t.me/salsa_helsinki or any public events page"
+                className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white placeholder:text-white/30"
+              />
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/15 px-3 py-2 text-xs text-white/60 hover:border-white/30">
+                <span className="material-symbols-outlined text-[18px] text-cyan-300">chat</span>
+                {chatFile ? `${chatFile.name} (${Math.round(chatFile.text.length / 1000)}k characters)` : "Chat export (.txt): WhatsApp → group → Export chat → Without media"}
+                <input
+                  type="file"
+                  accept=".txt,text/plain"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.currentTarget.value = "";
+                    if (!f) return;
+                    setChatFile({ name: f.name, text: await f.text() });
+                  }}
+                />
+              </label>
+              {collectUrl.trim() || chatFile ? (
+                <p className="text-xs text-white/45">
+                  Only this link/chat is read (not the built-in sources).{" "}
+                  <button type="button" className="underline" onClick={() => { setCollectUrl(""); setChatFile(null); }}>
+                    Clear
+                  </button>
+                </p>
+              ) : null}
+            </div>
+          </details>
           {collectInfo ? <p className="mt-3 text-sm text-cyan-200">{collectInfo}</p> : null}
           {collectReports.length > 0 ? (
             <ul className="mt-2 space-y-1 text-xs text-white/50">

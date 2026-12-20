@@ -96,6 +96,14 @@ type RawEvent = {
   event_url?: string;
 };
 
+/** t.me/name → t.me/s/name (the public, server-rendered preview of a channel). */
+export function normalizeSourceUrl(raw: string) {
+  const url = raw.trim();
+  const tg = url.match(/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\/(?!s\/)([A-Za-z0-9_]{4,})\/?$/i);
+  if (tg) return `https://t.me/s/${tg[1]}`;
+  return url;
+}
+
 async function fetchPage(url: string) {
   const res = await fetch(url, {
     headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml", "accept-language": "en,es;q=0.8" },
@@ -106,10 +114,12 @@ async function fetchPage(url: string) {
   return { status: res.status, ok: res.ok, html };
 }
 
-async function extract(apiKey: string, city: CollectorCity, url: string, text: string) {
+async function extract(apiKey: string, city: CollectorCity, url: string, text: string, isChat = false) {
   const today = new Date().toISOString().slice(0, 10);
   const prompt = [
-    `Today is ${today}. This is a public listing page for dance events in or near ${city.city}, ${city.country}. Source: ${url}`,
+    isChat
+      ? `Today is ${today}. This is an export of a dance community chat (WhatsApp/Telegram) in ${city.city}, ${city.country}. Messages are dated; announcements of parties, socials, workshops and festivals are what matter. Ignore chatter. Never include people's names, phone numbers or private details in summaries.`
+      : `Today is ${today}. This is a public listing page for dance events in or near ${city.city}, ${city.country}. Source: ${url}`,
     "Call dance_events with every social, party, festival, congress, workshop or bootcamp that happens from today on.",
     `Only events in ${city.city} itself (not other towns). Ignore regular classes and courses unless they end with a social/party (then kind = social).`,
     "A recurring social listed on several dates is ONE event: give its next date and repeat = weekly (or biweekly).",
@@ -192,7 +202,7 @@ function toImportRow(e: RawEvent, city: CollectorCity, sourceUrl: string): Impor
     type: TYPE_BY_KIND[e.kind ?? ""] ?? "Social",
     styles: (e.styles ?? []).map((s) => s.trim().toLowerCase()).filter(Boolean).slice(0, 6),
     description: description.slice(0, 1500),
-    link,
+    ...(link ? { link } : {}),
     ...(e.organizer?.trim() ? { organizer: e.organizer.trim() } : {}),
   };
 }
@@ -216,11 +226,41 @@ export function similarTitles(a: string, b: string) {
   return inter / new Set([...ta, ...tb]).size >= 0.6;
 }
 
-export async function collectCity(city: CollectorCity, apiKey: string) {
+export type CollectorExtras = {
+  /** Read these public URLs instead of the city's built-in sources (e.g. https://t.me/s/channel). */
+  urls?: string[];
+  /** A chat export (WhatsApp/Telegram .txt). The most recent part is read. */
+  chatText?: string;
+  chatLabel?: string;
+};
+
+const MAX_CHAT_CHARS = 60_000;
+
+export async function collectCity(city: CollectorCity, apiKey: string, extras: CollectorExtras = {}) {
   const reports: SourceReport[] = [];
   const all: ImportEventInput[] = [];
+  const urls = extras.urls?.length || extras.chatText ? (extras.urls ?? []) : city.sources;
+
+  if (extras.chatText?.trim()) {
+    const label = extras.chatLabel?.trim() || "chat export";
+    const report: SourceReport = { url: label, ok: false, status: null, found: 0 };
+    reports.push(report);
+    try {
+      // Keep the most recent messages (exports are oldest first).
+      const text = extras.chatText.slice(-MAX_CHAT_CHARS);
+      const { events, tokens } = await extract(apiKey, city, label, text, true);
+      report.tokens = tokens;
+      const rows = events.map((e) => toImportRow(e, city, "")).filter((r): r is ImportEventInput => Boolean(r));
+      report.found = rows.length;
+      report.ok = true;
+      all.push(...rows);
+    } catch (e) {
+      report.error = e instanceof Error ? e.message : String(e);
+    }
+  }
+
   await Promise.all(
-    city.sources.map(async (url) => {
+    urls.map(async (url) => {
       const report: SourceReport = { url, ok: false, status: null, found: 0 };
       reports.push(report);
       try {
