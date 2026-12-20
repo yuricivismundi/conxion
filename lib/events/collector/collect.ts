@@ -248,19 +248,43 @@ function venueWindow(text: string) {
   return m >= 0 ? text.slice(Math.max(0, m - 300), m + 1500) : text.slice(0, 5000);
 }
 
-/** For events listed without a venue: open the event's own page and take venue + address, only if an address is shown. */
-async function fillVenues(apiKey: string, rows: ImportEventInput[], listingUrls: Set<string>) {
+const MAX_EVENT_PAGES = 25;
+
+/** The page's share image (og:image / twitter:image), absolute. That's the event flyer on most listing sites. */
+export function shareImage(html: string, baseUrl: string) {
+  const m =
+    html.match(/<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image)["'][^>]*content=["']([^"']+)["']/i) ??
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
+  if (!m) return null;
+  try {
+    const url = new URL(m[1].replace(/&amp;/g, "&"), baseUrl);
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Open each event's own page once: take its flyer (share image) and, for events listed without a venue,
+ * the venue + address (only when the page shows an address).
+ */
+async function enrichFromEventPages(apiKey: string, rows: ImportEventInput[], listingUrls: Set<string>) {
   const targets = rows
-    .filter((r) => r.venue === TBA_VENUE && r.link && !listingUrls.has(r.link) && /^https:\/\//i.test(r.link))
-    .slice(0, MAX_VENUE_LOOKUPS);
+    .filter((r) => r.link && !listingUrls.has(r.link) && /^https:\/\//i.test(r.link))
+    .slice(0, MAX_EVENT_PAGES);
   let input = 0;
   let output = 0;
   let filled = 0;
+  let venueLooked = 0;
   await Promise.all(
     targets.map(async (row) => {
       try {
         const page = await fetchPage(row.link as string);
         if (!page.ok) return;
+        const image = shareImage(page.html, row.link as string);
+        if (image && !/logo|placeholder|default|favicon/i.test(image)) row.image = image;
+        if (row.venue !== TBA_VENUE || venueLooked >= MAX_VENUE_LOOKUPS) return;
+        venueLooked += 1;
         const text = venueWindow(htmlToText(page.html, row.link as string));
         const res = await fetch("https://api.anthropic.com/v1/messages", {
           method: "POST",
@@ -294,7 +318,15 @@ async function fillVenues(apiKey: string, rows: ImportEventInput[], listingUrls:
       }
     })
   );
-  return { looked: targets.length, filled, tokens: { input, output } };
+  // The same image on several events is the site's generic picture, not a flyer.
+  const counts = new Map<string, number>();
+  for (const r of rows) if (r.image) counts.set(r.image, (counts.get(r.image) ?? 0) + 1);
+  let images = 0;
+  for (const r of rows) {
+    if (r.image && (counts.get(r.image) ?? 0) > 2) delete r.image;
+    if (r.image) images += 1;
+  }
+  return { looked: venueLooked, filled, images, pages: targets.length, tokens: { input, output } };
 }
 
 export type CollectorExtras = {
@@ -371,11 +403,11 @@ export async function collectCity(city: CollectorCity, apiKey: string, extras: C
     if (!existing.end && row.end) existing.end = row.end;
     if (!existing.organizer && row.organizer) existing.organizer = row.organizer;
   }
-  // Events listed without a venue: look at their own page (only fills in when an address is shown).
-  const lookup = await fillVenues(apiKey, merged, new Set(urls));
-  if (lookup.looked > 0) {
+  // Each event's own page: flyer image, and the venue when the listing didn't show one.
+  const lookup = await enrichFromEventPages(apiKey, merged, new Set(urls));
+  if (lookup.pages > 0) {
     reports.push({
-      url: `venue lookups: ${lookup.filled} of ${lookup.looked} found an address`,
+      url: `event pages: ${lookup.images} flyers found · venues ${lookup.filled} of ${lookup.looked} found an address`,
       ok: true,
       status: null,
       found: 0,

@@ -156,7 +156,23 @@ export default function AdminEventImportPage() {
       for (const r of valid) {
         n += 1;
         const source = { ...r.source };
-        const file = imageState(source.image) === "file" ? photoByName.get(baseName(source.image ?? "")) : undefined;
+        let file = imageState(source.image) === "file" ? photoByName.get(baseName(source.image ?? "")) : undefined;
+        if (!file && imageState(source.image) === "url") {
+          // A flyer found on the web: download our own copy (never hotlink), then make the cover from it.
+          setProgress(`Getting flyer ${n}/${valid.length}…`);
+          try {
+            const img = await fetch(`/api/admin/events/image?url=${encodeURIComponent(source.image ?? "")}`, {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (img.ok) {
+              const blob = await img.blob();
+              file = new File([blob], "flyer", { type: blob.type || "image/jpeg" });
+            }
+          } catch {
+            /* fall back to the generated cover */
+          }
+          delete source.image;
+        }
         if (file) {
           setProgress(`Uploading flyer ${n}/${valid.length}…`);
           try {
