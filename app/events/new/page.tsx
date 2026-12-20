@@ -36,7 +36,7 @@ type EventLinkDraft = {
 
 const MIN_TITLE_LENGTH = 8;
 const MAX_TITLE_LENGTH = 50;
-const MIN_DESCRIPTION_LENGTH = 24;
+const MIN_DESCRIPTION_LENGTH = 32; // same as the server (app/api/events/route.ts)
 const MAX_DESCRIPTION_LENGTH = 4000;
 const MAX_VENUE_NAME_LENGTH = 120;
 const MAX_VENUE_ADDRESS_LENGTH = 180;
@@ -397,6 +397,16 @@ function CreateEventForm() {
     );
   }, [city, country, descriptionLength, endsAtLocal, eventType, isGroupCreate, isValidWindow, startsAtLocal, title, trimmedDescription, venueName]);
 
+  const publishMissing = useMemo(() => {
+    if (isGroupCreate) return [] as string[];
+    const out: string[] = [];
+    if (!title.trim()) out.push("title");
+    if (!venueName.trim() || !city.trim() || !country.trim()) out.push("location (venue, city and country)");
+    if (!isValidWindow) out.push("an end time after the start");
+    if (descriptionLength < MIN_DESCRIPTION_LENGTH) out.push(`a description (${MIN_DESCRIPTION_LENGTH}+ characters)`);
+    return out;
+  }, [city, country, descriptionLength, isGroupCreate, isValidWindow, title, venueName]);
+
   const canSaveDraft = useMemo(() => {
     if (isGroupCreate) return Boolean(title.trim());
     // Events require location for draft too
@@ -493,13 +503,15 @@ function CreateEventForm() {
         else end = shiftLocalDateTimeByHours(start, str(f.event_type) === "Social" ? 4 : 3);
         setEndsAtLocal(end);
         filled.push("date");
-        if (!startTime) notes.push("No start time on the flyer, so we put 21:00: change it if needed.");
+        if (!startTime) notes.push("No start time on the flyer, so we suggested 21:00 (fine to keep).");
         if (date < new Date().toISOString().slice(0, 10)) notes.push("The date on the flyer is in the past: check the year.");
       } else missing.push("date");
       if (str(f.venue_name)) { setVenueName(str(f.venue_name).slice(0, MAX_VENUE_NAME_LENGTH)); filled.push("venue"); } else missing.push("venue");
       if (str(f.venue_address)) setVenueAddress(str(f.venue_address).slice(0, MAX_VENUE_ADDRESS_LENGTH));
       if (str(f.city)) setCity(str(f.city));
       if (str(f.country)) setCountry(str(f.country));
+      if (!str(f.city) && !city.trim()) missing.push("city");
+      if (!str(f.country) && !country.trim()) missing.push("country");
       const price = str(f.price_text);
       const desc = [str(f.description), price ? `Entry: ${price}` : ""].filter(Boolean).join("\n\n");
       if (desc) { setDescription(desc.slice(0, MAX_DESCRIPTION_LENGTH)); filled.push("description"); } else missing.push("description");
@@ -522,9 +534,11 @@ function CreateEventForm() {
       const parts = [
         missing.length ? `Please add: ${missing.join(", ")}.` : "",
         ...notes,
-        "Check everything before publishing.",
+        "Check the details, then publish.",
       ].filter(Boolean);
-      setFlyerNote({ tone: missing.length || notes.length ? "warn" : "ok", text: `Filled from your flyer. ${parts.join(" ")}` });
+      // Yellow only when something must be added or looks wrong; a suggested time alone stays calm.
+      const needsAttention = missing.length > 0 || notes.some((n) => n.includes("past"));
+      setFlyerNote({ tone: needsAttention ? "warn" : "ok", text: `Filled from your flyer. ${parts.join(" ")}` });
     } catch (e) {
       setFlyerNote({ tone: "warn", text: e instanceof Error ? e.message : "Couldn't read this flyer." });
     } finally {
@@ -869,7 +883,7 @@ function CreateEventForm() {
             <div className="overflow-hidden rounded-[28px] border border-white/10 bg-[#0a0c13]">
               {coverUrl ? (
                 <div className="p-4 sm:p-5">
-                  <div className="relative h-56 overflow-hidden rounded-[24px] border border-white/10 bg-[#10242a] sm:h-72">
+                  <div className="relative aspect-[1920/1005] w-full overflow-hidden rounded-[24px] border border-white/10 bg-[#10242a]">
                     <img src={coverUrl} alt="Event cover preview" className="h-full w-full object-cover" />
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-4 py-4">
                       <p className="text-sm font-semibold text-white">Cover preview</p>
@@ -1527,6 +1541,9 @@ function CreateEventForm() {
               </button>
             </div>
           </div>
+          {!canPublish && publishMissing.length > 0 ? (
+            <p className="text-right text-sm text-amber-200">To publish, add {publishMissing.join(", ")}.</p>
+          ) : null}
         </div>
       </main>
 

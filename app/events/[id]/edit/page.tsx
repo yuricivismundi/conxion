@@ -580,7 +580,7 @@ export default function EditEventPage() {
             }}
           />
           {coverUrl ? (
-            <div className="relative h-56 bg-black sm:h-72">
+            <div className="relative aspect-[1920/1005] w-full bg-black">
               <img src={coverUrl} alt="Event cover" className="h-full w-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
               <div className="absolute bottom-4 left-4 flex items-center gap-2">
