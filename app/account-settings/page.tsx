@@ -15,6 +15,7 @@ import { getPlanIdFromMeta } from "@/lib/billing/limits";
 
 type MeProfile = {
   userId: string;
+  email: string | null;
   displayName: string;
   city: string;
   country: string;
@@ -215,6 +216,7 @@ export default function AccountSettingsPage() {
 
       setMe({
         userId: user.id,
+        email: user.email ?? null,
         displayName: pickString(meRow, "display_name", "Member"),
         city: pickString(meRow, "city"),
         country: pickString(meRow, "country"),
@@ -502,6 +504,7 @@ export default function AccountSettingsPage() {
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/35">Account Settings</p>
               <h1 className="truncate text-2xl font-black text-white">{me?.displayName ?? "Member"}</h1>
               <p className="text-xs text-white/40">{locationLabel}</p>
+              {me?.email ? <p className="mt-0.5 truncate text-xs text-white/55">Signed in as {me.email}</p> : null}
             </div>
             <div className="flex flex-col gap-2 shrink-0">
               <Link href={me ? `/profile/${me.userId}` : "/me/edit"} className="hidden sm:block rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-white/70 hover:text-white transition-colors text-center">
