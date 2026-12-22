@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-import { useAppLanguage } from "@/components/AppLanguageProvider";
+import { useAppLanguage, type AppLanguage } from "@/components/AppLanguageProvider";
 import { BLOG_ENABLED } from "@/content/blog/posts";
 import NotificationsBell from "@/components/NotificationsBell";
 import { fetchUnreadThreadTokens } from "@/lib/messages/unread";
@@ -52,7 +52,7 @@ function writeManualUnreadThreadTokensToStorage(tokens: Set<string>): void {
 
 export default function Nav({ title }: NavProps) {
   const pathname = usePathname();
-  const { t } = useAppLanguage();
+  const { t, language, setLanguage, options: languageOptions } = useAppLanguage();
   const { openWelcome } = useTour();
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -501,7 +501,7 @@ export default function Nav({ title }: NavProps) {
               className="fixed inset-0 z-[70] bg-black/60 md:hidden"
               onClick={() => setMobileMenuOpen(false)}
             />
-            <div className="fixed inset-x-0 bottom-0 z-[80] rounded-t-2xl border-t border-white/10 bg-[#111318] px-4 pt-5 pb-[calc(env(safe-area-inset-bottom)+24px)] md:hidden">
+            <div className="fixed inset-x-0 bottom-0 z-[80] max-h-[85vh] overflow-y-auto rounded-t-2xl border-t border-white/10 bg-[#111318] px-4 pt-5 pb-[calc(env(safe-area-inset-bottom)+24px)] md:hidden">
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20" />
               <Link
                 href={accountHref}
@@ -579,6 +579,44 @@ export default function Nav({ title }: NavProps) {
                 <span className="material-symbols-outlined text-[20px]">logout</span>
                 <span className="text-sm font-medium">{t("nav.logout")}</span>
               </button>
+
+              {/* What the website footer holds (members don't get a footer on phones) */}
+              <div className="mt-3 border-t border-white/10 px-3 pt-4">
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-white/50">
+                  {[
+                    ["/about", t("footer.about")],
+                    ["/support", t("footer.support")],
+                    ["/safety-center", t("footer.safetyCenter")],
+                    ...(BLOG_ENABLED ? [["/blog", t("footer.blog")]] : []),
+                    ["/shop", t("footer.shop")],
+                    ["/cookie-settings", t("footer.cookieSettings")],
+                    ["/terms", t("footer.terms")],
+                    ["/privacy", t("footer.privacy")],
+                  ].map(([href, label]) => (
+                    <Link key={href} href={href} onClick={() => setMobileMenuOpen(false)} className="inline-flex min-h-9 items-center hover:text-white">
+                      {label}
+                    </Link>
+                  ))}
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <label htmlFor="menu-language" className="text-xs font-semibold uppercase tracking-wide text-white/40">
+                    {t("footer.language")}
+                  </label>
+                  <select
+                    id="menu-language"
+                    value={language}
+                    onChange={(event) => setLanguage(event.target.value as AppLanguage)}
+                    className="min-h-10 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-sm text-white/80 outline-none"
+                  >
+                    {languageOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p className="mt-2 text-xs text-white/30">{t("footer.rights")}</p>
+              </div>
             </div>
           </>
         ) : null}

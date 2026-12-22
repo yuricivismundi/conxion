@@ -1,7 +1,5 @@
 "use client";
 
-import { BLOG_ENABLED } from "@/content/blog/posts";
-import { useAppLanguage, type AppLanguage } from "@/components/AppLanguageProvider";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -141,7 +139,6 @@ function SectionHeader({ icon, label }: { icon: string; label: string }) {
 }
 
 export default function AccountSettingsPage() {
-  const { language, setLanguage, options: languageOptions } = useAppLanguage();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -695,42 +692,6 @@ export default function AccountSettingsPage() {
               <SettingRow icon="privacy_tip" label="Privacy rights & contact" description="Data requests and GDPR contact">
                 <Link href="/account-settings/data-requests" className="inline-flex min-h-11 items-center rounded-lg border border-cyan-300/25 bg-cyan-300/8 px-4 py-2 text-sm font-semibold text-cyan-300 hover:bg-cyan-300/15 hover:text-cyan-100 transition-colors">Open →</Link>
               </SettingRow>
-            </div>
-          </div>
-
-          {/* ── About ConXion (the footer links; on phones the footer is hidden for members) ── */}
-          <div>
-            <SectionHeader icon="info" label="About ConXion" />
-            <div className="mt-3 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-5 divide-y divide-white/[0.05]">
-              <SettingRow icon="translate" label="Language" description="App language">
-                <select
-                  value={language}
-                  onChange={(event) => setLanguage(event.target.value as AppLanguage)}
-                  className="min-h-11 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white/80 outline-none"
-                >
-                  {languageOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </SettingRow>
-              <div className="flex flex-wrap gap-x-5 gap-y-1 py-4 text-sm font-semibold text-white/60">
-                {[
-                  ["/about", "About"],
-                  ["/support", "Support"],
-                  ["/safety-center", "Safety Center"],
-                  ...(BLOG_ENABLED ? [["/blog", "Blog"]] : []),
-                  ["/shop", "Shop"],
-                  ["/cookie-settings", "Cookie settings"],
-                  ["/terms", "Terms"],
-                  ["/privacy", "Privacy"],
-                ].map(([href, label]) => (
-                  <Link key={href} href={href} className="inline-flex min-h-10 items-center hover:text-white">
-                    {label}
-                  </Link>
-                ))}
-              </div>
             </div>
           </div>
 

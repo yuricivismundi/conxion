@@ -24,7 +24,7 @@ export default function AppFooter() {
   const pathname = usePathname() ?? "";
   const { language, setLanguage, t, options } = useAppLanguage();
   // Members on a phone use the app like an app: no website footer under every page.
-  // These links live in My Profile → Settings → "About ConXion" instead. Visitors still see it.
+  // These links live in the phone menu (My Profile tab) instead. Visitors still see the footer.
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     let cancelled = false;
