@@ -1222,6 +1222,11 @@ function daysUntilPendingExpiry(context: ThreadContextItem) {
 
 function isLivePendingContext(context: ThreadContextItem) {
   if (!isPendingLikeStatus(context.statusTag)) return false;
+  // A private class request for a date that has passed can't be answered any more.
+  if (context.contextTag === "teacher_booking") {
+    const sessionDate = typeof context.metadata.session_date === "string" ? context.metadata.session_date.slice(0, 10) : "";
+    if (sessionDate && sessionDate < new Date().toLocaleDateString("en-CA")) return false;
+  }
   const days = daysUntilPendingExpiry(context);
   return days === null || days > 0;
 }
@@ -8698,6 +8703,16 @@ function MessagesPageContent() {
     return latest;
   }, [activeMessages]);
 
+  // Current status of each booking = the status on its newest card (older cards would otherwise keep saying "Pending").
+  const latestBookingStatus = useMemo(() => {
+    const map: Record<string, ThreadStatusTag> = {};
+    for (const [bookingId, messageId] of Object.entries(latestBookingMessageId)) {
+      const msg = activeMessages.find((m) => m.id === messageId);
+      if (msg?.statusTag) map[bookingId] = msg.statusTag;
+    }
+    return map;
+  }, [activeMessages, latestBookingMessageId]);
+
   const parsedMessagesById = useMemo(() => {
     const map: Record<string, { replyToId: string | null; postTag: string | null; text: string }> = {};
     activeMessages.forEach((message) => {
@@ -10183,10 +10198,17 @@ function MessagesPageContent() {
                         const activityDetails = describeActivityRequest(pendingContext);
                         const allDetails = [...serviceInquiryDetails, ...tripJoinBannerDetails, ...hostingRequestDetails, ...activityDetails];
                         const expiryDays = daysUntilPendingExpiry(pendingContext);
+                        const bookingWhen =
+                          pendingContext.contextTag === "teacher_booking"
+                            ? [
+                                typeof pendingContext.metadata.session_date === "string" ? formatBookingShortDate(pendingContext.metadata.session_date) : "",
+                                typeof pendingContext.metadata.session_time === "string" ? formatBookingShortTime(pendingContext.metadata.session_time) : "",
+                              ].filter(Boolean).join(" · ")
+                            : "";
                         const metaDesc =
                           isTripJoinLikeContext(pendingContext)
                             ? formatTripJoinBannerMeta(tripJoinDetails) || describeContextMeta(pendingContext)
-                            : describeContextMeta(pendingContext);
+                            : bookingWhen || describeContextMeta(pendingContext);
                         return (
                           <div
                             key={pendingContext.id}
@@ -10686,10 +10708,15 @@ function MessagesPageContent() {
                           const isTeacher = meId === bTeacherId;
                           const isStudent = meId === bStudentId;
                           const isLatestCard = bBookingId ? latestBookingMessageId[bBookingId] === message.id : false;
-                          const statusLabel = STATUS_LABELS[messageStatusTag];
+                          // A pending request whose date has passed can't be answered any more.
+                          const bIsPast = Boolean(bDate) && bDate.slice(0, 10) < new Date().toLocaleDateString("en-CA");
+                          const currentStatus: ThreadStatusTag = (bBookingId ? latestBookingStatus[bBookingId] : undefined) ?? messageStatusTag;
+                          const shownStatus: ThreadStatusTag = currentStatus === "pending" && bIsPast ? "expired" : currentStatus;
+                          const statusLabel = STATUS_LABELS[shownStatus];
                           const statusColor =
-                            messageStatusTag === "accepted" ? "text-emerald-300" :
-                            messageStatusTag === "declined" || messageStatusTag === "cancelled" ? "text-rose-300" :
+                            shownStatus === "accepted" ? "text-emerald-300" :
+                            shownStatus === "declined" || shownStatus === "cancelled" ? "text-rose-300" :
+                            shownStatus === "expired" ? "text-white/40" :
                             "text-amber-300";
                           return (
                             <div key={row.key} ref={(node) => { messageRefs.current[message.id] = node; }} className="mx-auto w-full max-w-lg">
@@ -10718,7 +10745,7 @@ function MessagesPageContent() {
                                   ) : null}
                                   {bNote && <p className="mt-1 text-xs text-white/40 line-clamp-2">{bNote}</p>}
                                 </div>
-                                {messageStatusTag === "pending" && (isTeacher || isStudent) && bBookingId && isLatestCard && (
+                                {messageStatusTag === "pending" && !bIsPast && (isTeacher || isStudent) && bBookingId && isLatestCard && (
                                   <div className="mt-4 flex gap-2">
                                     {isTeacher && (
                                       <>
@@ -10758,7 +10785,7 @@ function MessagesPageContent() {
                                     )}
                                   </div>
                                 )}
-                                {messageStatusTag === "accepted" && (isTeacher || isStudent) && bBookingId && isLatestCard && (
+                                {messageStatusTag === "accepted" && !bIsPast && (isTeacher || isStudent) && bBookingId && isLatestCard && (
                                   <div className="mt-4">
                                     <button type="button"
                                       onClick={async () => {
