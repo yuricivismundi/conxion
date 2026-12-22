@@ -1,7 +1,7 @@
 "use client";
 
 import { HOSTING_TRUST_GATE_ENABLED, evaluateHostingTrust, type HostingTrustRequirement } from "@/lib/hosting/trust-gate";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import ProfileCompletionNudge from "@/components/ProfileCompletionNudge";
 import { discoverVisitedKey } from "@/components/FirstStepsCard";
@@ -997,7 +997,8 @@ function ConnectionsPageContent() {
       return;
     }
     if (modeParam === "events") {
-      setTab("events");
+      // Events live in the Events tab only; old Discover links go there.
+      router.replace("/events");
       return;
     }
     if (modeParam === "teachers") {
@@ -3104,7 +3105,7 @@ function ConnectionsPageContent() {
 
         <section className="border-b border-white/6 pb-3 sm:pb-4">
           <div
-            className="mx-auto grid w-full max-w-none grid-cols-4 gap-1.5 px-0 pb-1 sm:flex sm:max-w-[560px] sm:items-center sm:justify-center sm:gap-8 sm:overflow-visible sm:px-0 sm:pb-0"
+            className="mx-auto grid w-full max-w-none grid-cols-3 gap-1.5 px-0 pb-1 sm:flex sm:max-w-[560px] sm:items-center sm:justify-center sm:gap-8 sm:overflow-visible sm:px-0 sm:pb-0"
             style={{ scrollbarWidth: "none" }}
           >
             <button
@@ -3152,27 +3153,6 @@ function ConnectionsPageContent() {
                 ].join(" ")}
               />
               {t("discover.travelers")}
-            </button>
-            <button
-              onClick={() => {
-                setTab("events");
-                router.replace("/connections?mode=events", { scroll: false });
-              }}
-              className={[
-                "group inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full px-2 text-[11px] sm:shrink-0 sm:w-auto sm:gap-2.5 sm:px-5 sm:text-[16px] font-semibold tracking-tight transition-all duration-200 hover:-translate-y-px",
-                tab === "events"
-                  ? "border border-[#00F5FF]/40 bg-[linear-gradient(135deg,rgba(0,255,255,0.14),rgba(255,255,255,0.06))] text-[#00F5FF] shadow-[0_0_16px_rgba(0,255,255,0.28)]"
-                  : "text-white/70 hover:text-white/95",
-              ].join(" ")}
-            >
-              <MSIcon
-                name="celebration"
-                className={[
-                  "text-[15px] sm:text-[18px] transition-opacity",
-                  tab === "events" ? "opacity-100" : "opacity-80 group-hover:opacity-100",
-                ].join(" ")}
-              />
-              Events
             </button>
             <button
               data-tour="tour-teachers-tab"
@@ -3846,11 +3826,11 @@ function ConnectionsPageContent() {
             ) : null}
 
             {loadingTrips ? (
-              <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-1 md:gap-5 lg:grid-cols-2 xl:grid-cols-3">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div
                     key={`trip-sk-${i}`}
-                    className="connections-card relative h-[330px] overflow-hidden rounded-[1.25rem] border border-white/10 bg-[#121212] animate-pulse xl:h-[320px]"
+                    className="connections-card relative aspect-[3/4] overflow-hidden rounded-[1.25rem] border border-white/10 bg-[#121212] animate-pulse md:aspect-auto md:h-[330px] xl:h-[320px]"
                   >
                     {/* Full-bleed background shimmer */}
                     <div className="absolute inset-0 bg-white/[0.04]" />
@@ -3885,18 +3865,90 @@ function ConnectionsPageContent() {
                 No trips match these filters.
               </div>
             ) : (
-              <div className="animate-fade-in-grid grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2 xl:grid-cols-3">
+              <div className="animate-fade-in-grid grid grid-cols-2 gap-3 md:grid-cols-1 md:gap-5 lg:grid-cols-2 xl:grid-cols-3">
                 {paginatedTrips.map((t) => {
                   const heroUrl = getTripHeroStorageUrl(t.destination_country);
                   const heroStorageFallback = getTripHeroStorageFolderUrl(t.destination_country);
                   const heroFallback = getTripHeroFallbackUrl(t.destination_city, t.destination_country);
                   const purposeMeta = getPurposeMeta(t.purpose);
 
+                  const openTripProfile = () => navigateToProfile(`/profile/${t.user_id}?fromTrip=${t.id}`);
                   return (
-                    /* ── Immersive Trip Card ── */
+                    <Fragment key={t.id}>
+                    {/* Phones: photo tile like Dancers — the traveller, where and when; join or offer hosting */}
+                    <div className="relative aspect-[3/4] overflow-hidden rounded-[1.25rem] border border-white/10 bg-[#121212] md:hidden">
+                      <button type="button" onClick={openTripProfile} className="absolute inset-0 block h-full w-full text-left" aria-label={`View ${t.display_name}'s trip to ${t.destination_city ?? "this city"}`}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={t.avatar_url || heroUrl || heroStorageFallback || heroFallback || ""}
+                          alt=""
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          onError={(event) => {
+                            const target = event.currentTarget;
+                            const next = [heroUrl, heroStorageFallback, heroFallback].find((url) => url && target.src !== url && !target.dataset.tried?.includes(url));
+                            if (next) { target.dataset.tried = `${target.dataset.tried ?? ""}|${next}`; target.src = next; }
+                          }}
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
+                        <div className="absolute inset-x-2.5 bottom-2.5 pr-10">
+                          <p className="truncate text-[15px] font-bold leading-tight text-white">{t.display_name}</p>
+                          <p className="flex items-center gap-1 truncate text-[12px] font-medium text-[#00F5FF]">
+                            <MSIcon name="flight" className="text-[13px]" />
+                            <span className="truncate">{t.destination_city}</span>
+                          </p>
+                          <p className="mt-0.5 truncate text-[11px] text-white/65">
+                            {formatDateCompact(t.start_date)} – {formatDateCompact(t.end_date)}
+                          </p>
+                        </div>
+                      </button>
+                      <div className="absolute bottom-2.5 right-2.5 z-10 flex flex-col gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openHostingRequest({
+                              targetUserId: t.user_id,
+                              targetName: t.display_name,
+                              targetPhotoUrl: t.avatar_url ?? null,
+                              requestType: "offer_to_host",
+                              tripId: t.id,
+                              prefillArrivalDate: t.start_date,
+                              prefillDepartureDate: t.end_date,
+                              destinationCity: t.destination_city,
+                              destinationCountry: t.destination_country,
+                            })
+                          }
+                          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white backdrop-blur-sm active:scale-95"
+                          aria-label={`Offer hosting to ${t.display_name}`}
+                        >
+                          <MSIcon name="home" className="text-[18px]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openTripJoinModal({
+                              targetUserId: t.user_id,
+                              targetName: t.display_name,
+                              targetPhotoUrl: t.avatar_url ?? null,
+                              tripId: t.id,
+                              destinationCity: t.destination_city,
+                              destinationCountry: t.destination_country,
+                              startDate: t.start_date,
+                              endDate: t.end_date,
+                            })
+                          }
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-[#040a0f] shadow-[0_4px_14px_rgba(0,0,0,0.45)] active:scale-95"
+                          style={{ backgroundImage: "linear-gradient(135deg,#0df2f2,#ff00ff)" }}
+                          aria-label={`Join ${t.display_name}'s trip`}
+                        >
+                          <MSIcon name="bolt" className="text-[18px]" />
+                        </button>
+                      </div>
+                    </div>
+                    {/* ── Immersive Trip Card ── */}
                     <div
-                      key={t.id}
-                      className="connections-card group relative h-[330px] overflow-hidden rounded-[1.25rem] border border-white/10 transition-all duration-700 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(13,242,242,0.14),0_16px_42px_rgba(0,245,255,0.06)] xl:h-[320px]"
+                      className="connections-card group relative hidden h-[330px] overflow-hidden md:block rounded-[1.25rem] border border-white/10 transition-all duration-700 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(13,242,242,0.14),0_16px_42px_rgba(0,245,255,0.06)] xl:h-[320px]"
                     >
                       {/* ── Background city image ── */}
                       <div className="absolute inset-0" style={{ backgroundImage: FALLBACK_GRADIENT }} />
@@ -4039,6 +4091,7 @@ function ConnectionsPageContent() {
                             </div>
                       </div>
                     </div>
+                    </Fragment>
                   );
                 })}
               </div>
@@ -4204,10 +4257,12 @@ function ConnectionsPageContent() {
         {/* ══ TEACHERS TAB ══ */}
         {tab === "teachers" ? (
           <div className="relative mt-8">
-            <div className={`grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3${!loadingMembers ? " animate-fade-in-grid" : ""}`}>
+            <div className={`grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-3${!loadingMembers ? " animate-fade-in-grid" : ""}`}>
               {loadingMembers ? (
                 Array.from({ length: 6 }).map((_, i) => (
-                  <div key={`tsk-${i}`} className="animate-pulse overflow-hidden rounded-[24px] border border-white/10 bg-[#0e0e0e]">
+                  <div key={`tsk-${i}`} className="animate-pulse overflow-hidden rounded-[1.25rem] border border-white/10 bg-[#0e0e0e] md:rounded-[24px]">
+                    <div className="aspect-[3/4] bg-white/[0.04] md:hidden" />
+                    <div className="hidden md:block">
                     <div className="h-[360px] bg-white/[0.04]" />
                     <div className="p-5 space-y-3">
                       <div className="h-4 w-3/4 rounded bg-white/10" />
@@ -4220,6 +4275,7 @@ function ConnectionsPageContent() {
                         <div className="h-10 flex-[1.4] rounded-full bg-white/10" />
                       </div>
                     </div>
+                    </div>
                   </div>
                 ))
               ) : teachers.length === 0 ? (
@@ -4231,7 +4287,51 @@ function ConnectionsPageContent() {
                   const refTotal = Number(m.refTotalAll ?? 0);
                   const styles = Object.keys(m.danceSkills ?? {});
                   return (
-                    <div key={m.id} {...(idx === 0 ? { "data-tour": "tour-teacher-card" } : {})} className="group relative h-full">
+                    <Fragment key={m.id}>
+                    {/* Phones: photo tile like Dancers. Tap opens the Dance Page; the button books a class. */}
+                    <div className="relative aspect-[3/4] overflow-hidden rounded-[1.25rem] border border-fuchsia-400/25 bg-[#0e0e0e] md:hidden">
+                      <button
+                        type="button"
+                        onClick={() => navigateToProfile(`/profile/${encodeURIComponent(m.id)}/teacher`)}
+                        className="absolute inset-0 block h-full w-full text-left"
+                        aria-label={`Open ${m.name}'s Dance Page`}
+                      >
+                        <div
+                          className="h-full w-full bg-cover bg-center"
+                          style={m.photoUrl ? { backgroundImage: `url(${m.photoUrl})` } : { backgroundImage: "linear-gradient(135deg, rgba(147,51,234,0.18), rgba(255,81,250,0.12))" }}
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
+                        {refTotal > 0 ? (
+                          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white/85 backdrop-blur-sm">
+                            <MSIcon name="workspace_premium" className="text-[12px] text-[#ff51fa]" />
+                            {refTotal}
+                          </span>
+                        ) : null}
+                        <div className="absolute inset-x-2.5 bottom-2.5 pr-10">
+                          <div className="flex items-center gap-1">
+                            <h3 className="truncate text-[15px] font-bold leading-tight text-white">{m.name}</h3>
+                            {m.verified ? <VerifiedBadge size={15} /> : null}
+                          </div>
+                          {m.city ? <p className="truncate text-[12px] font-medium text-[#ff8df0]">{m.city}</p> : null}
+                          {styles.length ? (
+                            <p className="mt-0.5 truncate text-[11px] text-white/65">
+                              {styles.slice(0, 2).map((style) => style.charAt(0).toUpperCase() + style.slice(1).toLowerCase()).join(" · ")}
+                            </p>
+                          ) : null}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        {...(idx === 0 ? { "data-tour": "tour-book-session" } : {})}
+                        onClick={() => setBookSessionTeacher({ id: m.id, name: m.name, photoUrl: m.photoUrl ?? null })}
+                        className="absolute bottom-2.5 right-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full text-[#0A0A0A] shadow-[0_4px_14px_rgba(0,0,0,0.45)] active:scale-95"
+                        style={{ backgroundImage: "linear-gradient(135deg,#9333ea,#ff51fa)" }}
+                        aria-label={`Book a class with ${m.name}`}
+                      >
+                        <MSIcon name="bolt" className="text-[19px]" />
+                      </button>
+                    </div>
+                    <div {...(idx === 0 ? { "data-tour": "tour-teacher-card" } : {})} className="group relative hidden h-full md:block">
                       {/* glow halo behind card */}
                       <div className="absolute -inset-1 rounded-[28px] bg-gradient-to-br from-[#9333ea]/25 via-transparent to-[#ff51fa]/35 opacity-50 blur-2xl transition group-hover:opacity-80" />
                       <div className="relative h-full rounded-[24px] p-[1.5px] bg-gradient-to-br from-zinc-800/20 via-[#9333ea]/50 to-[#ff51fa]/70 transition group-hover:from-zinc-800/20 group-hover:via-[#9333ea]/80 group-hover:to-[#ff51fa]/95">
@@ -4334,6 +4434,7 @@ function ConnectionsPageContent() {
                         </div>
                       </div>
                     </div>
+                    </Fragment>
                   );
                 })
               )}
