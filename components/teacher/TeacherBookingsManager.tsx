@@ -181,6 +181,8 @@ export default function TeacherBookingsManager({ teacherUserId, teacherName }: P
           .from("teacher_session_availability")
           .select("*")
           .eq("teacher_id", teacherUserId)
+          // Only today onwards: past open times are not "upcoming"
+          .gte("availability_date", new Date().toLocaleDateString("en-CA"))
           .order("availability_date", { ascending: true })
           .order("start_time", { ascending: true }),
         supabase
