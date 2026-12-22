@@ -173,6 +173,17 @@ export default function HostingSetupPage() {
             </span>
           </button>
 
+          {canHost && !avatarApproved ? (
+            <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300/30 bg-amber-300/[0.08] px-3.5 py-3 text-xs leading-5 text-amber-100/90">
+              <span className="material-symbols-outlined mt-0.5 text-[18px] text-amber-200">person_alert</span>
+              <span>
+                <span className="block font-semibold text-amber-100">You&apos;re not shown in Hosts yet</span>
+                Add a profile photo of yourself in{" "}
+                <Link href="/me/edit" className="font-semibold text-cyan-300 underline">Edit profile</Link>. Travellers only see hosts who show their face.
+              </span>
+            </div>
+          ) : null}
+
           <section>
             <p className="text-xs font-semibold uppercase tracking-wider text-white/60">Photo of the place (one)</p>
             <input

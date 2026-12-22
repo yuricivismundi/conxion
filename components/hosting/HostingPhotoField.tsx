@@ -27,6 +27,8 @@ export default function HostingPhotoField() {
   const [token, setToken] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  // Hosts are listed only with a profile photo of themselves (not rejected by an admin).
+  const [faceMissing, setFaceMissing] = useState<"none" | "rejected" | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Picked photo waiting in the adjust (drag / zoom) dialog
@@ -42,13 +44,14 @@ export default function HostingPhotoField() {
       setToken(session.access_token);
       const { data: row } = await supabase
         .from("profiles")
-        .select("hosting_photo_url,hosting_photo_status")
+        .select("hosting_photo_url,hosting_photo_status,avatar_url,avatar_status")
         .eq("user_id", session.user.id)
         .maybeSingle();
       if (cancelled || !row) return;
-      const record = row as { hosting_photo_url?: string | null; hosting_photo_status?: string | null };
+      const record = row as { hosting_photo_url?: string | null; hosting_photo_status?: string | null; avatar_url?: string | null; avatar_status?: string | null };
       setPhoto(record.hosting_photo_url ?? null);
       setStatus(record.hosting_photo_status ?? null);
+      setFaceMissing(!record.avatar_url ? "none" : record.avatar_status === "rejected" ? "rejected" : null);
     })();
     return () => {
       cancelled = true;
@@ -86,6 +89,19 @@ export default function HostingPhotoField() {
 
   return (
     <div>
+      {faceMissing ? (
+        <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-amber-300/30 bg-amber-300/[0.08] px-3.5 py-3">
+          <span className="material-symbols-outlined mt-0.5 text-[18px] text-amber-200">person_alert</span>
+          <div className="text-xs leading-5 text-amber-100/90">
+            <p className="font-semibold text-amber-100">You&apos;re not shown in Hosts yet</p>
+            <p>
+              {faceMissing === "rejected"
+                ? "Your profile photo wasn't approved. Upload a clear photo of your face (tap your photo at the top of this page) to be listed."
+                : "Add a profile photo of yourself (tap the photo box at the top of this page). Travellers only see hosts who show their face."}
+            </p>
+          </div>
+        </div>
+      ) : null}
       <p className="text-sm font-semibold text-white">Photo of the place</p>
       <p className="mt-0.5 text-xs text-slate-400">One photo of the couch or room. No people, just the space.</p>
       <input
