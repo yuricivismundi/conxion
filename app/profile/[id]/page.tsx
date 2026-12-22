@@ -2692,19 +2692,19 @@ function MemberProfilePage() {
             <div className="hero-ambient hero-ambient--right" />
             <div className="hero-noise" />
           </div>
-          <div className="relative h-[96px] w-full border-b border-white/[0.04] sm:h-[128px]">
+          <div className="relative h-[96px] w-full border-b border-white/[0.04] md:h-[128px]">
             <div className="absolute inset-0 bg-[linear-gradient(98deg,#0b1017_0%,#101927_35%,#151f36_68%,#1a1431_100%)]" />
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_16%_18%,rgba(34,211,238,0.18),transparent_40%)]" />
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_88%_14%,rgba(217,59,255,0.16),transparent_46%)]" />
             {/* Top-right: role/label tag (never a redirect) */}
             {bannerLabel ? (
-              <div className="pointer-events-none absolute right-4 top-3 z-10 sm:right-6 sm:top-4 lg:right-8">
-                <TeacherBadge className="w-[110px] sm:w-[180px] lg:w-[260px]" label={bannerLabel} />
+              <div className="pointer-events-none absolute right-4 top-3 z-10 md:right-6 md:top-4 lg:right-8">
+                <TeacherBadge className="w-[110px] md:w-[180px] lg:w-[260px]" label={bannerLabel} />
               </div>
             ) : null}
             {/* Bottom-right: the one place to open (or create) the Dance Page */}
             {dancePageHref ? (
-              <div className="absolute bottom-2.5 right-4 z-20 sm:bottom-3 sm:right-6 lg:right-8">
+              <div className="absolute bottom-2.5 right-4 z-20 md:bottom-3 md:right-6 lg:right-8">
                 <Link
                   href={dancePageHref}
                   className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#06121a] shadow-[0_0_24px_rgba(217,59,255,0.25)] transition hover:brightness-110"
@@ -2715,7 +2715,7 @@ function MemberProfilePage() {
                 </Link>
               </div>
             ) : isSelf && EARLY_ACCESS_ENABLED ? (
-              <div className="absolute bottom-2.5 right-4 z-20 sm:bottom-3 sm:right-6 lg:right-8">
+              <div className="absolute bottom-2.5 right-4 z-20 md:bottom-3 md:right-6 lg:right-8">
                 <Link
                   href="/me/dance-page/setup"
                   className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/30 px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-white/85 backdrop-blur-sm transition hover:bg-black/50"
@@ -2727,14 +2727,14 @@ function MemberProfilePage() {
             ) : null}
           </div>
 
-          <div className="absolute left-1/2 top-[48px] z-10 -translate-x-1/2 sm:left-8 sm:top-[64px] sm:translate-x-0">
+          <div className="absolute left-1/2 top-[48px] z-10 -translate-x-1/2 md:left-8 md:top-[64px] md:translate-x-0">
             <button
               type="button"
               onClick={() => {
                 setAvatarPreviewFailed(false);
                 setAvatarLightboxOpen(true);
               }}
-              className="group flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full border-[5px] border-[#171717] bg-[#11242c] shadow-[0_18px_46px_rgba(0,0,0,0.46)] transition hover:brightness-105 sm:h-[144px] sm:w-[144px]"
+              className="group flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full border-[5px] border-[#171717] bg-[#11242c] shadow-[0_18px_46px_rgba(0,0,0,0.46)] transition hover:brightness-105 md:h-[144px] md:w-[144px]"
               aria-label="Enlarge profile photo"
             >
               {profile.avatarUrl ? (
@@ -2744,16 +2744,16 @@ function MemberProfilePage() {
                   className="h-full w-full rounded-full bg-[#11242c] object-cover object-center transition group-hover:scale-[1.03]"
                 />
               ) : (
-                <Avatar src={profile.avatarUrl} alt={profile.displayName} size={112} className="h-full w-full rounded-full sm:[width:144px] sm:[height:144px]" />
+                <Avatar src={profile.avatarUrl} alt={profile.displayName} size={112} className="h-full w-full rounded-full md:[width:144px] md:[height:144px]" />
               )}
             </button>
           </div>
 
-          <div className="relative bg-[#171717] px-4 pb-3 pt-[64px] sm:px-8 sm:pb-3 sm:pl-[192px] sm:pt-3">
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
-              <div className="min-w-0 text-center sm:text-left">
-                  <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 sm:justify-start">
-                    <h1 className="truncate text-[1.85rem] font-black tracking-[-0.04em] text-white sm:text-[3rem] sm:leading-none">
+          <div className="relative bg-[#171717] px-4 pb-3 pt-[64px] md:px-8 md:pb-3 md:pl-[192px] md:pt-3">
+            <div className="flex flex-col gap-2.5 md:flex-row md:items-end md:justify-between">
+              <div className="min-w-0 text-center md:text-left">
+                  <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 md:justify-start">
+                    <h1 className="max-w-full break-words text-[1.85rem] font-black leading-tight tracking-[-0.04em] text-white md:truncate md:text-[3rem] md:leading-none">
                       {profile.displayName}
                     </h1>
                     {profile.verified ? (
@@ -2761,9 +2761,9 @@ function MemberProfilePage() {
                     ) : null}
                   </div>
                   {profile.username ? (
-                    <p className="mt-1 text-base font-bold text-cyan-300/85 sm:text-[1.05rem]">@{profile.username}</p>
+                    <p className="mt-1 text-base font-bold text-cyan-300/85 md:text-[1.05rem]">@{profile.username}</p>
                   ) : null}
-                  <div className="mt-1 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-sm text-slate-400 sm:justify-start">
+                  <div className="mt-1 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-sm text-slate-400 md:justify-start">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-[15px] text-slate-500">location_on</span>
                       {[profile.city, profile.country].filter(Boolean).join(", ") || "Location not set"}
@@ -2781,7 +2781,7 @@ function MemberProfilePage() {
                       <p className="mb-2 text-[11px] uppercase tracking-[0.12em] text-slate-500">
                         {mutualProfiles.length} mutual
                       </p>
-                      <div className="flex items-center justify-center sm:justify-start">
+                      <div className="flex items-center justify-center md:justify-start">
                         {mutualProfiles.slice(0, 8).map((item, index) => (
                           <div
                             key={item.userId}
@@ -2804,7 +2804,7 @@ function MemberProfilePage() {
                   ) : null}
 
                   {isSelf ? (
-                    <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:hidden">
+                    <div className="mt-2 flex flex-wrap items-center justify-center gap-2 md:hidden">
                       <button
                         type="button"
                         onClick={() => void shareProfile()}
@@ -2839,7 +2839,7 @@ function MemberProfilePage() {
               </div>
 
               {!isSelf ? (
-                <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:items-end">
+                <div className="flex w-full flex-col items-stretch gap-2 md:w-auto md:items-end">
 
                   {/* ── Pending connection request: accept/decline inline ── */}
                   {state.status === "pending" && state.role === "target" ? (
@@ -2940,7 +2940,7 @@ function MemberProfilePage() {
                   )}
                 </div>
               ) : (
-                <div className="hidden items-center gap-3 sm:flex">
+                <div className="hidden items-center gap-3 md:flex">
                   <button
                     type="button"
                     onClick={() => void shareProfile()}
@@ -2959,7 +2959,7 @@ function MemberProfilePage() {
             </div>
 
             <div className="mt-2.5 border-t border-white/[0.05]">
-              <div className="no-scrollbar flex gap-5 overflow-x-auto px-1 pt-2.5 sm:px-0 sm:pt-2.5">
+              <div className="no-scrollbar flex gap-5 overflow-x-auto px-1 pt-2.5 md:px-0 md:pt-2.5">
                 {visibleTabs.map(([key, label]) => {
                   const selected = tab === key;
                   const badge = tabBadges[key];
