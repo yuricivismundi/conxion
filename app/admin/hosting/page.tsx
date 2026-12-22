@@ -35,7 +35,7 @@ export default function AdminHostingPhotosPage() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  async function act(userId: string, action: "approve" | "reject") {
+  async function act(userId: string, action: "approve" | "reject" | "delist") {
     const t = await token();
     if (!t) return;
     setBusy(userId);
@@ -52,7 +52,7 @@ export default function AdminHostingPhotosPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 text-white">
       <h1 className="text-2xl font-black">Hosting photos to review</h1>
-      <p className="mt-1 text-sm text-white/50">Approve: shown on the host card. Reject: photo removed; they stay listed without it.</p>
+      <p className="mt-1 text-sm text-white/50">New photos are already live on the host card. Keep: mark as checked. Remove photo: they stay listed without it. Remove from hosts: photo removed and hosting turned off.</p>
       {error ? <p className="mt-4 text-sm text-rose-300">{error}</p> : null}
       {items && items.length === 0 ? <p className="mt-8 text-white/50">Nothing to review.</p> : null}
       <div className="mt-6 space-y-4">
@@ -70,14 +70,14 @@ export default function AdminHostingPhotosPage() {
                 <p className="text-xs text-white/50">{[item.city, item.country].filter(Boolean).join(", ")}</p>
                 {item.hosting_notes ? <p className="mt-1 text-sm text-white/70">{item.hosting_notes}</p> : null}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   disabled={busy === item.user_id}
                   onClick={() => void act(item.user_id, "approve")}
                   className="rounded-full bg-cyan-400 px-4 py-2 text-sm font-bold text-black disabled:opacity-50"
                 >
-                  Approve
+                  Keep
                 </button>
                 <button
                   type="button"
@@ -85,7 +85,17 @@ export default function AdminHostingPhotosPage() {
                   onClick={() => void act(item.user_id, "reject")}
                   className="rounded-full border border-rose-400/40 px-4 py-2 text-sm font-semibold text-rose-200 disabled:opacity-50"
                 >
-                  Reject
+                  Remove photo
+                </button>
+                <button
+                  type="button"
+                  disabled={busy === item.user_id}
+                  onClick={() => {
+                    if (window.confirm("Remove the photo and take this person out of Hosts?")) void act(item.user_id, "delist");
+                  }}
+                  className="rounded-full bg-rose-500/80 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                >
+                  Remove from hosts
                 </button>
               </div>
             </div>

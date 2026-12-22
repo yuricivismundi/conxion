@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { normalizeHostingSleepingArrangement, type HostingSleepingArrangement } from "@/lib/hosting/preferences";
+import EventCoverCropDialog from "@/components/events/EventCoverCropDialog";
 
 const SPACES: Array<{ value: HostingSleepingArrangement; label: string; icon: string }> = [
   { value: "sofa", label: "Couch", icon: "weekend" },
@@ -43,6 +44,7 @@ export default function HostingSetupPage() {
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [photoStatus, setPhotoStatus] = useState<string | null>(null);
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const [city, setCity] = useState("");
   const [avatarApproved, setAvatarApproved] = useState(true);
 
@@ -57,7 +59,7 @@ export default function HostingSetupPage() {
       const { data: session } = await supabase.auth.getSession();
       const { data } = await supabase
         .from("profiles")
-        .select("can_host,hosting_status,max_guests,hosting_sleeping_arrangement,hosting_notes,hosting_photo_url,hosting_photo_status,avatar_status,city,country")
+        .select("can_host,hosting_status,max_guests,hosting_sleeping_arrangement,hosting_notes,hosting_photo_url,hosting_photo_status,avatar_url,avatar_status,city,country")
         .eq("user_id", auth.user.id)
         .maybeSingle();
       if (cancelled) return;
@@ -73,7 +75,7 @@ export default function HostingSetupPage() {
       if (typeof p.hosting_notes === "string") setNote(p.hosting_notes);
       if (typeof p.hosting_photo_url === "string" && p.hosting_photo_url) setPhoto(p.hosting_photo_url);
       setPhotoStatus(typeof p.hosting_photo_status === "string" ? p.hosting_photo_status : null);
-      setAvatarApproved(p.avatar_status === "approved");
+      setAvatarApproved(typeof p.avatar_url === "string" && p.avatar_url.length > 0 && p.avatar_status !== "rejected");
       setCity([p.city, p.country].filter((x) => typeof x === "string" && x).join(", "));
       setLoading(false);
     })();
@@ -128,7 +130,7 @@ export default function HostingSetupPage() {
         ? "Hosting is off. You're not listed."
         : avatarApproved
           ? "You're listed as a host. Travelling dancers can ask to stay; you choose who."
-          : "Saved. You show up in Hosts once our team approves your profile photo.",
+          : "Saved. Add a profile photo of yourself to show up in Hosts.",
     });
   }
 
@@ -179,7 +181,7 @@ export default function HostingSetupPage() {
               accept="image/jpeg,image/png,image/webp"
               className="hidden"
               onChange={(e) => {
-                void uploadPhoto(e.target.files?.[0] ?? null);
+                setPendingPhoto(e.target.files?.[0] ?? null);
                 e.currentTarget.value = "";
               }}
             />
@@ -199,8 +201,8 @@ export default function HostingSetupPage() {
                 </span>
               )}
             </button>
-            {photo && photoStatus !== "approved" ? (
-              <p className="mt-2 text-xs text-amber-200/80">Shows on your host card after a quick review by our team.</p>
+            {photo ? (
+              <p className="mt-2 text-xs text-white/45">Shows on your host card now. Our team checks new photos and removes anything that breaks the rules.</p>
             ) : null}
             {photo ? (
               <button type="button" onClick={() => fileRef.current?.click()} className="mt-2 text-xs font-semibold text-cyan-300">
@@ -210,6 +212,19 @@ export default function HostingSetupPage() {
               <p className="mt-2 text-xs text-white/40">Hosts with a photo get far more trust. No people in it, just the space.</p>
             )}
           </section>
+
+          <EventCoverCropDialog
+            file={pendingPhoto}
+            busy={uploading}
+            title="Adjust your place photo"
+            subtitle="Drag to frame the couch or room, zoom in if needed, then save."
+            showTips={false}
+            onClose={() => setPendingPhoto(null)}
+            onConfirm={async (prepared) => {
+              await uploadPhoto(prepared);
+              setPendingPhoto(null);
+            }}
+          />
 
           <section>
             <p className="text-xs font-semibold uppercase tracking-wider text-white/60">Where they sleep</p>

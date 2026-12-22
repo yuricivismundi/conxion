@@ -14,6 +14,10 @@ type EventCoverCropDialogProps = {
   busy?: boolean;
   onClose: () => void;
   onConfirm: (preparedFile: File) => Promise<void> | void;
+  /** Reuse for other wide photos (e.g. the hosting place photo). */
+  title?: string;
+  subtitle?: string;
+  showTips?: boolean;
 };
 
 type DragState = {
@@ -40,6 +44,9 @@ export default function EventCoverCropDialog({
   busy = false,
   onClose,
   onConfirm,
+  title = "Adjust event cover",
+  subtitle = "Drag to reposition, zoom in, then save the 1.91:1 event cover.",
+  showTips = true,
 }: EventCoverCropDialogProps) {
   const frameRef = useRef<HTMLDivElement | null>(null);
   const dragStateRef = useRef<DragState | null>(null);
@@ -214,8 +221,8 @@ export default function EventCoverCropDialog({
       >
         <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
           <div>
-            <h3 className="text-lg font-bold text-white sm:text-xl">Adjust event cover</h3>
-            <p className="mt-1 text-sm text-slate-300">Drag to reposition, zoom in, then save the 1.91:1 event cover.</p>
+            <h3 className="text-lg font-bold text-white sm:text-xl">{title}</h3>
+            <p className="mt-1 text-sm text-slate-300">{subtitle}</p>
           </div>
           <button
             type="button"
@@ -265,7 +272,7 @@ export default function EventCoverCropDialog({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+            <div className={showTips ? "flex flex-wrap items-center gap-3 text-xs text-slate-400" : "hidden"}>
               <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5">1.91:1 event cover</span>
               <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5">Recommended 1920 × 1005</span>
               <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5">Keep key text centered for mobile</span>

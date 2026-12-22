@@ -2302,7 +2302,7 @@ function ConnectionsPageContent() {
     void (async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("user_id,avatar_status,hosting_photo_url,hosting_photo_status,hosting_sleeping_arrangement,hosting_notes")
+        .select("user_id,avatar_url,avatar_status,hosting_photo_url,hosting_photo_status,hosting_sleeping_arrangement,hosting_notes")
         .in("user_id", ids);
       if (cancelled || error) return;
       setHostPlaces((prev) => {
@@ -2311,11 +2311,11 @@ function ConnectionsPageContent() {
         for (const row of (data ?? []) as Array<Record<string, unknown>>) {
           const arrangement = normalizeHostingSleepingArrangement(row.hosting_sleeping_arrangement);
           next[String(row.user_id)] = {
-            // Trust: hosts are listed only once an admin approved their profile photo,
-            // and their place photo shows only once it's approved too.
-            listed: row.avatar_status === "approved",
+            // Trust without waiting: a host needs a profile photo (not yet rejected by an admin) to be listed,
+            // and the place photo shows right away; admins review afterwards and can remove either.
+            listed: typeof row.avatar_url === "string" && row.avatar_url.length > 0 && row.avatar_status !== "rejected",
             photo:
-              row.hosting_photo_status === "approved" && typeof row.hosting_photo_url === "string" && row.hosting_photo_url
+              row.hosting_photo_status !== "rejected" && typeof row.hosting_photo_url === "string" && row.hosting_photo_url
                 ? row.hosting_photo_url
                 : null,
             space: arrangement !== "not_specified" ? formatSleepingArrangement(arrangement) : null,

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import EventCoverCropDialog from "@/components/events/EventCoverCropDialog";
 
 /** Shrink to max 1600px JPEG before upload. */
 async function shrink(file: File): Promise<File> {
@@ -17,8 +18,8 @@ async function shrink(file: File): Promise<File> {
 }
 
 /**
- * One photo of the hosting place. Uploads and saves straight away (no separate Save),
- * then waits for a quick admin review before it shows on the host card.
+ * One photo of the hosting place. Uploads and saves straight away (no separate Save) and shows
+ * on the host card at once; admins review new photos afterwards and can remove them.
  */
 export default function HostingPhotoField() {
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -28,6 +29,8 @@ export default function HostingPhotoField() {
   const [status, setStatus] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Picked photo waiting in the adjust (drag / zoom) dialog
+  const [pending, setPending] = useState<File | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,8 +81,8 @@ export default function HostingPhotoField() {
   }
 
   const statusLabel =
-    status === "approved" ? "Approved · shows on your host card" : status === "rejected" ? "Not approved · try another photo" : "In review · shows after a quick check";
-  const statusTone = status === "approved" ? "text-emerald-300" : status === "rejected" ? "text-rose-300" : "text-amber-200/90";
+    status === "rejected" ? "Removed by our team · try another photo" : "Live on your host card";
+  const statusTone = status === "rejected" ? "text-rose-300" : "text-emerald-300";
 
   return (
     <div>
@@ -91,7 +94,7 @@ export default function HostingPhotoField() {
         accept="image/jpeg,image/png,image/webp"
         className="hidden"
         onChange={(e) => {
-          void upload(e.target.files?.[0] ?? null);
+          setPending(e.target.files?.[0] ?? null);
           e.currentTarget.value = "";
         }}
       />
@@ -120,6 +123,18 @@ export default function HostingPhotoField() {
         </div>
       ) : null}
       {error ? <p className="mt-2 text-xs text-rose-300">{error}</p> : null}
+      <EventCoverCropDialog
+        file={pending}
+        busy={uploading}
+        title="Adjust your place photo"
+        subtitle="Drag to frame the couch or room, zoom in if needed, then save."
+        showTips={false}
+        onClose={() => setPending(null)}
+        onConfirm={async (prepared) => {
+          await upload(prepared);
+          setPending(null);
+        }}
+      />
     </div>
   );
 }
