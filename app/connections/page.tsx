@@ -3332,15 +3332,23 @@ function ConnectionsPageContent() {
 
         {tab === "members" ? (
           <div className="relative mt-8">
-            <div className={`grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2${!loadingMembers ? " animate-fade-in-grid" : ""}`}>
+            <div className={`grid ${discoverMode === "hosts" ? "grid-cols-1 gap-4" : "grid-cols-2 gap-3"} sm:gap-5 md:grid-cols-1 lg:grid-cols-2${!loadingMembers ? " animate-fade-in-grid" : ""}`}>
               {loadingMembers ? (
                 Array.from({ length: 8 }).map((_, i) => (
                   <div
                     key={`sk-${i}`}
                     className="connections-card animate-pulse overflow-hidden rounded-[1.25rem] border border-white/10 bg-[#121212]"
                   >
+                    {discoverMode !== "hosts" ? (
+                      <div className="relative aspect-[3/4] bg-white/5 md:hidden">
+                        <div className="absolute inset-x-3 bottom-3 space-y-1.5">
+                          <div className="h-4 w-3/4 rounded bg-white/10" />
+                          <div className="h-3 w-1/2 rounded bg-white/10" />
+                        </div>
+                      </div>
+                    ) : null}
                     {/* Mobile skeleton — matches the actual md:hidden flex-row layout */}
-                    <div className="flex min-h-[210px] md:hidden">
+                    <div className={discoverMode !== "hosts" ? "hidden" : "flex min-h-[210px] md:hidden"}>
                       <div className="w-[42%] shrink-0 bg-white/5 border-r border-white/10" />
                       <div className="flex flex-1 flex-col justify-between p-3">
                         <div className="space-y-2.5">
@@ -3406,7 +3414,64 @@ function ConnectionsPageContent() {
                         <span className="text-[10px] font-semibold text-white/70">{connectionsCount}</span>
                       </div>
                     ) : null}
-                    <div className="flex min-h-[210px] md:hidden">
+                    {discoverMode !== "hosts" ? (
+                      /* Phones: photo tile, two per row. Tap opens the profile; the small button connects. */
+                      <div className="relative aspect-[3/4] md:hidden">
+                        <button
+                          type="button"
+                          onClick={() => navigateToProfile(`/profile/${encodeURIComponent(m.id)}`)}
+                          className="absolute inset-0 block h-full w-full bg-white/5 text-left"
+                          aria-label={`View ${m.name}'s profile`}
+                        >
+                          <div
+                            className="h-full w-full bg-cover bg-center"
+                            style={
+                              m.photoUrl
+                                ? { backgroundImage: `url(${m.photoUrl})` }
+                                : { backgroundImage: "linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02))" }
+                            }
+                          />
+                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
+                          {m.displayRole && m.displayRole !== "Social Dancer" ? (
+                            <span className="absolute left-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-200 backdrop-blur-sm">
+                              {m.displayRole}
+                            </span>
+                          ) : null}
+                          <div className="absolute inset-x-2.5 bottom-2.5 pr-10">
+                            <div className="flex items-center gap-1">
+                              <h3 className="truncate text-[15px] font-bold leading-tight text-white">{m.name}</h3>
+                              {m.verified ? <VerifiedBadge size={15} /> : null}
+                            </div>
+                            <p className="truncate text-[12px] font-medium text-[#00F5FF]">{m.city}</p>
+                            {Object.keys(m.danceSkills ?? {}).length ? (
+                              <p className="mt-0.5 truncate text-[11px] text-white/65">
+                                {Object.keys(m.danceSkills ?? {}).slice(0, 2).map((style) => style.charAt(0).toUpperCase() + style.slice(1).toLowerCase()).join(" · ")}
+                              </p>
+                            ) : null}
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          data-tour="tour-connect-button"
+                          onClick={() => {
+                            openConnect({
+                              targetUserId: m.id,
+                              targetName: m.name,
+                              targetPhotoUrl: m.photoUrl ?? null,
+                              targetRoles: m.roles,
+                              connectContext: "member",
+                              tripId: null,
+                            });
+                          }}
+                          className="absolute bottom-2.5 right-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full text-[#0A0A0A] shadow-[0_4px_14px_rgba(0,0,0,0.45)] active:scale-95"
+                          style={{ backgroundImage: "linear-gradient(135deg,#0df2f2,#ff00ff)" }}
+                          aria-label={`Connect with ${m.name}`}
+                        >
+                          <MSIcon name="person_add" className="text-[19px]" />
+                        </button>
+                      </div>
+                    ) : null}
+                    <div className={discoverMode !== "hosts" ? "hidden" : "flex min-h-[210px] md:hidden"}>
                       <div className="relative w-[42%] shrink-0 border-r border-white/10">
                         <button
                           type="button"
