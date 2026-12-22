@@ -258,6 +258,11 @@ const ReferencesHubView = dynamic(() => import("@/components/network/ReferencesH
   ),
 });
 
+// "social_dancer" → "Social Dancer"
+function prettyRole(role: string) {
+  return role.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function asRecord(value: unknown) {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
 }
@@ -1950,7 +1955,7 @@ function NetworkPageContent() {
                     <h1 className="font-['Epilogue'] text-2xl font-extrabold tracking-tight text-white md:text-3xl">
                       Network · <span style={{ backgroundImage: "linear-gradient(135deg,#c1fffe,#ff51fa)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{connectionCount} connections</span>
                     </h1>
-                    <p className="text-[11px] uppercase tracking-widest text-white/40">Your global dance network overview</p>
+                    <p className="hidden text-[11px] uppercase tracking-widest text-white/40 md:block">Your global dance network overview</p>
                   </div>
                   <div className="hidden sm:flex flex-wrap gap-2">
                     {[
@@ -2190,7 +2195,7 @@ function NetworkPageContent() {
                             <span className="material-symbols-outlined text-[#c1fffe]" style={{ fontVariationSettings: "'FILL' 1" }}>groups</span>
                             Following activity
                           </h2>
-                          <div className="flex gap-1">
+                          <div className="hidden gap-1 md:flex">
                             <button onClick={() => scrollRow(scrollFollowingRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
                             <button onClick={() => scrollRow(scrollFollowingRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
                           </div>
@@ -2226,7 +2231,7 @@ function NetworkPageContent() {
                             <span className="material-symbols-outlined text-[#c1fffe]" style={{ fontVariationSettings: "'FILL' 1" }}>flight_takeoff</span>
                             Travelling now
                           </h2>
-                          <div className="flex gap-1">
+                          <div className="hidden gap-1 md:flex">
                             <button onClick={() => scrollRow(scrollTravelRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
                             <button onClick={() => scrollRow(scrollTravelRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
                           </div>
@@ -2276,7 +2281,7 @@ function NetworkPageContent() {
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
                           <h2 className="font-['Epilogue'] text-xl font-bold text-white">Dancers in your city</h2>
-                          <div className="flex gap-1">
+                          <div className="hidden gap-1 md:flex">
                             <button onClick={() => scrollRow(scrollCityRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
                             <button onClick={() => scrollRow(scrollCityRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
                           </div>
@@ -2326,7 +2331,7 @@ function NetworkPageContent() {
                           Attending Events
                         </h2>
                         <div className="flex items-center gap-2">
-                          <div className="flex gap-1">
+                          <div className="hidden gap-1 md:flex">
                             <button onClick={() => scrollRow(scrollEventsRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
                             <button onClick={() => scrollRow(scrollEventsRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
                           </div>
@@ -2389,7 +2394,7 @@ function NetworkPageContent() {
                             <span className="material-symbols-outlined text-[#c1fffe]" style={{ fontVariationSettings: "'FILL' 1" }}>home</span>
                             Hosting available
                           </h2>
-                          <div className="flex gap-1">
+                          <div className="hidden gap-1 md:flex">
                             <button onClick={() => scrollRow(scrollHostingRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
                             <button onClick={() => scrollRow(scrollHostingRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
                           </div>
@@ -2673,10 +2678,10 @@ function NetworkPageContent() {
             {networkSection === "connections" ? (
               <>
                 {loading ? (
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-6 sm:gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
+                  <div className="grid grid-cols-1 divide-y divide-white/[0.06] sm:grid-cols-3 sm:gap-x-6 sm:gap-y-1 sm:divide-y-0 lg:grid-cols-4">
                     {Array.from({ length: 16 }).map((_, i) => (
                       <div key={`net-sk-conn-${i}`} className="flex animate-pulse items-center gap-3 py-2.5">
-                        <div className="h-[60px] w-[60px] shrink-0 rounded-2xl bg-white/[0.06]" />
+                        <div className="h-12 w-12 shrink-0 rounded-full sm:h-[60px] sm:w-[60px] sm:rounded-2xl bg-white/[0.06]" />
                         <div className="flex-1 space-y-1.5">
                           <div className="h-3.5 w-24 rounded bg-white/[0.07]" />
                           <div className="h-2.5 w-20 rounded bg-white/[0.05]" />
@@ -2690,17 +2695,17 @@ function NetworkPageContent() {
                     No connections found for this filter.
                   </div>
                 ) : (
-                  <div className="animate-fade-in-grid grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-6 sm:gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
+                  <div className="animate-fade-in-grid grid grid-cols-1 divide-y divide-white/[0.06] sm:grid-cols-3 sm:gap-x-6 sm:gap-y-1 sm:divide-y-0 lg:grid-cols-4">
                     {paginatedConnections.map((item) => {
                       const profile = item.profile;
                       const cityLabel = [profile?.city, profile?.country].filter(Boolean).join(", ") || "Location not set";
-                      const roleLabel = profile?.roles.slice(0, 2).join(" • ") || "Dancer";
+                      const roleLabel = profile?.roles.slice(0, 2).map(prettyRole).join(" • ") || "Dancer";
                       const isFollowing = followedMemberIds.has(item.otherUserId);
                       return (
                         <div key={item.id} className="flex items-center gap-2 py-2.5">
                           <Link href={`/profile/${encodeURIComponent(item.otherUserId)}`} className="relative shrink-0">
                             <div
-                              className="h-[60px] w-[60px] rounded-2xl bg-cover bg-center"
+                              className="h-12 w-12 rounded-full sm:h-[60px] sm:w-[60px] sm:rounded-2xl bg-cover bg-center"
                               style={{ backgroundImage: profile?.avatarUrl ? `url(${profile.avatarUrl})` : "linear-gradient(135deg,rgba(193,255,254,0.15),rgba(255,81,250,0.15))" }}
                             />
                             {isFollowing ? (
@@ -2717,6 +2722,13 @@ function NetworkPageContent() {
                             <p className="truncate text-[11px] text-[#7FEFF8]/80">{cityLabel}</p>
                             <p className="truncate text-[12px] text-slate-500">{roleLabel}</p>
                           </div>
+                          <Link
+                            href={`/messages?to=${encodeURIComponent(item.otherUserId)}`}
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-cyan-200 active:scale-95 sm:hidden"
+                            aria-label={`Message ${profile?.displayName ?? "member"}`}
+                          >
+                            <span className="material-symbols-outlined text-[19px]">chat_bubble</span>
+                          </Link>
                           <ConnectionCardMenu
                             connId={item.id}
                             isFollowing={isFollowing}
@@ -2766,10 +2778,10 @@ function NetworkPageContent() {
                 <div className="space-y-3">
                   <p className="text-[11px] font-bold uppercase tracking-widest text-white/40">Following · {allFollowingCards.length}</p>
                   {loading ? (
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-6 sm:gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
+                    <div className="grid grid-cols-1 divide-y divide-white/[0.06] sm:grid-cols-3 sm:gap-x-6 sm:gap-y-1 sm:divide-y-0 lg:grid-cols-4">
                       {Array.from({ length: 8 }).map((_, i) => (
                         <div key={i} className="flex animate-pulse items-center gap-2 py-2.5">
-                          <div className="h-[60px] w-[60px] shrink-0 rounded-2xl bg-white/[0.06]" />
+                          <div className="h-12 w-12 shrink-0 rounded-full sm:h-[60px] sm:w-[60px] sm:rounded-2xl bg-white/[0.06]" />
                           <div className="flex-1 space-y-1.5">
                             <div className="h-3.5 w-24 rounded bg-white/[0.07]" />
                             <div className="h-2.5 w-20 rounded bg-white/[0.05]" />
@@ -2783,25 +2795,25 @@ function NetworkPageContent() {
                     </p>
                   ) : (
                     <>
-                      <div className="animate-fade-in-grid grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-6 sm:gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
+                      <div className="animate-fade-in-grid grid grid-cols-1 divide-y divide-white/[0.06] sm:grid-cols-3 sm:gap-x-6 sm:gap-y-1 sm:divide-y-0 lg:grid-cols-4">
                         {pagedFollowing.map((card) => {
                           const cityLabel = [card.city, card.country].filter(Boolean).join(", ") || "Location not set";
-                          const roleLabel = card.roles.slice(0, 2).join(" • ") || "Dancer";
+                          const roleLabel = card.roles.slice(0, 2).map(prettyRole).join(" • ") || "Dancer";
                           const hasLinkedProfile = Boolean(card.linkedUserId);
                           return (
                             <div key={card.id} className="flex items-center gap-2 py-2.5">
                               {hasLinkedProfile ? (
                                 <Link href={`/profile/${encodeURIComponent(card.linkedUserId ?? "")}`} className="shrink-0">
                                   {card.avatarUrl ? (
-                                    <div className="h-[60px] w-[60px] rounded-2xl bg-cover bg-center" style={{ backgroundImage: `url(${card.avatarUrl})` }} />
+                                    <div className="h-12 w-12 rounded-full sm:h-[60px] sm:w-[60px] sm:rounded-2xl bg-cover bg-center" style={{ backgroundImage: `url(${card.avatarUrl})` }} />
                                   ) : (
-                                    <div className="h-[60px] w-[60px] rounded-2xl overflow-hidden"><GenericAvatar /></div>
+                                    <div className="h-12 w-12 rounded-full sm:h-[60px] sm:w-[60px] sm:rounded-2xl overflow-hidden"><GenericAvatar /></div>
                                   )}
                                 </Link>
                               ) : card.avatarUrl ? (
-                                <div className="h-[60px] w-[60px] shrink-0 rounded-2xl bg-cover bg-center" style={{ backgroundImage: `url(${card.avatarUrl})` }} />
+                                <div className="h-12 w-12 shrink-0 rounded-full sm:h-[60px] sm:w-[60px] sm:rounded-2xl bg-cover bg-center" style={{ backgroundImage: `url(${card.avatarUrl})` }} />
                               ) : (
-                                <div className="h-[60px] w-[60px] shrink-0 rounded-2xl overflow-hidden"><GenericAvatar /></div>
+                                <div className="h-12 w-12 shrink-0 rounded-full sm:h-[60px] sm:w-[60px] sm:rounded-2xl overflow-hidden"><GenericAvatar /></div>
                               )}
                               <div className="min-w-0 flex-1">
                                 {hasLinkedProfile ? (
@@ -2833,10 +2845,10 @@ function NetworkPageContent() {
                 <div className="space-y-3">
                   <p className="text-[11px] font-bold uppercase tracking-widest text-white/40">Followers · {followersCount}</p>
                   {loading ? (
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-6 sm:gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
+                    <div className="grid grid-cols-1 divide-y divide-white/[0.06] sm:grid-cols-3 sm:gap-x-6 sm:gap-y-1 sm:divide-y-0 lg:grid-cols-4">
                       {Array.from({ length: 8 }).map((_, i) => (
                         <div key={i} className="flex animate-pulse items-center gap-2 py-2.5">
-                          <div className="h-[60px] w-[60px] shrink-0 rounded-2xl bg-white/[0.06]" />
+                          <div className="h-12 w-12 shrink-0 rounded-full sm:h-[60px] sm:w-[60px] sm:rounded-2xl bg-white/[0.06]" />
                           <div className="flex-1 space-y-1.5">
                             <div className="h-3.5 w-24 rounded bg-white/[0.07]" />
                             <div className="h-2.5 w-20 rounded bg-white/[0.05]" />
@@ -2848,10 +2860,10 @@ function NetworkPageContent() {
                     <p className="rounded-xl border border-dashed border-white/10 py-6 text-center text-sm text-white/30">No followers yet.</p>
                   ) : (
                     <>
-                      <div className="animate-fade-in-grid grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-6 sm:gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
+                      <div className="animate-fade-in-grid grid grid-cols-1 divide-y divide-white/[0.06] sm:grid-cols-3 sm:gap-x-6 sm:gap-y-1 sm:divide-y-0 lg:grid-cols-4">
                         {pagedFollowers.map((fp) => (
                           <Link key={fp.userId} href={`/profile/${fp.userId}`} className="flex items-center gap-2 py-2.5">
-                            <div className="h-[60px] w-[60px] shrink-0 rounded-2xl bg-cover bg-center" style={{ backgroundImage: fp.avatarUrl ? `url(${fp.avatarUrl})` : "linear-gradient(135deg,rgba(193,255,254,0.2),rgba(255,81,250,0.2))" }} />
+                            <div className="h-12 w-12 shrink-0 rounded-full sm:h-[60px] sm:w-[60px] sm:rounded-2xl bg-cover bg-center" style={{ backgroundImage: fp.avatarUrl ? `url(${fp.avatarUrl})` : "linear-gradient(135deg,rgba(193,255,254,0.2),rgba(255,81,250,0.2))" }} />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-semibold text-white">{fp.displayName}</p>
                             </div>
@@ -2872,10 +2884,10 @@ function NetworkPageContent() {
               <>
                 <article className="space-y-6">
                   {loading ? (
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-6 sm:gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
+                    <div className="grid grid-cols-1 divide-y divide-white/[0.06] sm:grid-cols-3 sm:gap-x-6 sm:gap-y-1 sm:divide-y-0 lg:grid-cols-4">
                       {Array.from({ length: 16 }).map((_, i) => (
                         <div key={`net-sk-contact-${i}`} className="flex animate-pulse items-center gap-3 py-2.5">
-                          <div className="h-[60px] w-[60px] shrink-0 rounded-2xl bg-white/[0.06]" />
+                          <div className="h-12 w-12 shrink-0 rounded-full sm:h-[60px] sm:w-[60px] sm:rounded-2xl bg-white/[0.06]" />
                           <div className="flex-1 space-y-1.5">
                             <div className="h-3.5 w-24 rounded bg-white/[0.07]" />
                             <div className="h-2.5 w-20 rounded bg-white/[0.05]" />
@@ -2903,10 +2915,10 @@ function NetworkPageContent() {
                       No contacts match the current filters.
                     </div>
                   ) : (
-                    <div className="animate-fade-in-grid grid grid-cols-2 gap-x-3 gap-y-2 sm:gap-x-6 sm:gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
+                    <div className="animate-fade-in-grid grid grid-cols-1 divide-y divide-white/[0.06] sm:grid-cols-3 sm:gap-x-6 sm:gap-y-1 sm:divide-y-0 lg:grid-cols-4">
                       {paginatedContactCards.map((card) => {
                         const cityLabel = [card.city, card.country].filter(Boolean).join(", ") || "Location not set";
-                        const roleLabel = card.roles.slice(0, 2).join(" • ") || (card.contactType === "external" ? "External contact" : "Dancer");
+                        const roleLabel = card.roles.slice(0, 2).map(prettyRole).join(" • ") || (card.contactType === "external" ? "External contact" : "Dancer");
                         return (
                           <div key={card.id} className="flex items-center gap-2 py-2.5">
                             {card.linkedUserId ? (
@@ -2923,7 +2935,7 @@ function NetworkPageContent() {
                                 ) : null}
                               </Link>
                             ) : (
-                              <div className="relative h-[60px] w-[60px] shrink-0 rounded-2xl overflow-hidden">
+                              <div className="relative h-12 w-12 shrink-0 rounded-full sm:h-[60px] sm:w-[60px] sm:rounded-2xl overflow-hidden">
                                 {card.avatarUrl ? (
                                   <div className="h-full w-full bg-cover bg-center" style={{ backgroundImage: `url(${card.avatarUrl})` }} />
                                 ) : (

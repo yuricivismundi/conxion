@@ -258,6 +258,8 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
   const [activeFilter, setActiveFilter] = useState<MyEventsFilter>("all");
   const [activityJoinView, setActivityJoinView] = useState<"joining" | "interested">("joining");
   const [activityDraftView, setActivityDraftView] = useState<"drafts" | "past">("drafts");
+  // Phones: each section shows a short list; "Show all" opens the rest.
+  const [expandedPhoneRows, setExpandedPhoneRows] = useState<Record<string, boolean>>({});
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [memberships, setMemberships] = useState<EventMemberRecord[]>([]);
   const [requests, setRequests] = useState<EventRequestRecord[]>([]);
@@ -574,14 +576,69 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
     setActionBusyRequestId(null);
   }
 
+  function renderPhoneEventRow(event: EventRecord) {
+    const isHost = Boolean(meId && event.hostUserId === meId);
+    const isDraft = isHost && event.status === "draft";
+    const href = isDraft ? `/events/new?edit=${encodeURIComponent(event.id)}&returnTo=${encodeURIComponent("/events/my")}` : `/events/${event.id}`;
+    const badge = eventDateBadgeParts(event.startsAt);
+    const isPast = new Date(event.endsAt).getTime() < nowMs;
+    const place = [event.venueName, event.city].filter(Boolean).join(", ");
+    return (
+      <li key={event.id} className="flex items-center gap-3 py-2.5">
+        <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
+          <div className={cx("flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl border", isPast ? "border-white/10 bg-white/[0.03]" : "border-cyan-300/25 bg-cyan-300/[0.08]")}>
+            <span className={cx("text-[9px] font-bold uppercase tracking-wider", isPast ? "text-white/40" : "text-cyan-200")}>{badge.month}</span>
+            <span className="text-[18px] font-extrabold leading-none text-white">{badge.day}</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold text-white">{event.title}</p>
+            <p className="truncate text-[12px] text-slate-400">
+              {formatEventRange(event.startsAt, event.endsAt, event.timeZone)}{place ? ` · ${place}` : ""}
+            </p>
+          </div>
+        </Link>
+        {isHost ? (
+          <button
+            type="button"
+            onClick={() => (isDraft ? (window.location.href = href) : setEditEventId(event.id))}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/75 active:scale-95"
+            aria-label={isDraft ? `Continue editing ${event.title}` : `Edit ${event.title}`}
+          >
+            <span className="material-symbols-outlined text-[19px]">{isDraft ? "edit" : "tune"}</span>
+          </button>
+        ) : null}
+      </li>
+    );
+  }
+
   function renderCardRow(rowEvents: EventRecord[], emptyText: string, prependCard?: React.ReactNode) {
     if (!prependCard && !rowEvents.length) {
-      return <div className="rounded-2xl border border-dashed border-white/12 bg-white/[0.03] px-4 py-4 text-sm text-white/45">{emptyText}</div>;
+      return <div className="rounded-2xl border border-dashed border-white/12 bg-white/[0.03] px-4 py-3 text-[13px] text-white/45 md:py-4 md:text-sm">{emptyText}</div>;
     }
     let scrollEl: HTMLDivElement | null = null;
     const scroll = (dir: "left" | "right") => scrollEl?.scrollBy({ left: dir === "right" ? 300 : -300, behavior: "smooth" });
+    const PHONE_PREVIEW = 4;
+    const expanded = Boolean(expandedPhoneRows[emptyText]);
+    const phoneEvents = expanded ? rowEvents : rowEvents.slice(0, PHONE_PREVIEW);
     return (
-      <div className="relative">
+      <>
+      {/* Phones: a plain list (date tile, title, time and place, edit) — no sideways carousel */}
+      <div className="md:hidden">
+        {prependCard ? <div className="mb-2">{prependCard}</div> : null}
+        <ul className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.07] bg-white/[0.02] px-3">
+          {phoneEvents.map((event) => renderPhoneEventRow(event))}
+        </ul>
+        {rowEvents.length > PHONE_PREVIEW ? (
+          <button
+            type="button"
+            onClick={() => setExpandedPhoneRows((prev) => ({ ...prev, [emptyText]: !expanded }))}
+            className="mt-2 w-full rounded-full py-2 text-[13px] font-semibold text-cyan-300 active:bg-white/[0.04]"
+          >
+            {expanded ? "Show less" : `Show all ${rowEvents.length}`}
+          </button>
+        ) : null}
+      </div>
+      <div className="relative hidden md:block">
         <div className="no-scrollbar flex items-stretch gap-3 overflow-x-auto pb-1" ref={(el) => { scrollEl = el; }}>
           {prependCard}
           {rowEvents.map((event) => (
@@ -608,6 +665,7 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
           </button>
         </div>
       </div>
+      </>
     );
   }
 

@@ -699,7 +699,7 @@ function GroupsPanel({ onCanCreate, externalQuery = "", externalFilter = "all", 
           <h3 className="mt-3 text-xl font-bold text-white">No groups match</h3>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-3">
           {filteredGroups.map((group) => {
             const isHost = group.hostUserId === meId;
             const memberCount = Math.max(memberCountByGroup[group.id] ?? 0, isHost ? 1 : 0);
@@ -714,14 +714,14 @@ function GroupsPanel({ onCanCreate, externalQuery = "", externalFilter = "all", 
                 {/* Top gradient bar */}
                 <div className="h-[3px] w-full bg-[linear-gradient(90deg,#00F5FF,#FF00FF)]" />
 
-                <div className="flex flex-1 flex-col gap-4 p-5">
+                <div className="flex flex-1 flex-col gap-3 p-4 md:gap-4 md:p-5">
                   {/* Header row */}
                   <div className="flex items-center gap-3">
                     {/* Avatar */}
                     {group.coverUrl ? (
-                      <img src={group.coverUrl} alt={group.title} loading="lazy" className="h-[72px] w-[72px] shrink-0 rounded-[16px] object-cover ring-1 ring-white/10" />
+                      <img src={group.coverUrl} alt={group.title} loading="lazy" className="h-14 w-14 shrink-0 md:h-[72px] md:w-[72px] rounded-[16px] object-cover ring-1 ring-white/10" />
                     ) : (
-                      <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[16px] bg-[linear-gradient(135deg,rgba(0,245,255,0.14),rgba(255,0,255,0.14))] ring-1 ring-white/[0.08]">
+                      <span className="flex h-14 w-14 shrink-0 md:h-[72px] md:w-[72px] items-center justify-center rounded-[16px] bg-[linear-gradient(135deg,rgba(0,245,255,0.14),rgba(255,0,255,0.14))] ring-1 ring-white/[0.08]">
                         <span className="material-symbols-outlined text-[34px] text-[#00F5FF]">groups</span>
                       </span>
                     )}
@@ -1226,10 +1226,10 @@ function HostingRequestList({
               return (
                 <article
                   key={request.id}
-                  className="connections-card relative flex min-h-[246px] flex-col overflow-hidden rounded-[1.25rem] border border-white/10 bg-[#121212] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(13,242,242,0.14),0_16px_42px_rgba(0,245,255,0.06)]"
+                  className={cx("connections-card relative flex flex-col overflow-hidden rounded-[1.25rem] border bg-[#121212] transition-all md:min-h-[246px] duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(13,242,242,0.14),0_16px_42px_rgba(0,245,255,0.06)]", canRespond ? "border-cyan-300/35 md:border-white/10" : "border-white/10")}
                 >
                   <div className="flex min-h-0 flex-1">
-                    <div className="relative w-[38%] shrink-0 border-r border-white/10 bg-white/5">
+                    <div className="relative hidden w-[38%] shrink-0 border-r border-white/10 bg-white/5 md:block">
                       {otherProfile?.avatarUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={otherProfile.avatarUrl} alt={profileName(otherProfile)} loading="lazy" className="h-full w-full object-cover" />
@@ -1244,7 +1244,18 @@ function HostingRequestList({
                     <div className="flex min-w-0 flex-1 flex-col justify-between p-3">
                       <div className="min-w-0 space-y-2">
                         <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
+                          {/* Phones: small round avatar instead of the photo column */}
+                          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full bg-white/[0.06] md:hidden">
+                            {otherProfile?.avatarUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={otherProfile.avatarUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-base font-black text-white/70">
+                                {profileName(otherProfile).slice(0, 1).toUpperCase()}
+                              </div>
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
                             <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#00F5FF]">
                               {request.requestType === "offer_to_host" ? "Offer Hosting" : "Request Hosting"}
                             </p>
