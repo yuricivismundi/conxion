@@ -293,6 +293,8 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>("profile");
+  // Phones: a list of sections first (like phone Settings); tapping one opens it with a Back row.
+  const [mobileHub, setMobileHub] = useState(true);
   const [hasPhoto, setHasPhoto] = useState(true);
   useEffect(() => {
     // Deep link, e.g. "Add open slots" on the Dance Page → ?tab=bookings
@@ -353,6 +355,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
     const validTabs: ActiveTab[] = ["profile", "classes", "inquiries", "events", "bookings", "references"];
     if (tab && (validTabs as string[]).includes(tab)) {
       setActiveTab(tab as ActiveTab);
+      setMobileHub(false);
     }
   }, []);
 
@@ -1140,7 +1143,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
         </div>
 
         {/* ── What's public ────────────────────────────────────────────────── */}
-        <p className="mb-4 flex items-start gap-2 rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.05] px-3 py-2.5 text-xs leading-5 text-cyan-100/80">
+        <p className="mb-4 hidden items-start gap-2 rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.05] px-3 py-2.5 text-xs leading-5 text-cyan-100/80 md:flex">
           <span className="material-symbols-outlined mt-0.5 text-[15px]">public</span>
           <span>
             {isEnabled
@@ -1150,8 +1153,8 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
         </p>
 
         {/* ── Page label (shown on the public page) ───────────────────────── */}
-        <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-white/[0.06] pb-4">
-          <p className="mr-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">I am a</p>
+        <div className="no-scrollbar -mx-4 mb-4 flex items-center gap-2 overflow-x-auto border-b border-white/[0.06] px-4 pb-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+          <p className="mr-1 shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-400">I am a</p>
           {DANCE_PAGE_LABELS.map((label) => (
             <button
               key={label}
@@ -1162,7 +1165,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                 void autoSaveField({ page_label: label });
               }}
               className={[
-                "rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                "shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors md:py-1",
                 pageLabel === label
                   ? "border-transparent bg-gradient-to-r from-cyan-400 to-fuchsia-500 text-[#06121a]"
                   : "border-white/[0.08] bg-white/[0.03] text-slate-400 hover:text-slate-200",
@@ -1175,7 +1178,56 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
         </div>
 
         {/* ── Tabs ────────────────────────────────────────────────────────── */}
-        <div data-tour="tour-teacher-tabs" className="mb-4 overflow-x-auto">
+        {/* Phones: settings list */}
+        {mobileHub ? (
+          <ul className="mb-4 divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] md:hidden">
+            {(
+              [
+                { key: "profile", label: "Profile info", icon: "badge", teaching: false, hint: headline.trim() || "Headline, bio, city, languages" },
+                { key: "bookings", label: "Booking", icon: "event_available", teaching: true, hint: "Weekly hours and requests" },
+                { key: "classes", label: "Weekly classes", icon: "calendar_month", teaching: true, hint: regularClasses.length ? `${regularClasses.length} class${regularClasses.length === 1 ? "" : "es"}` : "Group classes you run" },
+                { key: "inquiries", label: "What you offer", icon: "sell", teaching: true, hint: "Services, prices, info requests" },
+                { key: "events", label: "Stage presence", icon: "public", teaching: false, hint: eventTeaching.length ? `${eventTeaching.length} festival${eventTeaching.length === 1 ? "" : "s"}` : "Festivals taught or performed at" },
+                { key: "references", label: "References", icon: "workspace_premium", teaching: false, hint: references.length ? `${references.length} reference${references.length === 1 ? "" : "s"}` : "Testimonials from students" },
+              ] as const
+            ).filter((row) => showTeaching || !row.teaching).map((row) => (
+              <li key={row.key}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(row.key);
+                    setMobileHub(false);
+                    window.scrollTo({ top: 0 });
+                  }}
+                  className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-white/[0.04]"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]">
+                    <span className="material-symbols-outlined text-[19px] text-cyan-300">{row.icon}</span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold text-white">{row.label}</span>
+                    <span className="block truncate text-xs text-slate-500">{row.hint}</span>
+                  </span>
+                  <span className="material-symbols-outlined text-[20px] text-slate-600">chevron_right</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setMobileHub(true);
+              window.scrollTo({ top: 0 });
+            }}
+            className="mb-3 inline-flex items-center gap-1 rounded-full py-1.5 pr-3 text-sm font-semibold text-cyan-300 md:hidden"
+          >
+            <span className="material-symbols-outlined text-[20px]">chevron_left</span>
+            All settings
+          </button>
+        )}
+
+        <div data-tour="tour-teacher-tabs" className="mb-4 hidden overflow-x-auto md:block">
           <div className="flex w-full gap-0.5 rounded-2xl border border-white/10 bg-white/[0.03] p-0.5">
           {(
             [
@@ -1204,6 +1256,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
           </div>
         </div>
 
+        <div className={mobileHub ? "hidden md:block" : ""}>
         {/* ── Profile info form ───────────────────────────────────────────── */}
         {activeTab === "profile" && (
         <section data-tour="tour-teacher-profile-info" className="mb-4 rounded-3xl border border-white/10 bg-white/[0.03] p-5">
@@ -2230,6 +2283,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
             )}
           </section>
         )}
+        </div>
       </div>
     </div>
   );

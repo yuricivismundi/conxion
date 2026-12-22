@@ -72,9 +72,9 @@ function ServicesMarquee({ blocks }: { blocks: TeacherInfoBlock[] }) {
   // A plain swipeable row (each service once, nothing moves on its own): readable and tappable on phones.
   // Wide screens show the cards in a grid.
   return (
-    <section className="mb-12 sm:mb-24">
+    <section className="mb-10 sm:mb-24">
       <div className="mb-6 sm:mb-8">
-        <h2 className="font-black text-3xl sm:text-4xl tracking-tighter leading-none text-white">Services</h2>
+        <h2 className="font-black text-2xl sm:text-4xl tracking-tighter leading-none text-white">Services</h2>
       </div>
       <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
         {blocks.map((block) => (
@@ -115,7 +115,7 @@ export default function TeacherExperiencesSection({ infoBlocks, videos, bio, lan
     <>
       {/* ── Biography · Videos (tabbed) ─────────────────────────────────────── */}
       {showSection && (
-        <section className="mb-12 sm:mb-24">
+        <section className="mb-10 sm:mb-24">
           {/* Tab header row */}
           <div className="flex items-center justify-between mb-6 sm:mb-8">
             {/* Left: Biography tab */}

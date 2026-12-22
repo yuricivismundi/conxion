@@ -1,5 +1,6 @@
 "use client";
 
+import HostingPhotoField from "@/components/hosting/HostingPhotoField";
 import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
 import dynamic from "next/dynamic";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -2123,6 +2124,7 @@ function EditMePage() {
 
                 {acceptingHosting ? (
                   <>
+                    <HostingPhotoField />
                     {/* Main fields — 3-col grid */}
                     <div className="grid gap-4 sm:grid-cols-3">
                       <label className="block text-sm font-medium text-slate-300">

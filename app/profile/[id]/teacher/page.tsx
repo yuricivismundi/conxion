@@ -23,6 +23,7 @@ import TeacherOwnerActions from "@/components/teacher/TeacherOwnerActions";
 import ProfileSettingsMenu from "@/components/teacher/ProfileSettingsMenu";
 import ShareTeacherProfileButton from "@/components/teacher/ShareTeacherProfileButton";
 import TeacherReferencesSection from "@/components/teacher/TeacherReferencesSection";
+import DancePageMobileBar from "@/components/teacher/DancePageMobileBar";
 
 // ---------------------------------------------------------------------------
 // Supabase helper (public anon client — reads public data only)
@@ -427,14 +428,25 @@ export default async function TeacherProfilePage({
     ? teacherProfile.languages!
     : [];
 
+  const hasAbout = Boolean(teacherProfile.bio || languages.length || profileMedia.some((m) => m.kind === "video") || infoBlocks.length);
+  const mobileSections = [
+    hasAbout ? { id: "about", label: "About" } : null,
+    showTeaching ? { id: "book", label: "Book" } : null,
+    showTeaching && regularClasses.length > 0 ? { id: "classes", label: "Classes" } : null,
+    upcomingEvents.length > 0 ? { id: "next", label: "Events" } : null,
+    competitions.length > 0 || pageLabel === "Competitor" ? { id: "competitions", label: "Competitions" } : null,
+    showStagePresence ? { id: "stage", label: "Stage" } : null,
+    teacherReferences.length > 0 ? { id: "references", label: "Reviews" } : null,
+  ].filter((section): section is { id: string; label: string } => section !== null);
+
   return (
-    <div className="min-h-screen bg-[#0e0e0e] text-white overflow-x-hidden">
+    <div className="min-h-screen bg-[#0e0e0e] text-white">
       <Nav />
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-32 md:pb-24">
+      <div className="mx-auto max-w-7xl overflow-x-clip px-4 sm:px-6 lg:px-8 pt-4 lg:pt-6 pb-40 md:pb-24">
 
         {/* ── Hero ────────────────────────────────────────────────────────── */}
-        <section className="relative grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-12 mb-12 sm:mb-20 lg:mb-24">
+        <section className="relative grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-10 lg:gap-12 mb-5 sm:mb-20 lg:mb-24">
           {/* Share + Switch Profile - Top right of hero section (desktop) */}
           <div className="hidden lg:flex items-center gap-2 absolute top-0 right-0 z-30">
             <ShareTeacherProfileButton displayName={displayName} size="compact" />
@@ -451,7 +463,7 @@ export default async function TeacherProfilePage({
               </div>
             </div>
 
-            <div className="relative">
+            <div className="relative hidden lg:block">
               {/* Outer neon glow blur */}
               <div className="absolute inset-0 rounded-[22px] bg-gradient-to-br from-[#9333ea]/30 to-[#ff51fa]/40 blur-2xl -z-10 scale-110" />
 
@@ -497,27 +509,58 @@ export default async function TeacherProfilePage({
 
           {/* Right: info */}
           <div className="lg:col-span-7 flex flex-col justify-center">
-            {/* Page label (Teacher, Artist, DJ, …) */}
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#ff51fa]/30 bg-[#ff51fa]/10 px-3 py-1 text-[11px] font-black uppercase tracking-[0.2em] text-[#ffb3fb]">
-              <span className="material-symbols-outlined text-[14px]">auto_awesome</span>
-              {pageLabel}
-            </span>
+            <div className="flex items-center gap-4 lg:block">
+              {/* Phones: round photo beside the name (the big photo is desktop only) */}
+              <div className="relative shrink-0 lg:hidden">
+                <div className="rounded-full bg-gradient-to-br from-[#c1fffe] via-[#9333ea] to-[#ff51fa] p-[2.5px]">
+                  {avatarUrl ? (
+                    <Image src={avatarUrl} alt={displayName} width={176} height={176} className="h-[88px] w-[88px] rounded-full border-2 border-[#0e0e0e] object-cover" priority />
+                  ) : (
+                    <div className="flex h-[88px] w-[88px] items-center justify-center rounded-full border-2 border-[#0e0e0e] bg-zinc-800 text-3xl font-black text-zinc-500">
+                      {displayName.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                </div>
+                {isVerified ? (
+                  <span
+                    className="material-symbols-outlined absolute -bottom-0.5 -right-0.5 rounded-full bg-[#0e0e0e] p-0.5 text-[22px]"
+                    style={{ fontVariationSettings: "'FILL' 1", color: "#7c9bff" }}
+                    aria-label="Verified"
+                  >
+                    verified
+                  </span>
+                ) : null}
+              </div>
+              <div className="min-w-0">
+                {/* Page label (Teacher, Artist, DJ, …) */}
+                <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#ff51fa]/30 bg-[#ff51fa]/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.2em] text-[#ffb3fb] lg:px-3 lg:py-1 lg:text-[11px]">
+                  <span className="material-symbols-outlined text-[13px] lg:text-[14px]">auto_awesome</span>
+                  {pageLabel}
+                </span>
 
-            {/* Name */}
-            <h1 className="font-black text-4xl sm:text-6xl lg:text-7xl tracking-tighter text-white mt-3 lg:mt-4 leading-none">
-              {displayName}
-            </h1>
+                {/* Name */}
+                <h1 className="font-black text-[28px] sm:text-6xl lg:text-7xl tracking-tighter text-white mt-1.5 lg:mt-4 leading-[1.05] lg:leading-none">
+                  {displayName}
+                </h1>
+                {(profileRow.city || profileRow.country) ? (
+                  <p className="mt-1 flex items-center gap-1 text-[13px] text-zinc-400 lg:hidden">
+                    <span className="material-symbols-outlined text-[15px] text-[#c1fffe]">location_on</span>
+                    {[profileRow.city, profileRow.country].filter(Boolean).join(", ")}
+                  </p>
+                ) : null}
+              </div>
+            </div>
 
             {/* Headline */}
             {teacherProfile?.headline && (
-              <p className="text-xl sm:text-2xl text-zinc-400 italic mt-2">
+              <p className="text-[15px] leading-snug sm:text-2xl text-zinc-400 italic mt-3 lg:mt-2">
                 {teacherProfile.headline}
               </p>
             )}
 
             {/* Location */}
             {(profileRow.city || profileRow.country) && (
-              <div className="flex flex-wrap gap-8 mt-6 text-zinc-300 text-sm">
+              <div className="hidden lg:flex flex-wrap gap-8 mt-6 text-zinc-300 text-sm">
                 <span className="flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[#c1fffe] text-lg">location_on</span>
                   {[profileRow.city, profileRow.country].filter(Boolean).join(", ")}
@@ -526,6 +569,7 @@ export default async function TeacherProfilePage({
             )}
 
             {/* CTA buttons */}
+            <div id="dance-hero-cta">
             {showTeaching ? (
               <TeacherHeroActions
                 userId={id}
@@ -543,22 +587,34 @@ export default async function TeacherProfilePage({
                 </Link>
               </div>
             )}
+            </div>
           </div>
         </section>
 
+        <DancePageMobileBar
+          userId={id}
+          displayName={displayName}
+          avatarUrl={avatarUrl}
+          showTeaching={showTeaching}
+          connectHref={socialProfileHref}
+          sections={mobileSections}
+        />
+
         {/* ── Biography · Videos (tabbed) + Services + Booking ───────────── */}
+        <div id="about" className="scroll-mt-16">
         <TeacherExperiencesSection
           infoBlocks={infoBlocks}
           videos={profileMedia.filter((m) => m.kind === "video")}
           bio={teacherProfile.bio}
           languages={languages}
         />
+        </div>
 
         {/* ── Upcoming events (where to find them next) — only when there are some ── */}
         {upcomingEvents.length > 0 ? (
-        <section className="mb-12 sm:mb-24">
-          <div className="mb-6 sm:mb-10">
-            <h2 className="font-black text-3xl sm:text-4xl tracking-tighter text-white">Where to find me next</h2>
+        <section id="next" className="mb-10 scroll-mt-16 sm:mb-24">
+          <div className="mb-4 sm:mb-10">
+            <h2 className="font-black text-2xl sm:text-4xl tracking-tighter text-white">Where to find me next</h2>
             <p className="mt-2 text-sm text-zinc-500">Upcoming events, socials and festivals on ConXion.</p>
           </div>
           {upcomingEvents.length === 0 ? (
@@ -593,9 +649,9 @@ export default async function TeacherProfilePage({
 
         {/* ── Competition history ──────────────────────────────────────────── */}
         {competitions.length > 0 || pageLabel === "Competitor" ? (
-        <section className="mb-12 sm:mb-24">
-          <div className="mb-6 sm:mb-10">
-            <h2 className="font-black text-3xl sm:text-4xl tracking-tighter text-white">Competitions</h2>
+        <section id="competitions" className="mb-10 scroll-mt-16 sm:mb-24">
+          <div className="mb-4 sm:mb-10">
+            <h2 className="font-black text-2xl sm:text-4xl tracking-tighter text-white">Competitions</h2>
             <p className="mt-2 text-sm text-zinc-500">Results and divisions over the years.</p>
           </div>
           {competitions.length === 0 ? (
@@ -637,9 +693,9 @@ export default async function TeacherProfilePage({
         {showTeaching ? (
         <>
         {/* ── Private Class Booking ─────────────────────────────────────────── */}
-        <section data-tour="tour-book-session" className="mb-12 sm:mb-24">
+        <section id="book" data-tour="tour-book-session" className="mb-10 scroll-mt-16 sm:mb-24">
           <div className="mb-3">
-            <h2 className="font-black text-3xl sm:text-4xl tracking-tighter text-white">Session Availability</h2>
+            <h2 className="font-black text-2xl sm:text-4xl tracking-tighter text-white">Session Availability</h2>
             <p className="mt-2 text-sm text-zinc-500">Browse open slots and book a private class directly.</p>
           </div>
           <div>
@@ -649,9 +705,9 @@ export default async function TeacherProfilePage({
 
         {/* ── Weekly Classes — only when there are some ─────────────────────── */}
         {regularClasses.length > 0 ? (
-        <section className="mb-12 sm:mb-24">
-          <div className="mb-8 sm:mb-12">
-            <h2 className="font-black text-3xl sm:text-4xl tracking-tighter text-white">Weekly Classes</h2>
+        <section id="classes" className="mb-10 scroll-mt-16 sm:mb-24">
+          <div className="mb-5 sm:mb-12">
+            <h2 className="font-black text-2xl sm:text-4xl tracking-tighter text-white">Weekly Classes</h2>
             <p className="text-zinc-500 mt-3">Ongoing group classes open for enrollment.</p>
           </div>
           {regularClasses.length === 0 ? (
@@ -664,7 +720,7 @@ export default async function TeacherProfilePage({
               {regularClasses.map((cls) => (
                 <div
                   key={cls.id}
-                  className="bg-zinc-900/40 backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between p-6 rounded-2xl group hover:bg-zinc-900/60 transition-colors border border-white/5"
+                  className="bg-zinc-900/40 backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between p-4 sm:p-6 rounded-2xl group hover:bg-zinc-900/60 transition-colors border border-white/5"
                 >
                   <div className="flex items-center gap-5 sm:gap-10">
                     <div className="text-center min-w-[64px]">
@@ -716,10 +772,10 @@ export default async function TeacherProfilePage({
 
         {/* ── Stage Presence (festivals taught / performed at) ─────────────── */}
         {showStagePresence ? (
-        <section className="mb-12 sm:mb-24">
+        <section id="stage" className="mb-10 scroll-mt-16 sm:mb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
             <div className="lg:col-span-4">
-              <h2 className="font-black text-3xl sm:text-5xl tracking-tighter leading-none mb-4 sm:mb-6 text-white">
+              <h2 className="font-black text-2xl sm:text-5xl tracking-tighter leading-none mb-4 sm:mb-6 text-white">
                 <span className="lg:hidden">Stage Presence</span>
                 <span className="hidden lg:inline">Stage<br />Presence</span>
               </h2>
@@ -753,7 +809,7 @@ export default async function TeacherProfilePage({
                       >
                         {formatEventDate(event.start_date)}
                       </p>
-                      <h4 className="text-2xl font-bold text-white mb-1">{event.event_name}</h4>
+                      <h4 className="text-lg sm:text-2xl font-bold text-white mb-1">{event.event_name}</h4>
                       <p className="text-zinc-500 italic mb-3">
                         {[event.city, event.country].filter(Boolean).join(", ")}
                       </p>
@@ -772,7 +828,9 @@ export default async function TeacherProfilePage({
         ) : null}
 
         {/* ── References ───────────────────────────────────────────────────── */}
-        <TeacherReferencesSection references={teacherReferences} />
+        <div id="references">
+          <TeacherReferencesSection references={teacherReferences} />
+        </div>
 
       </div>
     </div>
