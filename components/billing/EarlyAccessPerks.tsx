@@ -84,7 +84,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   HOSTING_TRUST_GATE_ENABLED
     ? {
         q: "Why do I need a complete profile to request hosting?",
-        a: "Hosts open their homes. You need a complete profile (name, bio, city, country, dance styles, role) and a profile photo approved by our team. If something needs fixing, an admin will message you.",
+        a: "Hosts open their homes. You need a complete profile (name, bio, city, country, dance styles, role). A photo of yourself is optional but helps hosts say yes. Our team reviews profiles and messages you if something needs fixing.",
       }
     : {
         q: "Who can request hosting?",

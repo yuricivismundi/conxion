@@ -355,7 +355,7 @@ const EARLY_ACCESS_LINE_OVERRIDES: Record<string, Record<string, string>> = {
   },
   "travel-and-hosting-safety-basics": {
     "Offering hosting can stay on Starter. If you want to request hosting for yourself, use Verified first so the trust layer is in place before you ask someone to host you.":
-      "Anyone can offer hosting. To request hosting for yourself you need a complete profile (name, bio, city, country, dance styles, role) and a profile photo approved by our team. If your photo or profile needs changes, an admin will message you in your inbox. Before you agree to a stay, check the other person's profile, references and interaction history.",
+      "Anyone can offer hosting. To request hosting for yourself you need a complete profile (name, bio, city, country, dance styles, role). A profile photo is optional, but hosts can see whether you show your face and usually prefer it. Our team reviews photos afterwards and will message you if something needs changing. Before you agree to a stay, check the other person's profile, references and interaction history.",
   },
 };
 

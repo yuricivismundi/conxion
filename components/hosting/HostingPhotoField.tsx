@@ -27,7 +27,7 @@ export default function HostingPhotoField() {
   const [token, setToken] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
-  // Hosts are listed only with a profile photo of themselves (not rejected by an admin).
+  // No face photo: still listed (just a tip). Rejected by an admin: not listed.
   const [faceMissing, setFaceMissing] = useState<"none" | "rejected" | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,18 +89,19 @@ export default function HostingPhotoField() {
 
   return (
     <div>
-      {faceMissing ? (
-        <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-amber-300/30 bg-amber-300/[0.08] px-3.5 py-3">
-          <span className="material-symbols-outlined mt-0.5 text-[18px] text-amber-200">person_alert</span>
-          <div className="text-xs leading-5 text-amber-100/90">
-            <p className="font-semibold text-amber-100">You&apos;re not shown in Hosts yet</p>
-            <p>
-              {faceMissing === "rejected"
-                ? "Your profile photo wasn't approved. Upload a clear photo of your face (tap your photo at the top of this page) to be listed."
-                : "Add a profile photo of yourself (tap the photo box at the top of this page). Travellers only see hosts who show their face."}
-            </p>
+      {faceMissing === "rejected" ? (
+        <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-rose-300/30 bg-rose-400/[0.08] px-3.5 py-3">
+          <span className="material-symbols-outlined mt-0.5 text-[18px] text-rose-200">person_alert</span>
+          <div className="text-xs leading-5 text-rose-100/90">
+            <p className="font-semibold text-rose-100">You&apos;re not shown in Hosts</p>
+            <p>Our team removed your profile photo. Upload a clear photo of yourself (tap your photo at the top of this page) to be listed again.</p>
           </div>
         </div>
+      ) : faceMissing === "none" ? (
+        <p className="mb-4 flex items-start gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-xs leading-5 text-slate-300">
+          <span className="material-symbols-outlined mt-0.5 text-[16px] text-cyan-300">tips_and_updates</span>
+          <span>You&apos;re listed. Tip: add a profile photo of yourself at the top of this page. Travellers trust hosts they can see.</span>
+        </p>
       ) : null}
       <p className="text-sm font-semibold text-white">Photo of the place</p>
       <p className="mt-0.5 text-xs text-slate-400">One photo of the couch or room. No people, just the space.</p>

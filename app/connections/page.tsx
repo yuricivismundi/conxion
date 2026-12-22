@@ -2311,9 +2311,9 @@ function ConnectionsPageContent() {
         for (const row of (data ?? []) as Array<Record<string, unknown>>) {
           const arrangement = normalizeHostingSleepingArrangement(row.hosting_sleeping_arrangement);
           next[String(row.user_id)] = {
-            // Trust without waiting: a host needs a profile photo (not yet rejected by an admin) to be listed,
-            // and the place photo shows right away; admins review afterwards and can remove either.
-            listed: typeof row.avatar_url === "string" && row.avatar_url.length > 0 && row.avatar_status !== "rejected",
+            // Nothing waits for approval: hosts are listed (with or without a face photo; members judge for
+            // themselves, alongside references) unless an admin rejected their profile photo.
+            listed: row.avatar_status !== "rejected",
             photo:
               row.hosting_photo_status !== "rejected" && typeof row.hosting_photo_url === "string" && row.hosting_photo_url
                 ? row.hosting_photo_url

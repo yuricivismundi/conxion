@@ -75,7 +75,7 @@ export default function HostingSetupPage() {
       if (typeof p.hosting_notes === "string") setNote(p.hosting_notes);
       if (typeof p.hosting_photo_url === "string" && p.hosting_photo_url) setPhoto(p.hosting_photo_url);
       setPhotoStatus(typeof p.hosting_photo_status === "string" ? p.hosting_photo_status : null);
-      setAvatarApproved(typeof p.avatar_url === "string" && p.avatar_url.length > 0 && p.avatar_status !== "rejected");
+      setAvatarApproved(p.avatar_status !== "rejected");
       setCity([p.city, p.country].filter((x) => typeof x === "string" && x).join(", "));
       setLoading(false);
     })();
@@ -130,7 +130,7 @@ export default function HostingSetupPage() {
         ? "Hosting is off. You're not listed."
         : avatarApproved
           ? "You're listed as a host. Travelling dancers can ask to stay; you choose who."
-          : "Saved. Add a profile photo of yourself to show up in Hosts.",
+          : "Saved. Your profile photo was removed by our team; upload a new one to show up in Hosts.",
     });
   }
 
@@ -177,9 +177,9 @@ export default function HostingSetupPage() {
             <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300/30 bg-amber-300/[0.08] px-3.5 py-3 text-xs leading-5 text-amber-100/90">
               <span className="material-symbols-outlined mt-0.5 text-[18px] text-amber-200">person_alert</span>
               <span>
-                <span className="block font-semibold text-amber-100">You&apos;re not shown in Hosts yet</span>
-                Add a profile photo of yourself in{" "}
-                <Link href="/me/edit" className="font-semibold text-cyan-300 underline">Edit profile</Link>. Travellers only see hosts who show their face.
+                <span className="block font-semibold text-amber-100">You&apos;re not shown in Hosts</span>
+                Our team removed your profile photo. Upload a clear photo of yourself in{" "}
+                <Link href="/me/edit" className="font-semibold text-cyan-300 underline">Edit profile</Link> to be listed again.
               </span>
             </div>
           ) : null}
@@ -296,7 +296,7 @@ export default function HostingSetupPage() {
             </Link>
           </div>
           <p className="text-xs text-white/35">
-            To ask someone else for a stay, you need a profile photo approved by our team. It keeps fake accounts out.
+            To ask someone else for a stay, you need a complete profile. A photo of yourself is optional, but hosts say yes far more often when they can see you.
           </p>
         </div>
       )}

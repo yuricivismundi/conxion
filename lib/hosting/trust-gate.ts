@@ -1,16 +1,15 @@
 /**
  * Hosting trust gate.
  *
- * Requesting to stay at someone's place requires a COMPLETE profile whose
- * photo has been APPROVED by an admin (profiles.avatar_status = 'approved'):
+ * Requesting to stay at someone's place requires a COMPLETE profile:
  *   - display name, home city and country
- *   - an uploaded profile photo that an admin approved
  *   - a bio of at least HOSTING_TRUST_MIN_BIO_CHARS characters
  *   - at least one dance style and one role
  *
- * Admins review photos in Admin → Moderation. If a photo or profile isn't good
- * enough they reject it or send feedback, which opens a support thread in the
- * member's Messages (see app/api/admin/photo-review/route.ts).
+ * A profile photo is NOT required and never waits for approval: hosts see whether a guest
+ * shows their face (and their references) and decide themselves. Admins review photos
+ * afterwards in Admin → Moderation; a REJECTED photo blocks hosting until a new one is
+ * uploaded (see app/api/admin/photo-review/route.ts).
  *
  * The rule applies to everyone, Verified members included. Optional extra:
  * a minimum account age (off while HOSTING_TRUST_MIN_ACCOUNT_AGE_DAYS = 0).
@@ -56,10 +55,9 @@ export type HostingTrustRequirement =
   | "roles"
   | "account_age";
 
-/** Checklist rows, in display order. The three photo states share one row. */
+/** Checklist rows, in display order. (A rejected photo is shown as an extra row when it applies.) */
 export const HOSTING_TRUST_CHECKLIST: HostingTrustRequirement[] = [
   "display_name",
-  "photo",
   "bio",
   "city",
   "country",
@@ -120,10 +118,9 @@ export function evaluateHostingTrust(
   const missing: HostingTrustRequirement[] = [];
   if (!text(profile.display_name)) missing.push("display_name");
 
+  // Photo: optional and reviewed after the fact; only an admin-rejected photo blocks.
   const avatarStatus = text(profile.avatar_status).toLowerCase();
-  if (avatarStatus === "rejected") missing.push("photo_rejected");
-  else if (!hasUploadedPhoto(profile)) missing.push("photo");
-  else if (avatarStatus !== "approved") missing.push("photo_pending");
+  if (avatarStatus === "rejected" && hasUploadedPhoto(profile)) missing.push("photo_rejected");
 
   if (text(profile.bio).length < HOSTING_TRUST_MIN_BIO_CHARS) missing.push("bio");
   if (!text(profile.city)) missing.push("city");
@@ -148,5 +145,5 @@ export function isPaidVerifiedForHosting(profile: HostingTrustProfile | null | u
 export function hostingTrustErrorMessage(result: HostingTrustResult) {
   if (result.allowed) return null;
   const items = result.missing.map((m) => HOSTING_TRUST_REQUIREMENT_LABELS[m].toLowerCase());
-  return `To keep hosts safe, requesting hosting needs a complete profile with an approved photo. Still missing: ${items.join("; ")}.`;
+  return `To keep hosts safe, requesting hosting needs a complete profile. Still missing: ${items.join("; ")}.`;
 }

@@ -46,11 +46,11 @@ function HostingTrustDialog({ open, onClose, missing }: { open: boolean; onClose
           </button>
         </div>
         <p className="mt-3 text-sm leading-6 text-slate-300">
-          Hosts open their homes, so requesting hosting needs a complete profile with a photo approved by our team:
+          Hosts open their homes, so requesting hosting needs a complete profile. A photo of yourself isn&apos;t required, but hosts are far more likely to say yes when they can see you.
         </p>
         <ul className="mt-4 space-y-2.5">
-          {HOSTING_TRUST_CHECKLIST.map((req) => {
-            const isPhotoRow = req === "photo";
+          {[...(missingPhoto ? [missingPhoto] : []), ...HOSTING_TRUST_CHECKLIST].map((req) => {
+            const isPhotoRow = PHOTO_REQUIREMENTS.includes(req);
             const done = missing ? (isPhotoRow ? missingPhoto === null : !pending.has(req)) : false;
             const label = HOSTING_TRUST_REQUIREMENT_LABELS[isPhotoRow && missingPhoto ? missingPhoto : req];
             return (
