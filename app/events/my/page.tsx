@@ -281,6 +281,15 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
       setMeId(userId);
       setAccessToken(sessionData.session?.access_token ?? null);
       setCreatedEventLimit(getPlanLimits(billingState.currentPlanId).eventsPerMonth);
+      // Admins have no monthly cap (the server allows them too), so don't lock Create event.
+      void supabase
+        .from("admins")
+        .select("user_id")
+        .eq("user_id", userId)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data) setCreatedEventLimit(null);
+        });
 
       const [hostedRes, membershipsRes, requestsRes] = await Promise.all([
         supabase.from("events").select("*").eq("host_user_id", userId).order("updated_at", { ascending: false }).limit(300),

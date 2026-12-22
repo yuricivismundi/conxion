@@ -11,7 +11,7 @@ import ConfirmationDialog from "@/components/ConfirmationDialog";
 import Nav from "@/components/Nav";
 import PaginationControls from "@/components/PaginationControls";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { fetchVisibleConnections } from "@/lib/connections/read-model";
+import { dedupeAcceptedConnections, fetchVisibleConnections } from "@/lib/connections/read-model";
 import { isSchemaMissingError } from "@/lib/growth/types";
 import { supabase } from "@/lib/supabase/client";
 
@@ -924,7 +924,7 @@ function NetworkPageContent() {
 
       try {
         const [visibleRows, contactsLoad] = await Promise.all([
-          fetchVisibleConnections(supabase, user.id),
+          fetchVisibleConnections(supabase, user.id).then(dedupeAcceptedConnections),
           (async () => {
             const richColumns =
               "id,user_id,contact_type,linked_user_id,name,role,city,country,tags,notes,meeting_context,is_following,track_activity,dance_styles,created_at,updated_at";

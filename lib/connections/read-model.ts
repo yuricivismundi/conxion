@@ -135,6 +135,22 @@ export async function fetchVisibleConnections(client: SupabaseClient, userId: st
   return (fallbackRows ?? []).map((row) => normalizeFallbackRow(row as Record<string, unknown>, userId));
 }
 
+// Two accepted rows for the same person (A→B and B→A, e.g. from seed data) must show as one
+// connection in people lists and counts. Keep the oldest accepted row; other rows (pending,
+// blocked) are left as they are. Not applied inside fetchVisibleConnections: messages and the
+// connection page look rows up by id and must still find either row.
+export function dedupeAcceptedConnections(rows: VisibleConnectionRow[]): VisibleConnectionRow[] {
+  const keepByUser = new Map<string, VisibleConnectionRow>();
+  for (const row of rows) {
+    if (!row.is_accepted_visible || !row.other_user_id) continue;
+    const kept = keepByUser.get(row.other_user_id);
+    const rowTime = row.created_at ? Date.parse(row.created_at) : Number.POSITIVE_INFINITY;
+    const keptTime = kept?.created_at ? Date.parse(kept.created_at) : Number.POSITIVE_INFINITY;
+    if (!kept || rowTime < keptTime) keepByUser.set(row.other_user_id, row);
+  }
+  return rows.filter((row) => !row.is_accepted_visible || !row.other_user_id || keepByUser.get(row.other_user_id) === row);
+}
+
 export async function fetchProfileRequestResponseStats(
   client: SupabaseClient,
   userId: string
