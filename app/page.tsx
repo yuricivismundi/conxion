@@ -375,41 +375,36 @@ export default async function LandingPage(props: PageProps) {
                     href={`/events/${event.id}`}
                     className="group overflow-hidden rounded-2xl border border-white/10 bg-[#121212] transition hover:border-cyan-300/35"
                   >
-                    <div className="relative h-44 overflow-hidden">
+                    {/* The cover already carries the title/date (flyer or generated card), so no text on top of it */}
+                    <div className="relative aspect-[1920/1005] overflow-hidden bg-[#0d141a]">
                       <img
                         src={event.heroUrl}
                         alt={event.title}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-                      <div className="absolute bottom-3 left-3 right-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase ${landingEventTypeBadge(event.eventType)}`}>
-                            {event.eventType}
-                          </span>
-                          <span className="rounded-full border border-white/15 bg-black/35 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white/80">
-                            {event.accessType === "request" ? "Request" : "Public"}
-                          </span>
-                        </div>
-                        <p className="mt-2 text-lg font-bold text-white">{event.title}</p>
-                        <p className="text-xs text-white/70">
-                          {event.city}, {event.country}
-                        </p>
-                      </div>
                     </div>
                     <div className="space-y-2 p-4">
-                      <div className="flex items-center justify-between text-xs text-white/70">
-                        <span className="inline-flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase ${landingEventTypeBadge(event.eventType)}`}>
+                          {event.eventType}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs text-white/60">
                           <span className="material-symbols-outlined text-[14px] text-cyan-300">calendar_month</span>
                           {formatLandingEventDate(event.startsAt)}
                         </span>
-                        <span className="inline-flex items-center gap-1">
-                          <span className="material-symbols-outlined text-[14px] text-cyan-300">group</span>
-                          {event.attendeeCount} {t.events_attending}
-                        </span>
                       </div>
-                      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-200/90">
-                        {t.events_best_of} {event.city}
+                      <p className="line-clamp-2 text-base font-bold leading-snug text-white">{event.title}</p>
+                      <div className="flex items-center justify-between text-xs text-white/55">
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <span className="material-symbols-outlined text-[14px] text-cyan-300">location_on</span>
+                          {[event.city, event.country].filter(Boolean).join(", ")}
+                        </span>
+                        {event.attendeeCount > 0 ? (
+                          <span className="inline-flex shrink-0 items-center gap-1">
+                            <span className="material-symbols-outlined text-[14px] text-cyan-300">group</span>
+                            {event.attendeeCount} {t.events_attending}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   </Link>
