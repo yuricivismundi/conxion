@@ -317,7 +317,27 @@ export default async function TeacherProfilePage({
       isVerified,
     })
   ) {
-    redirect(`/profile/${id}`);
+    // Not a redirect to the (members-only) profile: a visitor would land on the login screen
+    // with no idea why. Say plainly that this Dance Page isn't live.
+    const name = typeof profileRow.display_name === "string" && profileRow.display_name.trim() ? profileRow.display_name : "This dancer";
+    return (
+      <div className="min-h-screen bg-[#0e0e0e] text-white">
+        <Nav />
+        <main className="mx-auto flex max-w-md flex-col items-center px-6 pb-32 pt-24 text-center">
+          <span className="material-symbols-outlined text-[44px] text-[#ff51fa]">auto_awesome</span>
+          <h1 className="mt-4 text-2xl font-black tracking-tight">{name}&apos;s Dance Page isn&apos;t live yet</h1>
+          <p className="mt-3 text-sm leading-6 text-zinc-400">
+            It&apos;s switched off or still being set up. If it&apos;s yours: My Profile → Edit profile → Dance Page → turn it on.
+          </p>
+          <Link
+            href="/events"
+            className="mt-8 rounded-full bg-gradient-to-r from-[#c1fffe] to-[#ff51fa] px-6 py-3 text-sm font-black uppercase tracking-widest text-zinc-900"
+          >
+            Explore dance events
+          </Link>
+        </main>
+      </div>
+    );
   }
 
   // ── 3–7. Parallel fetches ───────────────────────────────────────────────
