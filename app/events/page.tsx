@@ -11,7 +11,6 @@ import Nav from "@/components/Nav";
 import PaginationControls from "@/components/PaginationControls";
 import EventHeroImage from "@/components/events/EventHeroImage";
 import EventsExploreSkeleton, { EventsCardsSkeleton } from "@/components/events/EventsExploreSkeleton";
-import CreateEventModal from "@/components/events/CreateEventModal";
 import MapboxLocationSearch from "@/components/maps/MapboxLocationSearch";
 import type { MapboxPlaceResult } from "@/lib/maps/mapbox";
 import { supabase } from "@/lib/supabase/client";
@@ -417,7 +416,6 @@ function EventsExplorePageContent() {
   const [customDateTo, setCustomDateTo] = useState("");
 
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [responseMenuEventId, setResponseMenuEventId] = useState<string | null>(null);
   const [responseBusyEventId, setResponseBusyEventId] = useState<string | null>(null);
   const [eventsPage, setEventsPage] = useState(1);
@@ -1383,7 +1381,7 @@ function EventsExplorePageContent() {
           {isAuthenticated ? (
             <button
               type="button"
-              onClick={(e) => { e.stopPropagation(); setCreateModalOpen(true); }}
+              onClick={(e) => { e.stopPropagation(); router.push("/events/new"); }}
               className="flex h-10 flex-1 items-center justify-center gap-1 rounded-full text-xs font-bold text-[#071116] transition hover:opacity-90" style={{ backgroundImage: "linear-gradient(90deg,#00F5FF 0%,#FF00FF 100%)" }}
             >
               <span className="material-symbols-outlined text-[16px]">add</span>
@@ -1445,7 +1443,7 @@ function EventsExplorePageContent() {
             {isAuthenticated ? (
               <button
                 type="button"
-                onClick={(e) => { e.stopPropagation(); setCreateModalOpen(true); }}
+                onClick={(e) => { e.stopPropagation(); router.push("/events/new"); }}
                 className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-[13px] font-bold text-[#071116] transition hover:opacity-90" style={{ backgroundImage: "linear-gradient(90deg,#00F5FF 0%,#FF00FF 100%)" }}
               >
                 <span className="material-symbols-outlined text-[16px]">add</span>
@@ -1899,15 +1897,6 @@ function EventsExplorePageContent() {
         </div>
       ) : null}
 
-      {createModalOpen ? (
-        <CreateEventModal
-          onClose={() => setCreateModalOpen(false)}
-          onPublished={(eventId) => {
-            setCreateModalOpen(false);
-            router.push(`/events/${encodeURIComponent(eventId)}`);
-          }}
-        />
-      ) : null}
     </div>
   );
 }
