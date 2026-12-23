@@ -435,7 +435,8 @@ export default async function TeacherProfilePage({
   const { upcoming: upcomingEvents, competitions } = await fetchDancePageActivity(id);
   const pageLabel = resolveDancePageLabel(teacherProfile.page_label, roles);
   const showTeaching = showsTeachingSections(pageLabel, roles);
-  const showStagePresence = eventTeaching.length > 0 || showTeaching || pageLabel === "Artist" || pageLabel === "Performer" || pageLabel === "DJ";
+  // Public page shows only what's filled in: no empty "No events listed yet" boxes.
+  const showStagePresence = eventTeaching.length > 0;
 
   // ── Derived values ───────────────────────────────────────────────────────
   const displayName: string = profileRow.display_name ?? "Unknown";
@@ -454,7 +455,7 @@ export default async function TeacherProfilePage({
     showTeaching ? { id: "book", label: "Book" } : null,
     showTeaching && regularClasses.length > 0 ? { id: "classes", label: "Classes" } : null,
     upcomingEvents.length > 0 ? { id: "next", label: "Events" } : null,
-    competitions.length > 0 || pageLabel === "Competitor" ? { id: "competitions", label: "Competitions" } : null,
+    competitions.length > 0 ? { id: "competitions", label: "Competitions" } : null,
     showStagePresence ? { id: "stage", label: "Stage" } : null,
     teacherReferences.length > 0 ? { id: "references", label: "Reviews" } : null,
   ].filter((section): section is { id: string; label: string } => section !== null);
@@ -668,7 +669,7 @@ export default async function TeacherProfilePage({
         ) : null}
 
         {/* ── Competition history ──────────────────────────────────────────── */}
-        {competitions.length > 0 || pageLabel === "Competitor" ? (
+        {competitions.length > 0 ? (
         <section id="competitions" className="mb-10 scroll-mt-16 sm:mb-24">
           <div className="mb-4 sm:mb-10">
             <h2 className="font-black text-2xl sm:text-4xl tracking-tighter text-white">Competitions</h2>
