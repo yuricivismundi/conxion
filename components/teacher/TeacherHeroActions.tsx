@@ -26,6 +26,18 @@ export default function TeacherHeroActions({ userId, displayName, avatarUrl, var
     return () => window.removeEventListener(OPEN_REQUEST_INFO_EVENT, open);
   }, []);
 
+  // Back from creating an account to ask a question: reopen the form (their message is restored there).
+  useEffect(() => {
+    if (variant !== "hero") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("ask") !== "1") return;
+    params.delete("ask");
+    const rest = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+    const timer = window.setTimeout(() => setRequestInfoOpen(true), 0);
+    return () => window.clearTimeout(timer);
+  }, [variant]);
+
   if (variant === "cta") {
     return (
       <>

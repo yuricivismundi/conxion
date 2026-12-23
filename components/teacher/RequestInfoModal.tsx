@@ -7,6 +7,8 @@ import { fetchPendingPairConflict } from "@/lib/requests/pending-pair-client";
 import { supabase } from "@/lib/supabase/client";
 import type { ServiceInquiryKind } from "@/lib/service-inquiries/types";
 
+const PENDING_INQUIRY_KEY = "cx:pending-info-request";
+
 type RequestInfoModalProps = {
   open: boolean;
   recipientUserId: string;
@@ -83,6 +85,8 @@ export default function RequestInfoModal({
   const [pendingWarning, setPendingWarning] = useState<string | null>(null);
   const [usage, setUsage] = useState<InquiryUsage | null>(null);
   const [isSelf, setIsSelf] = useState(false);
+  // Visitors without an account write their message first; it's kept while they create one.
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
 
   const handleClose = useCallback(() => {
     if (busy) return;
@@ -101,7 +105,23 @@ export default function RequestInfoModal({
     setPendingWarning(null);
     void supabase.auth.getUser().then(({ data }) => {
       setIsSelf(!!data.user && data.user.id === recipientUserId);
+      setSignedIn(Boolean(data.user));
     });
+    // Back from signing up: put their message back.
+    try {
+      const raw = localStorage.getItem(PENDING_INQUIRY_KEY);
+      const draft = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+      if (draft && draft.recipientUserId === recipientUserId && Date.now() - Number(draft.at ?? 0) < 60 * 60 * 1000) {
+        if (typeof draft.kind === "string") setKind(draft.kind as ServiceInquiryKind);
+        if (typeof draft.city === "string") setCity(draft.city);
+        if (typeof draft.country === "string") setCountry(draft.country);
+        if (typeof draft.dates === "string") setRequestedDatesText(draft.dates);
+        if (typeof draft.note === "string") setShortNote(draft.note);
+      }
+      if (raw) localStorage.removeItem(PENDING_INQUIRY_KEY);
+    } catch {
+      /* storage blocked */
+    }
   }, [open, recipientUserId]);
 
   useEffect(() => {
@@ -152,7 +172,22 @@ export default function RequestInfoModal({
     try {
       const sessionRes = await supabase.auth.getSession();
       const accessToken = sessionRes.data.session?.access_token ?? "";
-      if (!accessToken) throw new Error("Please sign in to send a request.");
+      if (!accessToken) {
+        // No account yet: keep the message, create a free account, come straight back and send it.
+        try {
+          localStorage.setItem(
+            PENDING_INQUIRY_KEY,
+            JSON.stringify({ recipientUserId, kind, city, country, dates: requestedDatesText, note: shortNote, at: Date.now() })
+          );
+        } catch {
+          /* storage blocked: they retype */
+        }
+        const params = new URLSearchParams(window.location.search);
+        params.set("ask", "1");
+        const next = `${window.location.pathname}?${params.toString()}`;
+        window.location.assign(`/auth?mode=signup&intent=ask&next=${encodeURIComponent(next)}`);
+        return;
+      }
 
       const response = await fetch("/api/service-inquiries", {
         method: "POST",
@@ -220,6 +255,16 @@ export default function RequestInfoModal({
         {/* Body */}
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-4 pt-5">
           {pendingWarning ? <PendingRequestBanner message={pendingWarning} className="-mt-1" /> : null}
+
+          {signedIn === false ? (
+            <div className="flex items-start gap-2.5 rounded-xl border border-cyan-300/20 bg-cyan-300/[0.06] px-4 py-3">
+              <span className="material-symbols-outlined mt-0.5 shrink-0 text-[17px] text-cyan-300">person_add</span>
+              <p className="text-xs leading-5 text-cyan-50/85">
+                <span className="font-semibold text-white">No account needed yet.</span> Write your message, then tap the button: you&apos;ll get a free
+                ConXion account with a code to your email (no password, about 30 seconds) and your message is sent right after.
+              </p>
+            </div>
+          ) : null}
 
           {usage && usage.remaining <= 3 ? (
             <div className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-white/[0.025] px-4 py-2 text-xs">
@@ -309,7 +354,7 @@ export default function RequestInfoModal({
             className="h-12 w-full rounded-2xl text-sm font-bold tracking-wide text-[#040a0f] transition-all hover:brightness-110 hover:scale-[1.01] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
             style={{ backgroundImage: "linear-gradient(90deg, #0df2f2 0%, #7c3aff 50%, #ff00ff 100%)" }}
           >
-            {busy ? "Sending…" : "Request info"}
+            {busy ? "Sending…" : signedIn === false ? "Continue with my email" : "Request info"}
           </button>
           <button
             type="button"

@@ -427,6 +427,23 @@ function AuthPageContent() {
 
                 <div className="text-center">
                   <h2 className="text-3xl font-bold text-white">{mode === "signup" ? "Create account" : "Welcome back"}</h2>
+                  {/* Why am I here? Visitors sent from a Dance Page or a members-only page get a plain reason. */}
+                  {(() => {
+                    const intent = searchParams.get("intent");
+                    const fromNext = Boolean(searchParams.get("next"));
+                    if (!intent && !fromNext) return null;
+                    const text =
+                      intent === "ask"
+                        ? "To send your question, create a free ConXion account. Your message is saved and sent as soon as you're in."
+                        : intent === "book"
+                          ? "To send your booking request, create a free ConXion account. Your chosen time is kept and you'll come straight back to confirm it."
+                          : "That page is for ConXion members. Create a free account (or log in) and you'll go straight back to it.";
+                    return (
+                      <p className="mx-auto mt-3 max-w-[340px] rounded-xl border border-cyan-300/20 bg-cyan-300/[0.06] px-3 py-2.5 text-[13px] leading-5 text-cyan-50/85">
+                        {text} <span className="text-white/55">Free, email code only, no password.</span>
+                      </p>
+                    );
+                  })()}
                 </div>
 
                 {/* Google OAuth */}

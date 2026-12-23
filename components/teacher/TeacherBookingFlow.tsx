@@ -339,7 +339,7 @@ export default function TeacherBookingFlow({
           /* storage blocked: they pick again */
         }
         const next = `${window.location.pathname}${window.location.search}`;
-        window.location.assign(`/auth?next=${encodeURIComponent(next)}`);
+        window.location.assign(`/auth?mode=signup&intent=book&next=${encodeURIComponent(next)}`);
         return;
       }
       restoredChoiceRef.current = null;
