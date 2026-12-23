@@ -261,7 +261,7 @@ export default function RequestInfoModal({
               <span className="material-symbols-outlined mt-0.5 shrink-0 text-[17px] text-cyan-300">person_add</span>
               <p className="text-xs leading-5 text-cyan-50/85">
                 <span className="font-semibold text-white">No account needed yet.</span> Write your message, then tap the button: you&apos;ll get a free
-                ConXion account with a code to your email (no password, about 30 seconds) and your message is sent right after.
+                ConXion account with a code to your email (no password, about 30 seconds), then you come right back here with your message filled in, ready to send.
               </p>
             </div>
           ) : null}

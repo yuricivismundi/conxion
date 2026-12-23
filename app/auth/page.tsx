@@ -434,7 +434,7 @@ function AuthPageContent() {
                     if (!intent && !fromNext) return null;
                     const text =
                       intent === "ask"
-                        ? "To send your question, create a free ConXion account. Your message is saved and sent as soon as you're in."
+                        ? "To send your question, create a free ConXion account. Your message is saved and waiting for you when you come back."
                         : intent === "book"
                           ? "To send your booking request, create a free ConXion account. Your chosen time is kept and you'll come straight back to confirm it."
                           : "That page is for ConXion members. Create a free account (or log in) and you'll go straight back to it.";
