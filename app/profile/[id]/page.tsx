@@ -117,6 +117,7 @@ type ProfileData = {
   instagramHandle: string | null;
   whatsappHandle: string | null;
   youtubeUrl: string | null;
+  bio: string | null;
 };
 
 type ReferenceItem = {
@@ -1994,6 +1995,7 @@ function MemberProfilePage() {
           hostingTransitAccess: pickNullableString(profileRow, ["hosting_transit_access"]),
           roles: asStringArrayLoose(profileRow.roles),
           languages: asStringArrayLoose(profileRow.languages),
+          bio: typeof profileRow.bio === "string" && profileRow.bio.trim() ? profileRow.bio.trim() : null,
           danceSkills:
             profileRow.dance_skills && typeof profileRow.dance_skills === "object"
               ? (profileRow.dance_skills as DanceSkills)
@@ -3025,6 +3027,9 @@ function MemberProfilePage() {
                     <span className="material-symbols-outlined text-[18px] text-cyan-300">person_search</span>
                     <h2 className="text-[11px] font-black uppercase tracking-[0.22em] text-cyan-100">Profile overview</h2>
                   </div>
+                  {profile.bio ? (
+                    <p className="-mt-4 mb-8 whitespace-pre-line text-[15px] leading-relaxed text-slate-300">{profile.bio}</p>
+                  ) : null}
 
                   {/* Mobile: compact rows with inline chips. Desktop: original multi-column grid */}
                   <div className="hidden md:grid gap-8 md:grid-cols-2 xl:grid-cols-5">

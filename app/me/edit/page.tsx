@@ -1,6 +1,7 @@
 "use client";
 
 import HostingPhotoField from "@/components/hosting/HostingPhotoField";
+import { HOSTING_TRUST_MIN_BIO_CHARS } from "@/lib/hosting/trust-gate";
 import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
 import dynamic from "next/dynamic";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -164,6 +165,7 @@ type Profile = {
   city: string;
   country: string | null;
   nationality: string | null;
+  bio?: string | null;
   dance_styles: string[] | null;
   dance_skills: Record<string, DanceSkill> | null;
   roles: string[] | null;
@@ -201,6 +203,7 @@ type ProfileUpdate = {
   country: string | null;
   city: string;
   nationality: string | null;
+  bio: string | null;
   dance_styles: string[];
   dance_skills: Record<string, DanceSkill>;
   roles: string[];
@@ -232,6 +235,7 @@ type SnapshotValues = {
   country: string;
   city: string;
   nationality: string;
+  bio: string;
   danceSkills: Record<string, DanceSkill>;
   roles: string[];
   languages: string[];
@@ -267,6 +271,7 @@ const PROFILE_EDIT_SELECT = [
   "city",
   "country",
   "nationality",
+  "bio",
   "dance_styles",
   "dance_skills",
   "roles",
@@ -384,6 +389,7 @@ function serializeDraft(values: SnapshotValues) {
     country: values.country.trim(),
     city: values.city.trim(),
     nationality: values.nationality.trim(),
+    bio: values.bio.trim(),
     danceSkills: sortedSkills,
     roles: [...values.roles].sort((a, b) => a.localeCompare(b)),
     languages: [...values.languages].sort((a, b) => a.localeCompare(b)),
@@ -412,6 +418,7 @@ function serializeDraft(values: SnapshotValues) {
 const CROP_FRAME_SIZE = 320;
 const MAX_DISPLAY_NAME_LENGTH = 48;
 const MAX_NATIONALITY_LENGTH = 40;
+const MAX_BIO_LENGTH = 500;
 const MAX_CUSTOM_STYLE_LENGTH = 32;
 
 async function makePreviewMatchedCroppedBlob(params: {
@@ -517,6 +524,7 @@ function EditMePage() {
   const [country, setCountry] = useState("");
   const [city, setCity] = useState("");
   const [nationality, setNationality] = useState("");
+  const [bio, setBio] = useState("");
 
   const [danceSkills, setDanceSkills] = useState<Record<string, DanceSkill>>({});
   const [customStyleDraft, setCustomStyleDraft] = useState("");
@@ -592,6 +600,7 @@ function EditMePage() {
         country,
         city,
         nationality,
+        bio,
         danceSkills,
         roles,
         languages,
@@ -621,6 +630,7 @@ function EditMePage() {
       country,
       city,
       nationality,
+      bio,
       danceSkills,
       roles,
       languages,
@@ -973,6 +983,7 @@ function EditMePage() {
         setCountry(nextCountry);
         setCity(nextCity);
         setNationality(nextNationality);
+        setBio((profile.bio ?? "").slice(0, MAX_BIO_LENGTH));
         setDanceSkills(nextDanceSkills);
         const existingOtherStyle =
           Object.keys(nextDanceSkills).find((style) => !CORE_STYLES.includes(style as (typeof CORE_STYLES)[number])) ?? "";
@@ -1018,6 +1029,7 @@ function EditMePage() {
             country: nextCountry,
             city: nextCity,
             nationality: nextNationality,
+            bio: (profile.bio ?? "").slice(0, MAX_BIO_LENGTH),
             danceSkills: nextDanceSkills,
             roles: effectiveRoles,
             languages: nextLanguages,
@@ -1397,6 +1409,7 @@ function EditMePage() {
           country,
           city,
           nationality,
+          bio,
           danceSkills,
           roles,
           languages,
@@ -1454,6 +1467,7 @@ function EditMePage() {
       country: normalizedCountry || null,
       city: normalizedCity,
       nationality: normalizedNationality || null,
+      bio: bio.trim().slice(0, MAX_BIO_LENGTH) || null,
       dance_styles: Object.keys(sanitizedDanceSkills).sort(styleSort),
       dance_skills: sanitizedDanceSkills,
       roles,
@@ -1520,6 +1534,7 @@ function EditMePage() {
           if (typeof data.username === "string") setUsername(data.username);
           if (typeof data.country === "string") setCountry(data.country);
           if (typeof data.city === "string") setCity(data.city);
+          if (typeof data.bio === "string") setBio(data.bio);
         } else if (id === "dance") {
           if (data.danceSkills && typeof data.danceSkills === "object") setDanceSkills(data.danceSkills as Record<string, DanceSkill>);
         } else if (id === "roles") {
@@ -1921,12 +1936,12 @@ function EditMePage() {
                 {openSections.info ? (
                   <div className="flex shrink-0 items-center gap-2">
                     <button type="button" onClick={() => cancelSection("info")} className="rounded-lg px-2.5 py-1 text-[12px] font-semibold text-white/50 transition hover:bg-white/[0.05]">Cancel</button>
-                    <button type="button" onClick={() => void saveProfile("info")} disabled={saving || !isSectionDirty("info", { displayName, username, country, city })} className="rounded-lg px-2.5 py-1 text-[12px] font-semibold text-[#0df2f2]/80 transition hover:bg-white/[0.05] disabled:opacity-35 disabled:cursor-not-allowed">Save</button>
+                    <button type="button" onClick={() => void saveProfile("info")} disabled={saving || !isSectionDirty("info", { displayName, username, country, city, bio })} className="rounded-lg px-2.5 py-1 text-[12px] font-semibold text-[#0df2f2]/80 transition hover:bg-white/[0.05] disabled:opacity-35 disabled:cursor-not-allowed">Save</button>
                   </div>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => openSection("info", { displayName, username, country, city })}
+                    onClick={() => openSection("info", { displayName, username, country, city, bio })}
                     className="flex shrink-0 items-center justify-center rounded-lg p-1.5 text-white/40 transition hover:bg-white/[0.05] hover:text-white/70"
                     data-testid="profile-edit-open-info"
                   >
@@ -2085,6 +2100,22 @@ function EditMePage() {
                   </label>
                 </div>
 
+                {/* About you: hosts read it before saying yes (it's needed to ask to stay), and it shows on your profile. */}
+                <label className="block text-sm font-medium text-slate-300 lg:col-span-2">
+                  About you
+                  <textarea
+                    value={bio}
+                    onChange={(event) => setBio(event.target.value.slice(0, MAX_BIO_LENGTH))}
+                    rows={3}
+                    className="mt-1.5 w-full resize-none rounded-xl border border-white/15 bg-black/25 px-4 py-3 text-white outline-none placeholder:text-slate-500 focus:border-cyan-300/70 focus:ring-2 focus:ring-cyan-300/35"
+                    placeholder="How you dance, what you're into, what brings you to ConXion."
+                    data-testid="profile-edit-bio"
+                  />
+                  <div className="mt-1 flex items-center justify-between gap-3 text-xs text-slate-500">
+                    <span>{bio.trim().length < HOSTING_TRUST_MIN_BIO_CHARS ? `At least ${HOSTING_TRUST_MIN_BIO_CHARS} characters to ask hosts to stay.` : ""}</span>
+                    <span>{bio.length}/{MAX_BIO_LENGTH}</span>
+                  </div>
+                </label>
               </div>
               )}
               </>

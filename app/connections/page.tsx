@@ -3201,7 +3201,7 @@ function ConnectionsPageContent() {
             <span className="material-symbols-outlined text-[22px] text-cyan-300">home</span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-bold text-white">Can you host dancers?</span>
-              <span className="block text-xs text-white/55">List your couch or room with one photo. You choose who stays.</span>
+              <span className="block text-xs text-white/55">List your couch or room in a minute. You choose who stays.</span>
             </span>
             <span className="material-symbols-outlined text-[20px] text-white/40">chevron_right</span>
           </Link>
@@ -3609,7 +3609,9 @@ function ConnectionsPageContent() {
                                 });
                               }}
                             >
-                              Request Hosting
+                              {/* "Request Hosting" was cut off on 375px phones. */}
+                              <span className="sm:hidden">Ask to stay</span>
+                              <span className="hidden sm:inline">Request Hosting</span>
                             </button>
                           ) : (
                             <button
