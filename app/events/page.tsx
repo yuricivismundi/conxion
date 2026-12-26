@@ -1374,9 +1374,11 @@ function EventsExplorePageContent() {
 
         {/* Mobile header row: auto text + two equal buttons — authenticated only */}
         <div className={cx("mb-4 flex items-center gap-2 sm:hidden", !isAuthenticated && "hidden")}>
-          <p className="whitespace-nowrap text-[12px] text-white/40">
-            Showing <span className="font-semibold text-white/70">{discoverEvents.length}</span>{" "}
-            {effectivePastOnly ? "past events" : "events"}
+          {/* Say where: "Filters (1)" alone didn't tell that the list is only near you. */}
+          <p className="min-w-0 truncate text-[12px] text-white/40">
+            <span className="font-semibold text-white/70">{discoverEvents.length}</span>{" "}
+            {effectivePastOnly ? "past events" : discoverEvents.length === 1 ? "event" : "events"}
+            {myLocationOnly && (myCity || myCountry) ? ` near ${myCity || myCountry}` : ""}
           </p>
           {isAuthenticated ? (
             <button
@@ -1465,6 +1467,7 @@ function EventsExplorePageContent() {
 
         <p className="mt-3 mb-2 hidden text-right text-[12px] text-white/40 sm:block">
           Showing <span className="font-semibold text-white/70">{discoverEvents.length}</span> {effectivePastOnly ? "past events" : "events"}
+          {myLocationOnly && (myCity || myCountry) ? ` near ${myCity || myCountry}` : ""}
         </p>
 
         {false ? (
