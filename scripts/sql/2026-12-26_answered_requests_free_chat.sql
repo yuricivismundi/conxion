@@ -3,6 +3,9 @@
 --    shared info unlocks it for BOTH sides (was: one follow-up for the asker, teacher locked).
 -- 2) cx_send_inbox_message: no activation (and no active-chat cap) when the thread comes from an accepted
 --    connection or an answered request (info shared, booking/hosting/trip/activity accepted).
+-- 3) Groups: members can post in a discussion group (only the organiser in a broadcast group). Before, a new
+--    group could never get its first message ("thread_not_accepted"). Group and event chats never use
+--    conversation starts; group daily caps (cx_check_group_message_allowed) apply.
 -- Based on the 2026-06-21 baseline definitions. Safe to re-run.
 
 CREATE OR REPLACE FUNCTION public.cx_thread_message_unlocked(p_thread_id uuid, p_user_id uuid) RETURNS boolean
@@ -28,6 +31,17 @@ CREATE OR REPLACE FUNCTION public.cx_thread_message_unlocked(p_thread_id uuid, p
         and e.status = 'published'
         and coalesce(e.hidden_by_admin, false) = false
         and em.status in ('host', 'going', 'waitlist')
+    ) as ok
+  ),
+  group_thread_access as (
+    select exists (
+      select 1
+      from public.threads t
+      join public.groups g on g.id = t.group_id
+      join public.group_members gm on gm.group_id = g.id and gm.user_id = p_user_id
+      where t.id = p_thread_id
+        and t.thread_type = 'group'
+        and (g.chat_mode = 'discussion' or g.host_user_id = p_user_id)
     ) as ok
   ),
   service_inquiry_state as (
@@ -110,6 +124,7 @@ CREATE OR REPLACE FUNCTION public.cx_thread_message_unlocked(p_thread_id uuid, p
     and not (select has_blocked_connection from unlock_sources)
     and (
       (select ok from event_thread_access)
+      or (select ok from group_thread_access)
       or (select service_active from service_inquiry_state)
       or (select requester_free_followup from service_inquiry_state)
       or (select has_non_service_unlock_context from unlock_sources)
@@ -274,8 +289,14 @@ begin
     raise exception 'thread_not_accepted';
   end if;
 
-  -- Answered requests and accepted connections chat for free: no activation, no active-chat cap.
+  -- Group chats: broadcast rule + daily caps.
+  if v_thread.thread_type = 'group' and v_thread.group_id is not null then
+    perform public.cx_check_group_message_allowed(v_thread.group_id, v_user);
+  end if;
+
+  -- Answered requests, accepted connections, groups and event chats: no activation, no active-chat cap.
   v_request_open := v_connection.id is not null
+    or coalesce(v_thread.thread_type, '') in ('group', 'event')
     or exists (
       select 1
       from public.thread_contexts tc

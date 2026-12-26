@@ -223,11 +223,30 @@ function GroupDetail() {
         p_connection_id: null,
         p_body: body,
       });
-      if (!error && data) {
-        setMessages((prev) => [...prev, { id: data as string, senderId: meId ?? "", body, createdAt: new Date().toISOString() }]);
-        setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+      if (error || !data) {
+        // Before, a refused message just vanished from the box. Put it back and say why.
+        const code = (error?.message ?? "").toLowerCase();
+        setMsgBody(body);
+        toast(
+          code.includes("broadcast")
+            ? "Only the organiser posts in this group."
+            : code.includes("daily_limit")
+              ? "You've reached today's message limit for this group."
+              : code.includes("not_accepted") || code.includes("permission")
+                ? "You can't post in this group."
+                : "Message not sent. Try again.",
+          "error"
+        );
+        return;
       }
-    } catch { /* ignore */ } finally {
+      const payload = data as { messageThreadId?: string } | string;
+      const messageId = typeof payload === "string" ? payload : `local-${Date.now()}`;
+      setMessages((prev) => [...prev, { id: messageId, senderId: meId ?? "", body, createdAt: new Date().toISOString() }]);
+      setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+    } catch {
+      setMsgBody(body);
+      toast("Message not sent. Check your connection and try again.", "error");
+    } finally {
       setMsgSending(false);
     }
   }
