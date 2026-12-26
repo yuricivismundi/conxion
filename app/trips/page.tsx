@@ -1016,6 +1016,8 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
             </div>
 
             <div className="flex flex-col gap-3 border-t border-white/10 bg-black/18 px-4 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-6">
+              {/* The X closes the sheet; a second "Cancel" only when there's nothing else to press (locked trip). */}
+              {editingTripId && editingTripRequestCount > 0 ? (
               <button
                 type="button"
                 onClick={() => {
@@ -1026,8 +1028,9 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
                 }}
                 className="min-h-[44px] rounded-2xl border border-white/12 bg-white/[0.04] px-5 text-sm font-semibold text-white/75 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
               >
-                Cancel
+                Close
               </button>
+              ) : null}
               {editingTripId && editingTripRequestCount > 0 ? null : (
                 <button
                   type="button"
