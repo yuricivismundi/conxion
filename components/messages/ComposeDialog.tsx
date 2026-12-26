@@ -114,15 +114,6 @@ export default function ComposeDialog({
             )}
           </div>
 
-          <div className="mt-4 flex justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-full border border-white/15 px-4 py-2 text-xs font-bold uppercase tracking-widest text-white/70 hover:text-white"
-            >
-              Close
-            </button>
-          </div>
         </div>
       </div>
     </div>
