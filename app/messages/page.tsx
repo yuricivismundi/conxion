@@ -6178,6 +6178,12 @@ function MessagesPageContent() {
     };
   }, [activeThreadContexts]);
 
+  useEffect(() => {
+    if (!bookingCancelConfirmId) return;
+    const timer = window.setTimeout(() => setBookingCancelConfirmId(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [bookingCancelConfirmId]);
+
   async function runBookingCardAction(bookingId: string, action: "accept" | "decline" | "cancel") {
     if (bookingCardBusyId) return;
     if (action === "cancel" && bookingCancelConfirmId !== bookingId) {
@@ -10171,14 +10177,26 @@ function MessagesPageContent() {
 
                 <div className="relative flex items-center gap-2">
                   {canCreateActivity ? (
-                    <button
-                      type="button"
-                      onClick={() => setActivityComposerOpen(true)}
-                      aria-label="Invite to activity"
-                      className="select-none bg-gradient-to-r from-[#00F5FF] via-[#58E9FF] to-[#FF00FF] bg-clip-text text-[22px] font-black uppercase leading-none tracking-[-0.07em] text-transparent opacity-[0.18] transition-opacity hover:opacity-40 sm:text-[28px]"
-                    >
-                      Activity
-                    </button>
+                    <>
+                      {/* Phones have no hover, and the faded word read as a watermark: show a clear button there. */}
+                      <button
+                        type="button"
+                        onClick={() => setActivityComposerOpen(true)}
+                        aria-label="Invite to activity"
+                        className="inline-flex h-9 items-center gap-1 rounded-full border border-[#00F5FF]/30 bg-[#00F5FF]/10 px-3 text-[11px] font-bold text-[#00F5FF] sm:hidden"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">add</span>
+                        Activity
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActivityComposerOpen(true)}
+                        aria-label="Invite to activity"
+                        className="hidden select-none bg-gradient-to-r from-[#00F5FF] via-[#58E9FF] to-[#FF00FF] bg-clip-text text-[28px] font-black uppercase leading-none tracking-[-0.07em] text-transparent opacity-[0.18] transition-opacity hover:opacity-40 sm:block"
+                      >
+                        Activity
+                      </button>
+                    </>
                   ) : null}
                   {threadPrefsInLocalMode ? (
                     <span className="hidden rounded-full border border-cyan-300/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-semibold text-cyan-100 sm:inline-flex">
