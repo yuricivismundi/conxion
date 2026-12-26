@@ -8,7 +8,7 @@ import { getPlanLimits, getPlanIdFromMeta } from "@/lib/billing/limits";
 import { fetchPendingPairConflict } from "@/lib/requests/pending-pair-client";
 import { isPaymentVerified } from "@/lib/verification";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
-import { ADD_PHOTO_HREF, PHOTO_REQUIRED_CODE } from "@/lib/profile/photo-nudge";
+import { ADD_PHOTO_HREF, PHOTO_REQUIRED_CODE, PHOTO_REQUIRED_MESSAGE, PHOTO_REQUIRED_TO_CONNECT, hasProfilePhoto } from "@/lib/profile/photo-nudge";
 
 // ─── Hardcoded reason list ────────────────────────────────────────────────────
 
@@ -99,6 +99,7 @@ export default function DarkConnectModal({
     setMessage("");
     setMessageOpen(false);
     setError(null);
+    setNeedsPhoto(false);
     setPendingWarning(null);
     void supabase.auth.getUser().then(({ data }) => {
       setIsSelf(!!data.user && data.user.id === targetUserId);
@@ -123,9 +124,15 @@ export default function DarkConnectModal({
         if (!user) return;
         const { data: profileRow } = await supabase
           .from("profiles")
-          .select("verified,verified_label")
+          .select("verified,verified_label,avatar_url,avatar_path")
           .eq("user_id", user.id)
           .maybeSingle();
+        // Say it before they pick: a request without a photo is refused by the server anyway
+        // (they used to tap "Start ConXion" and only then learn a photo was needed).
+        if (PHOTO_REQUIRED_TO_CONNECT && !hasProfilePhoto((profileRow ?? null) as { avatar_url?: string | null; avatar_path?: string | null } | null)) {
+          setNeedsPhoto(true);
+          setError(PHOTO_REQUIRED_MESSAGE);
+        }
         const isVerified = isPaymentVerified((profileRow ?? null) as Record<string, unknown> | null);
         const planId = getPlanIdFromMeta(user.user_metadata ?? {}, isVerified);
         const limits = getPlanLimits(planId);
@@ -355,7 +362,7 @@ export default function DarkConnectModal({
         <div className="flex flex-col gap-2 border-t border-white/[0.07] px-5 py-4">
           <button
             type="button"
-            disabled={!selectedReason || sending || Boolean(pendingWarning) || atLimit || isSelf}
+            disabled={!selectedReason || sending || Boolean(pendingWarning) || atLimit || isSelf || needsPhoto}
             onClick={() => void handleSend()}
             className="h-12 w-full rounded-2xl text-sm font-bold tracking-wide text-[#040a0f] disabled:opacity-40 transition-all hover:brightness-110 hover:scale-[1.01] active:scale-[0.99]"
             style={{ backgroundImage: "linear-gradient(90deg, #0df2f2 0%, #7c3aff 50%, #ff00ff 100%)" }}
