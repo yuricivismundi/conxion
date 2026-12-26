@@ -10818,6 +10818,17 @@ function MessagesPageContent() {
                             shownStatus === "declined" || shownStatus === "cancelled" ? "text-rose-300" :
                             shownStatus === "expired" ? "text-white/40" :
                             "text-amber-300";
+                          // "Declined" / "cancelled" updates: one quiet line. As full cards they repeated the request card
+                          // right above them, which already shows the new status.
+                          if ((messageStatusTag === "declined" || messageStatusTag === "cancelled") && bBodyText) {
+                            return (
+                              <div key={row.key} ref={(node) => { messageRefs.current[message.id] = node; }} className="flex justify-center px-2">
+                                <p className="rounded-full bg-white/[0.04] px-3 py-1.5 text-center text-[11px] leading-snug text-white/45">
+                                  {bBodyText} <span className="text-white/25">· {formatTime(message.createdAt)}</span>
+                                </p>
+                              </div>
+                            );
+                          }
                           return (
                             <div key={row.key} ref={(node) => { messageRefs.current[message.id] = node; }} className="mx-auto w-full max-w-lg">
                               <div className="relative overflow-hidden rounded-2xl border border-violet-400/20 bg-[#1a1025] p-4">
