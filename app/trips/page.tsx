@@ -754,7 +754,7 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
                 <div className="rounded-[28px] border border-dashed border-white/12 bg-[linear-gradient(180deg,rgba(255,255,255,0.05),rgba(255,255,255,0.02))] p-7">
                   <p className="text-base font-semibold text-white">No active trips yet.</p>
                   <p className="mt-2 max-w-xl text-sm leading-6 text-white/60">
-                    Create a trip and keep the destination, dates, purpose, and description directly visible from here.
+                    Going somewhere to dance? Add your trip so dancers and hosts there can find you.
                   </p>
                 </div>
               ) : (

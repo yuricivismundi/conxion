@@ -300,6 +300,9 @@ function ActivityPageContent() {
           ? null
           : { href: "/events/new", icon: "add", label: "Create event" };
 
+  // Trips and Groups put two filters and a search next to the button: on phones it's just "+" (the label pushed it over the search).
+  const compactCreateOnPhone = activeTab === "trips" || activeTab === "groups";
+
   // Reset when tab changes so the button isn't locked prematurely
   const prevTab = useRef(activeTab);
   if (prevTab.current !== activeTab) {
@@ -445,10 +448,11 @@ function ActivityPageContent() {
                 {isLocked ? (
                   <div className="group relative inline-flex">
                     <span
-                      className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-black text-white/35 bg-white/10"
+                      aria-label={primaryAction.label}
+                      className={`inline-flex shrink-0 cursor-not-allowed items-center justify-center gap-2 whitespace-nowrap rounded-full py-2 text-sm font-black text-white/35 bg-white/10 ${compactCreateOnPhone ? "px-2.5 sm:px-4" : "px-4"}`}
                     >
                       <span className="material-symbols-outlined text-[18px]">lock</span>
-                      {primaryAction.label}
+                      <span className={compactCreateOnPhone ? "hidden sm:inline" : undefined}>{primaryAction.label}</span>
                     </span>
                     <span className="pointer-events-none absolute bottom-full left-1/2 z-[200] mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#1a1a2e] border border-white/10 px-3 py-1.5 text-[12px] font-semibold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
                       {EARLY_ACCESS_ENABLED ? "Monthly limit reached, resets next month" : "Upgrade to Plus to create more"}
@@ -458,11 +462,12 @@ function ActivityPageContent() {
                   <Link
                     data-tour={activeTab === "trips" ? "tour-create-trip" : "tour-activity-create"}
                     href={primaryAction.href}
-                    className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-black text-[#071116] transition hover:opacity-90"
+                    aria-label={primaryAction.label}
+                    className={`inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full py-2 text-sm font-black text-[#071116] transition hover:opacity-90 ${compactCreateOnPhone ? "px-2.5 sm:px-4" : "px-4"}`}
                     style={{ backgroundImage: "linear-gradient(90deg,#00F5FF 0%,#FF00FF 100%)" }}
                   >
                     <span className="material-symbols-outlined text-[18px]">{primaryAction.icon}</span>
-                    {primaryAction.label}
+                    <span className={compactCreateOnPhone ? "hidden sm:inline" : undefined}>{primaryAction.label}</span>
                   </Link>
                 )}
               </div> : null}
