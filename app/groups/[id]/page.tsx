@@ -129,7 +129,8 @@ function GroupDetail() {
           .from("thread_messages")
           .select("id,sender_id,body,created_at")
           .eq("thread_id", tid)
-          .in("status_tag", ["active", "approved"])
+          // Plain messages have no status_tag (null): filtering on active/approved hid every message after a reload.
+          .or("status_tag.is.null,status_tag.in.(active,approved)")
           .order("created_at", { ascending: true })
           .limit(50);
         if (!cancelled) {
@@ -262,7 +263,8 @@ function GroupDetail() {
         .from("thread_messages")
         .select("id,sender_id,body,created_at")
         .eq("thread_id", threadId)
-        .in("status_tag", ["active", "approved"])
+        // Plain messages have no status_tag (null): filtering on active/approved hid every message after a reload.
+          .or("status_tag.is.null,status_tag.in.(active,approved)")
         .lt("created_at", oldestCreatedAt)
         .order("created_at", { ascending: false })
         .limit(50);
