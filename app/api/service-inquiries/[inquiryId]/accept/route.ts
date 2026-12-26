@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { fetchTeacherInfoBlocks, fetchTeacherInfoProfile } from "@/lib/teacher-info/read-model";
 import { requireServiceInquiryAuth, fetchTeacherProfileSummary, jsonError, singleLineTrimmed } from "@/lib/service-inquiries/server";
 import { emitServiceInquiryEvent, ensureServiceInquiryThread, upsertServiceInquiryContext } from "@/lib/service-inquiries/thread";
 import { fetchServiceInquiryById, fetchServiceInquiryThreadByInquiryId } from "@/lib/service-inquiries/read-model";
 import { SERVICE_INQUIRY_KIND_LABELS } from "@/lib/service-inquiries/types";
+import { notifyServiceInquiryBestEffort } from "@/lib/service-inquiries/notify";
 
 export const runtime = "nodejs";
 
@@ -127,6 +128,19 @@ export async function POST(req: Request, { params }: RouteParams) {
         })),
       },
     });
+
+    // Tell the student their request was answered (bell + email).
+    after(() =>
+      notifyServiceInquiryBestEffort({
+        kind: "info_shared",
+        inquiryId: inquiry.id,
+        threadId,
+        recipientId: inquiry.requesterId,
+        actorId: auth.userId,
+        kindLabel: SERVICE_INQUIRY_KIND_LABELS[inquiry.inquiryKind],
+        detail: introNote,
+      })
+    );
 
     return NextResponse.json({
       ok: true,

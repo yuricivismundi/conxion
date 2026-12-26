@@ -263,7 +263,8 @@ export default function Nav({ title }: NavProps) {
     } catch {
       // ignore sign-out network errors and continue with local redirect.
     }
-    window.location.assign("/auth");
+    // Someone who just logged out most likely logs back in (or switches account): open on Log in.
+    window.location.assign("/auth?mode=login");
   }
 
   const activeTab = (() => {

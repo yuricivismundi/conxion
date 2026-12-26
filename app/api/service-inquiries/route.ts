@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { teachesOnConxion } from "@/lib/teacher-info/roles";
 import { fetchTeacherInfoProfile } from "@/lib/teacher-info/read-model";
 import { countServiceInquiriesThisMonth, SERVICE_INQUIRY_MONTHLY_LIMIT } from "@/lib/service-inquiries/read-model";
 import { requireServiceInquiryAuth, jsonError, singleLineTrimmed } from "@/lib/service-inquiries/server";
 import { ensureServiceInquiryThread, upsertServiceInquiryContext, emitServiceInquiryEvent } from "@/lib/service-inquiries/thread";
-import { isServiceInquiryKind, isServiceInquiryRequesterType, normalizeServiceInquiryRow } from "@/lib/service-inquiries/types";
+import { isServiceInquiryKind, isServiceInquiryRequesterType, normalizeServiceInquiryRow, SERVICE_INQUIRY_KIND_LABELS } from "@/lib/service-inquiries/types";
+import { notifyServiceInquiryBestEffort } from "@/lib/service-inquiries/notify";
 import { findPendingPairRequestConflict } from "@/lib/requests/pending-pair-conflicts";
 import { encodeCursor, decodeCursor, validatePaginationLimit, PaginationResponse } from "@/lib/pagination/cursor";
 import { getBillingAccountStateForUserId } from "@/lib/billing/account-state";
@@ -194,6 +195,19 @@ export async function POST(req: Request) {
         inquiry_kind: inquiry.inquiryKind,
       },
     });
+
+    // Bell + email for the teacher (the request used to show up only in Messages).
+    after(() =>
+      notifyServiceInquiryBestEffort({
+        kind: "request",
+        inquiryId: inquiry.id,
+        threadId,
+        recipientId: recipientUserId,
+        actorId: auth.userId,
+        kindLabel: SERVICE_INQUIRY_KIND_LABELS[inquiry.inquiryKind],
+        detail: inquiry.requesterMessage,
+      })
+    );
 
     return NextResponse.json({
       ok: true,
