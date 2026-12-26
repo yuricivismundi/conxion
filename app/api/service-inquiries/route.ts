@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { hasTeacherBadgeRole } from "@/lib/teacher-info/roles";
+import { teachesOnConxion } from "@/lib/teacher-info/roles";
 import { fetchTeacherInfoProfile } from "@/lib/teacher-info/read-model";
 import { countServiceInquiriesThisMonth, SERVICE_INQUIRY_MONTHLY_LIMIT } from "@/lib/service-inquiries/read-model";
 import { requireServiceInquiryAuth, jsonError, singleLineTrimmed } from "@/lib/service-inquiries/server";
@@ -120,7 +120,7 @@ export async function POST(req: Request) {
     const recipientRoles = Array.isArray((recipientProfileRes.data as { roles?: unknown }).roles)
       ? ((recipientProfileRes.data as { roles?: unknown }).roles as unknown[]).filter((item): item is string => typeof item === "string")
       : [];
-    if (!hasTeacherBadgeRole(recipientRoles)) {
+    if (!(await teachesOnConxion(auth.serviceClient as never, recipientUserId, recipientRoles))) {
       return jsonError("This profile is not accepting professional teacher inquiries.", 400);
     }
     const recipientTeacherProfile = await fetchTeacherInfoProfile(auth.serviceClient, recipientUserId);

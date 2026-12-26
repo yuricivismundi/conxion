@@ -717,6 +717,7 @@ function ConnectionsPageContent() {
   const [cityEvents, setCityEvents] = useState<Array<{ id: string; title: string; city: string | null; country: string | null; starts_at: string | null; ends_at: string | null; venue_name: string | null; styles: string[] | null; event_type: string | null; visibility: string | null }>>([]);
   const [loadingCityEvents, setLoadingCityEvents] = useState(false);
   const [activeTeacherIds, setActiveTeacherIds] = useState<Set<string>>(new Set());
+  const [teacherLabelIds, setTeacherLabelIds] = useState<Set<string>>(new Set());
 
   const [uiError, setUiError] = useState<string | null>(null);
   const [uiInfo, setUiInfo] = useState<string | null>(null);
@@ -2901,13 +2902,15 @@ function ConnectionsPageContent() {
     let cancelled = false;
     supabase
       .from("teacher_profiles")
-      .select("user_id,is_public,teacher_profile_enabled")
+      .select("user_id,is_public,teacher_profile_enabled,page_label")
       .eq("is_public", true)
       .eq("teacher_profile_enabled", true)
       .then(({ data }) => {
         if (cancelled || !data) return;
-        const ids = new Set((data as Array<{ user_id: string }>).map((r) => r.user_id).filter(Boolean));
-        setActiveTeacherIds(ids);
+        const rows = data as Array<{ user_id: string; page_label?: string | null }>;
+        setActiveTeacherIds(new Set(rows.map((r) => r.user_id).filter(Boolean)));
+        // A live Dance Page labelled "Teacher" counts as a teacher even without the Teacher role.
+        setTeacherLabelIds(new Set(rows.filter((r) => r.page_label === "Teacher").map((r) => r.user_id)));
       });
     return () => { cancelled = true; };
   }, []);
@@ -2916,9 +2919,9 @@ function ConnectionsPageContent() {
   const teachers = useMemo(() => {
     // Only teachers with a live Dance Page and a photo: students book people they can see.
     return members.filter((m) =>
-      m.roles.some((r) => r.toLowerCase() === "teacher") && activeTeacherIds.has(m.id) && Boolean(m.photoUrl)
+      (m.roles.some((r) => r.toLowerCase() === "teacher") || teacherLabelIds.has(m.id)) && activeTeacherIds.has(m.id) && Boolean(m.photoUrl)
     );
-  }, [members, activeTeacherIds]);
+  }, [members, activeTeacherIds, teacherLabelIds]);
 
   const paginatedTeachers = useMemo(
     () => teachers.slice((membersPage - 1) * DISCOVER_PAGE_SIZE, membersPage * DISCOVER_PAGE_SIZE),

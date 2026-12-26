@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
-import { hasTeacherBadgeRole } from "@/lib/teacher-info/roles";
+import { teachesOnConxion } from "@/lib/teacher-info/roles";
 import { fetchTeacherInfoProfile } from "@/lib/teacher-info/read-model";
 
 export const runtime = "nodejs";
@@ -32,7 +32,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
     const roles = Array.isArray((profileRes.data as { roles?: unknown }).roles)
       ? ((profileRes.data as { roles?: unknown }).roles as unknown[]).filter((item): item is string => typeof item === "string")
       : [];
-    if (!hasTeacherBadgeRole(roles)) {
+    if (!(await teachesOnConxion(serviceClient as never, normalizedUserId, roles))) {
       return NextResponse.json({ ok: true, enabled: false });
     }
 

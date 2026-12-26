@@ -6,7 +6,7 @@ import {
   formatShortTime,
   isDateWithinNextThreeMonths,
 } from "@/lib/teacher-bookings";
-import { hasTeacherBadgeRole } from "@/lib/teacher-info/roles";
+import { teachesOnConxion } from "@/lib/teacher-info/roles";
 import { canUseTeacherProfile } from "@/lib/teacher-profile/access";
 import { isPaymentVerified } from "@/lib/verification";
 
@@ -47,7 +47,7 @@ export async function GET(req: Request) {
     const roles = Array.isArray((profileRes.data as { roles?: unknown }).roles)
       ? ((profileRes.data as { roles?: unknown }).roles as unknown[]).filter((item): item is string => typeof item === "string")
       : [];
-    if (!hasTeacherBadgeRole(roles)) {
+    if (!(await teachesOnConxion(service as never, teacherId, roles))) {
       return NextResponse.json({ ok: false, error: "Teacher not found." }, { status: 404 });
     }
 
