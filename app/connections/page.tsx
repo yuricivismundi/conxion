@@ -5397,7 +5397,14 @@ function ConnectionsPageContent() {
                       <input
                         type="date"
                         value={hostingModal.arrivalDate}
-                        onChange={(e) => setHostingModal((prev) => ({ ...prev, arrivalDate: e.target.value }))}
+                        min={new Date().toLocaleDateString("en-CA")}
+                        onChange={(e) =>
+                          setHostingModal((prev) => ({
+                            ...prev,
+                            arrivalDate: e.target.value,
+                            departureDate: prev.departureDate && e.target.value && prev.departureDate < e.target.value ? "" : prev.departureDate,
+                          }))
+                        }
                         className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-sm text-white outline-none focus:border-[#0df2f2]/30 focus:bg-white/[0.06] transition"
                       />
                     </div>
@@ -5406,6 +5413,7 @@ function ConnectionsPageContent() {
                       <input
                         type="date"
                         value={hostingModal.departureDate}
+                        min={hostingModal.arrivalDate || new Date().toLocaleDateString("en-CA")}
                         disabled={hostingModal.departureFlexible}
                         onChange={(e) => setHostingModal((prev) => ({ ...prev, departureDate: e.target.value }))}
                         className="w-full rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-sm text-white outline-none focus:border-[#0df2f2]/30 focus:bg-white/[0.06] transition disabled:cursor-not-allowed disabled:opacity-40"
@@ -5414,7 +5422,6 @@ function ConnectionsPageContent() {
                         <input
                           type="checkbox"
                           checked={hostingModal.departureFlexible}
-                          disabled={Boolean(hostingModal.departureDate)}
                           onChange={(e) => setHostingModal((prev) => ({ ...prev, departureFlexible: e.target.checked, departureDate: e.target.checked ? "" : prev.departureDate }))}
                           className="h-3.5 w-3.5 rounded accent-[#0df2f2] disabled:cursor-not-allowed disabled:opacity-40"
                         />

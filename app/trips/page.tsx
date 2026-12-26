@@ -960,7 +960,15 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
                   <input
                     type="date"
                     value={tripForm.startDate}
-                    onChange={(event) => setTripForm((prev) => ({ ...prev, startDate: event.target.value }))}
+                    min={new Date().toLocaleDateString("en-CA")}
+                    onChange={(event) =>
+                      setTripForm((prev) => ({
+                        ...prev,
+                        startDate: event.target.value,
+                        // Picking an arrival after the departure clears the departure instead of failing on Create.
+                        endDate: prev.endDate && event.target.value && prev.endDate < event.target.value ? "" : prev.endDate,
+                      }))
+                    }
                     disabled={editingTripRequestCount > 0}
                     className="dark-calendar-input w-full rounded-2xl border border-white/10 bg-[#0b1012] px-4 py-3 text-sm text-white outline-none transition focus:border-[#00F5FF]/45 focus:ring-2 focus:ring-[#00F5FF]/12 disabled:cursor-not-allowed disabled:opacity-40"
                   />
@@ -971,6 +979,7 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
                   <input
                     type="date"
                     value={tripForm.endDate}
+                    min={tripForm.startDate || new Date().toLocaleDateString("en-CA")}
                     onChange={(event) => setTripForm((prev) => ({ ...prev, endDate: event.target.value }))}
                     disabled={editingTripRequestCount > 0}
                     className="dark-calendar-input w-full rounded-2xl border border-white/10 bg-[#0b1012] px-4 py-3 text-sm text-white outline-none transition focus:border-[#00F5FF]/45 focus:ring-2 focus:ring-[#00F5FF]/12 disabled:cursor-not-allowed disabled:opacity-40"
