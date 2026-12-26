@@ -6470,9 +6470,12 @@ function MessagesPageContent() {
           })
         );
 
-        await refreshMessagingSummary();
-        // The server posts the "accepted / declined / cancelled" card: load it (before the info line, which a load clears).
-        if (context.contextTag === "teacher_booking" && activeThreadToken) await loadThreadByToken(activeThreadToken, meId);
+        // The server posts the "accepted / declined / cancelled" line: load it (before the info line, which a load clears).
+        // Both refreshes run together.
+        await Promise.all([
+          refreshMessagingSummary(),
+          context.contextTag === "teacher_booking" && activeThreadToken ? loadThreadByToken(activeThreadToken, meId) : Promise.resolve(),
+        ]);
 
         setThreadInfo(
           context.contextTag === "activity"

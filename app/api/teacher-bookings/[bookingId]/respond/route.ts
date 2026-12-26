@@ -65,22 +65,24 @@ export async function POST(req: Request, { params }: RouteParams) {
         .update({ status: "declined", declined_at: nowIso } as never)
         .eq("id", booking.id);
       if (declineRes.error) throw declineRes.error;
-      await reopenTeacherSlotIfFree({ serviceClient: auth.serviceClient, availabilityId: booking.availability_id, teacherId: booking.teacher_id, exceptBookingId: booking.id });
-
-      const teacherProfileRes = await auth.serviceClient
-        .from("profiles")
-        .select("display_name")
-        .eq("user_id", auth.userId)
-        .maybeSingle();
+      // Independent steps together (slot back, teacher's name, the chat), then the chat updates together.
+      const [, teacherProfileRes, threadId] = await Promise.all([
+        reopenTeacherSlotIfFree({ serviceClient: auth.serviceClient, availabilityId: booking.availability_id, teacherId: booking.teacher_id, exceptBookingId: booking.id }),
+        auth.serviceClient.from("profiles").select("display_name").eq("user_id", auth.userId).maybeSingle(),
+        ensureTeacherBookingThread({ serviceClient: auth.serviceClient, teacherId: booking.teacher_id, studentId: booking.student_id, actorUserId: auth.userId }).catch(() => null),
+      ]);
       const tName = asString((teacherProfileRes.data as { display_name?: string } | null)?.display_name) || "Teacher";
       after(() => notifyTeacherBookingBestEffort({ kind: "declined", bookingId: booking.id, actorUserId: auth.userId }));
 
-      // Best-effort: emit declined event to thread
-      try {
-        const threadId = await ensureTeacherBookingThread({ serviceClient: auth.serviceClient, teacherId: booking.teacher_id, studentId: booking.student_id, actorUserId: auth.userId });
-        await upsertTeacherBookingContext({ serviceClient: auth.serviceClient, threadId, meta: { bookingId: booking.id, teacherId: booking.teacher_id, studentId: booking.student_id, serviceType: booking.service_type, sessionDate: booking.session_date, sessionTime: booking.session_time, durationMin: booking.duration_min, note: booking.note }, statusTag: "declined" });
-        await emitTeacherBookingEvent({ serviceClient: auth.serviceClient, threadId, senderId: auth.userId, body: `${tName} declined the booking request for ${formatShortDate(booking.session_date)} at ${formatShortTime(booking.session_time)}.`, statusTag: "declined", metadata: { booking_id: booking.id } });
-      } catch { /* non-fatal */ }
+      // Best-effort: the chat's request bar and the "declined" line
+      if (threadId) {
+        try {
+          await Promise.all([
+            upsertTeacherBookingContext({ serviceClient: auth.serviceClient, threadId, meta: { bookingId: booking.id, teacherId: booking.teacher_id, studentId: booking.student_id, serviceType: booking.service_type, sessionDate: booking.session_date, sessionTime: booking.session_time, durationMin: booking.duration_min, note: booking.note }, statusTag: "declined" }),
+            emitTeacherBookingEvent({ serviceClient: auth.serviceClient, threadId, senderId: auth.userId, body: `${tName} declined the booking request for ${formatShortDate(booking.session_date)} at ${formatShortTime(booking.session_time)}.`, statusTag: "declined", metadata: { booking_id: booking.id } }),
+          ]);
+        } catch { /* non-fatal */ }
+      }
 
       return NextResponse.json({ ok: true, status: "declined" });
     }
@@ -151,8 +153,10 @@ export async function POST(req: Request, { params }: RouteParams) {
     // Best-effort: emit accepted event to thread
     try {
       const threadId = await ensureTeacherBookingThread({ serviceClient: auth.serviceClient, teacherId: booking.teacher_id, studentId: booking.student_id, actorUserId: auth.userId });
-      await upsertTeacherBookingContext({ serviceClient: auth.serviceClient, threadId, meta: { bookingId: booking.id, teacherId: booking.teacher_id, studentId: booking.student_id, serviceType: booking.service_type, sessionDate: booking.session_date, sessionTime: booking.session_time, durationMin: booking.duration_min, note: booking.note }, statusTag: "accepted" });
-      await emitTeacherBookingEvent({ serviceClient: auth.serviceClient, threadId, senderId: auth.userId, body: `${teacherName} accepted the booking for ${formatShortDate(booking.session_date)} at ${formatShortTime(booking.session_time)}.`, statusTag: "accepted", metadata: { booking_id: booking.id, calendar_url: calendarUrl } });
+      await Promise.all([
+        upsertTeacherBookingContext({ serviceClient: auth.serviceClient, threadId, meta: { bookingId: booking.id, teacherId: booking.teacher_id, studentId: booking.student_id, serviceType: booking.service_type, sessionDate: booking.session_date, sessionTime: booking.session_time, durationMin: booking.duration_min, note: booking.note }, statusTag: "accepted" }),
+        emitTeacherBookingEvent({ serviceClient: auth.serviceClient, threadId, senderId: auth.userId, body: `${teacherName} accepted the booking for ${formatShortDate(booking.session_date)} at ${formatShortTime(booking.session_time)}.`, statusTag: "accepted", metadata: { booking_id: booking.id, calendar_url: calendarUrl } }),
+      ]);
     } catch { /* non-fatal */ }
 
     // Best-effort: schedule reference prompts for after the session date

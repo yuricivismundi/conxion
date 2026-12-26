@@ -60,28 +60,28 @@ export async function POST(req: Request, { params }: RouteParams) {
       .eq("id", booking.id);
     if (cancelRes.error) throw cancelRes.error;
 
-    // Pending or accepted: the slot was locked for this booking, so give it back.
-    await reopenTeacherSlotIfFree({ serviceClient: auth.serviceClient, availabilityId: booking.availability_id, teacherId: booking.teacher_id, exceptBookingId: booking.id });
-
-    // Notify the other party
-    const otherUserId = isTeacher ? booking.student_id : booking.teacher_id;
-    const actorProfileRes = await auth.serviceClient
-      .from("profiles")
-      .select("display_name")
-      .eq("user_id", auth.userId)
-      .maybeSingle();
+    // Independent steps run together (one after another they took ~3 s):
+    // give the slot back (it was locked for this booking), read the actor's name, find the chat.
+    const [, actorProfileRes, threadId] = await Promise.all([
+      reopenTeacherSlotIfFree({ serviceClient: auth.serviceClient, availabilityId: booking.availability_id, teacherId: booking.teacher_id, exceptBookingId: booking.id }),
+      auth.serviceClient.from("profiles").select("display_name").eq("user_id", auth.userId).maybeSingle(),
+      ensureTeacherBookingThread({ serviceClient: auth.serviceClient, teacherId: booking.teacher_id, studentId: booking.student_id, actorUserId: auth.userId }).catch(() => null),
+    ]);
     const actorName = asString((actorProfileRes.data as { display_name?: string } | null)?.display_name) || (isTeacher ? "Teacher" : "Student");
     const dateLabel = formatShortDate(booking.session_date);
     const timeLabel = formatShortTime(booking.session_time);
 
     after(() => notifyTeacherBookingBestEffort({ kind: "cancelled", bookingId: booking.id, actorUserId: auth.userId }));
 
-    // Best-effort: emit cancelled event to thread
-    try {
-      const threadId = await ensureTeacherBookingThread({ serviceClient: auth.serviceClient, teacherId: booking.teacher_id, studentId: booking.student_id, actorUserId: auth.userId });
-      await upsertTeacherBookingContext({ serviceClient: auth.serviceClient, threadId, meta: { bookingId: booking.id, teacherId: booking.teacher_id, studentId: booking.student_id, serviceType: booking.service_type, sessionDate: booking.session_date, sessionTime: booking.session_time, durationMin: booking.duration_min ?? null, note: booking.note ?? null }, statusTag: "cancelled" });
-      await emitTeacherBookingEvent({ serviceClient: auth.serviceClient, threadId, senderId: auth.userId, body: `${actorName} cancelled the booking for ${dateLabel} at ${timeLabel}.`, statusTag: "cancelled", metadata: { booking_id: booking.id } });
-    } catch { /* non-fatal */ }
+    // Best-effort: the chat's request bar and the "cancelled" line
+    if (threadId) {
+      try {
+        await Promise.all([
+          upsertTeacherBookingContext({ serviceClient: auth.serviceClient, threadId, meta: { bookingId: booking.id, teacherId: booking.teacher_id, studentId: booking.student_id, serviceType: booking.service_type, sessionDate: booking.session_date, sessionTime: booking.session_time, durationMin: booking.duration_min ?? null, note: booking.note ?? null }, statusTag: "cancelled" }),
+          emitTeacherBookingEvent({ serviceClient: auth.serviceClient, threadId, senderId: auth.userId, body: `${actorName} cancelled the booking for ${dateLabel} at ${timeLabel}.`, statusTag: "cancelled", metadata: { booking_id: booking.id } }),
+        ]);
+      } catch { /* non-fatal */ }
+    }
 
     return NextResponse.json({ ok: true, status: "cancelled" });
   } catch (error) {
