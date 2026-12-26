@@ -408,6 +408,17 @@ function GroupDetail() {
 
               {/* Action buttons */}
               <div className="flex shrink-0 items-center gap-2">
+                {/* Phones: the invite panel sits below the whole discussion, so a new group had no visible next step. */}
+                {isHost && group.inviteToken ? (
+                  <button
+                    type="button"
+                    onClick={() => void copyInviteLink()}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-fuchsia-400/30 bg-fuchsia-500/[0.1] px-3 text-sm font-semibold text-fuchsia-100 lg:hidden"
+                  >
+                    <span className="material-symbols-outlined text-[17px]">{inviteCopied ? "check" : "link"}</span>
+                    {inviteCopied ? "Copied" : "Invite"}
+                  </button>
+                ) : null}
                 {isHost && (
                   <Link
                     href={`/groups/${group.id}/edit`}
