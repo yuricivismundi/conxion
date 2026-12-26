@@ -513,7 +513,8 @@ export default function AccountSettingsPage() {
               <Link href={me ? `/profile/${me.userId}` : "/me/edit"} className="hidden sm:block rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-xs font-semibold text-white/70 hover:text-white transition-colors text-center">
                 View profile
               </Link>
-              <button type="button" onClick={() => void handleLogOut()} disabled={loggingOut} className="rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-white/50 hover:text-white/80 transition-colors disabled:opacity-50 min-h-[44px] sm:min-h-0">
+              {/* Phones: "Log out" is at the bottom; a bare icon next to the name was easy to hit by mistake. */}
+              <button type="button" onClick={() => void handleLogOut()} disabled={loggingOut} className="hidden rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-white/50 hover:text-white/80 transition-colors disabled:opacity-50 sm:block">
                 {loggingOut ? "…" : <span className="material-symbols-outlined sm:hidden text-[18px]">logout</span>}
                 <span className="hidden sm:inline">{loggingOut ? "Logging out…" : "Log out"}</span>
               </button>
