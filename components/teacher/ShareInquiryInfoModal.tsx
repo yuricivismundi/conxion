@@ -120,7 +120,7 @@ export default function ShareInquiryInfoModal({
                     </span>
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold text-white">{block.title}</span>
-                      <span className="mt-1 line-clamp-2 block text-xs text-slate-400">{getTeacherInfoTemplateText(block) || "Quick template"}</span>
+                      <span className="mt-1 line-clamp-2 text-xs text-slate-400">{getTeacherInfoTemplateText(block) || "Quick template"}</span>
                       {attachment ? <span className="mt-1 block text-[11px] font-medium text-cyan-100/85">Includes attachment: {attachment.name}</span> : null}
                     </span>
                   </button>
