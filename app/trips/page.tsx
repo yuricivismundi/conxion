@@ -69,6 +69,15 @@ const EMPTY_TRIP_FORM: TripFormState = {
   note: "",
 };
 
+/** A trip still marked active in the database but already over (June trip in December) is past, not "live". */
+function isTripLive(trip: { status: string; endDate: string }) {
+  if (trip.status !== "active") return false;
+  if (!trip.endDate) return true;
+  const now = new Date();
+  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return trip.endDate.slice(0, 10) >= todayKey;
+}
+
 function formatDateCompact(value: string | null | undefined) {
   if (!value) return "TBD";
   const [year, month, day] = value.split("-").map((part) => Number.parseInt(part, 10));
@@ -172,7 +181,7 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
         .order("start_date", { ascending: true })
         .limit(200);
 
-    let result = await buildQuery("id,destination_city,destination_country,start_date,end_date,purpose,status,created_at");
+    const result = await buildQuery("id,destination_city,destination_country,start_date,end_date,purpose,status,created_at");
 
     if (result.error) {
       setError(result.error.message);
@@ -237,7 +246,7 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
   const filteredTrips = useMemo(() => {
     const queryText = effectiveQuery.trim().toLowerCase();
     return trips.filter((trip) => {
-      const isActive = trip.status === "active";
+      const isActive = isTripLive(trip);
       if (effectiveStatusFilter === "active" && !isActive) return false;
       if (effectiveStatusFilter === "past" && isActive) return false;
       if (effectivePurposeFilter !== "all" && travelIntentReasonLabel(trip.purpose) !== effectivePurposeFilter) return false;
@@ -250,8 +259,8 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
       ].filter(Boolean).join(" ").toLowerCase().includes(queryText);
     });
   }, [effectivePurposeFilter, effectiveQuery, trips, effectiveStatusFilter]);
-  const activeTrips = useMemo(() => filteredTrips.filter((trip) => trip.status === "active"), [filteredTrips]);
-  const pastTrips = useMemo(() => filteredTrips.filter((trip) => trip.status !== "active"), [filteredTrips]);
+  const activeTrips = useMemo(() => filteredTrips.filter((trip) => isTripLive(trip)), [filteredTrips]);
+  const pastTrips = useMemo(() => filteredTrips.filter((trip) => !isTripLive(trip)), [filteredTrips]);
   const tripsCreatedThisMonth = useMemo(() => trips.filter((trip) => isThisUtcMonth(trip.createdAt)).length, [trips]);
   const totalActiveTripsPages = useMemo(() => Math.max(1, Math.ceil(activeTrips.length / TRIPS_PAGE_SIZE)), [activeTrips.length]);
   const totalPastTripsPages = useMemo(() => Math.max(1, Math.ceil(pastTrips.length / TRIPS_PAGE_SIZE)), [pastTrips.length]);
@@ -730,7 +739,7 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
                     disabled={!canCreate}
                     className="inline-flex min-h-[38px] items-center justify-center rounded-full px-4 text-xs font-black uppercase tracking-[0.12em] text-[#0A0A0A] transition disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35"
                     style={canCreate ? { backgroundImage: "linear-gradient(90deg,#00F5FF 0%, #FF00FF 100%)" } : undefined}
-                    title={canCreate ? "Create trip" : `You already have ${activeTrips.length} active trip${activeTrips.length === 1 ? "" : "s"}. Delete or archive one first.`}
+                    title={canCreate ? "Create trip" : `You've used your ${tripLimit} trips for this month.`}
                   >
                     Create trip
                   </button>
@@ -828,7 +837,7 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
                   <h2 className="mt-2 text-[28px] font-black tracking-tight text-white">{editingTripId ? "Edit trip" : "Create trip"}</h2>
                   {!editingTripId ? (
                     <p className="mt-2 max-w-md text-sm leading-6 text-white/68">
-                      Compact publish flow with the same trip-purpose values already used in traveller discovery.
+                      Say where you&apos;re going. Dancers and hosts there can find you and say hi.
                     </p>
                   ) : null}
                 </div>

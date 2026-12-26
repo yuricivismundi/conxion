@@ -112,6 +112,18 @@ body.modal-open {
   white-space: nowrap;
   direction: ltr;
 }
+
+/* Icon rules (this one and Google's Material Symbols sheet, which loads after the app CSS) sit outside
+   Tailwind's layers, so they beat the `hidden` utility: icons meant only for desktop (select chevrons,
+   "expand_more") showed on phones too. Two classes win over both; desktop keeps the font's inline-block. */
+.material-symbols-outlined.hidden { display: none; }
+@media (min-width: 40rem) {
+  .material-symbols-outlined.sm\:block,
+  .material-symbols-outlined.sm\:inline,
+  .material-symbols-outlined.sm\:inline-flex { display: inline-block; }
+  .material-symbols-outlined.sm\:hidden { display: none; }
+}
+
 /* Connections card icon scaling */
 /* Connections cards: override Material Symbols size */
 .connections-card .material-symbols-outlined{
