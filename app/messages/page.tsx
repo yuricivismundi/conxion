@@ -1123,7 +1123,7 @@ function threadPreviewFromContext(context: ThreadContextItem) {
     }
     return `${contextLabel} pending.`;
   }
-  if (context.statusTag === "info_shared") return "Information shared. One follow-up is available.";
+  if (context.statusTag === "info_shared") return "Info shared. You can chat freely.";
   if (context.statusTag === "inquiry_followup_pending") return "Follow-up waiting for teacher approval.";
 
   return contextHistorySummary(context);
@@ -1409,6 +1409,12 @@ function enrichThreadWithContext(thread: ThreadRow, contexts: ThreadContextItem[
     isRelationshipPending,
     metaLabel,
     preview: primary && isLivePendingContext(primary) ? threadPreviewFromContext(primary) : thread.preview,
+    // The time next to the preview should be the newer of the last message and the request shown
+    // (a request sent just now showed "1h", the age of the last message).
+    updatedAt:
+      primary && isLivePendingContext(primary) && toTime(primary.updatedAt || primary.createdAt) > toTime(thread.updatedAt)
+        ? primary.updatedAt || primary.createdAt || thread.updatedAt
+        : thread.updatedAt,
     requesterId: partyContext?.requesterId ?? thread.requesterId ?? null,
     recipientId: partyContext?.recipientId ?? thread.recipientId ?? null,
     hasBookingContext: Boolean(bookingContext),
