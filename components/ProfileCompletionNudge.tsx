@@ -13,44 +13,50 @@ type ProfileFields = {
   country: string | null;
   dance_skills: unknown;
   roles: unknown;
+  bio?: string | null;
 };
 
-function calcCompletion(p: ProfileFields): number {
-  let done = 0;
-  if (p.display_name?.trim()) done++;
-  if (p.avatar_url) done++;
-  if (p.city?.trim()) done++;
-  if (p.country?.trim()) done++;
+// Each step says what to do next (the banner said "83% complete" and Edit profile didn't show what was missing).
+function calcCompletion(p: ProfileFields): { pct: number; next: { label: string; href: string } | null } {
   const skills = p.dance_skills && typeof p.dance_skills === "object" ? Object.keys(p.dance_skills) : [];
-  if (skills.length > 0) done++;
   const roles = Array.isArray(p.roles) ? p.roles : [];
-  if (roles.length > 0) done++;
-  return Math.round((done / 6) * 100);
+  const steps: Array<{ done: boolean; label: string; href: string }> = [
+    { done: Boolean(p.display_name?.trim()), label: "Add your name", href: "/me/edit" },
+    { done: Boolean(p.avatar_url), label: "Add a photo", href: "/me/edit?need=photo" },
+    { done: Boolean(p.city?.trim() && p.country?.trim()), label: "Add your city", href: "/me/edit" },
+    { done: skills.length > 0, label: "Add your dance styles", href: "/me/edit" },
+    { done: roles.length > 0, label: "Add your role", href: "/me/edit" },
+    { done: (p.bio ?? "").trim().length >= 40, label: "Write a short About you", href: "/me/edit" },
+  ];
+  const done = steps.filter((step) => step.done).length;
+  const next = steps.find((step) => !step.done) ?? null;
+  return { pct: Math.round((done / steps.length) * 100), next: next ? { label: next.label, href: next.href } : null };
 }
 
 export default function ProfileCompletionNudge() {
   const [pct, setPct] = useState<number | null>(null);
-  const [dismissed, setDismissed] = useState(false);
+  const [next, setNext] = useState<{ label: string; href: string } | null>(null);
+  const [dismissed, setDismissed] = useState(() => typeof window !== "undefined" && Boolean(localStorage.getItem(DISMISSED_KEY)));
 
   useEffect(() => {
-    if (typeof window !== "undefined" && localStorage.getItem(DISMISSED_KEY)) {
-      setDismissed(true);
-      return;
-    }
+    if (dismissed) return;
     (async () => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) return;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data } = await (supabase as any)
         .from("profiles")
-        .select("display_name,avatar_url,city,country,dance_skills,roles")
+        .select("display_name,avatar_url,city,country,dance_skills,roles,bio")
         .eq("user_id", auth.user.id)
         .maybeSingle();
       if (!data) return;
       const completion = calcCompletion(data as ProfileFields);
-      if (completion < 100) setPct(completion);
+      if (completion.pct < 100) {
+        setPct(completion.pct);
+        setNext(completion.next);
+      }
     })();
-  }, []);
+  }, [dismissed]);
 
   if (dismissed || pct === null || pct >= 100) return null;
 
@@ -58,6 +64,7 @@ export default function ProfileCompletionNudge() {
     <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-cyan-300/15 bg-[#0c1118] px-4 py-3">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-white">Your profile is {pct}% complete</p>
+        {next ? <p className="mt-0.5 text-xs text-white/55">Next: {next.label.toLowerCase()}</p> : null}
         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
           <div
             className="h-full rounded-full transition-all duration-500"
@@ -66,10 +73,10 @@ export default function ProfileCompletionNudge() {
         </div>
       </div>
       <Link
-        href="/me/edit"
+        href={next?.href ?? "/me/edit"}
         className="shrink-0 rounded-lg bg-[linear-gradient(135deg,#00F5FF,#FF00FF)] px-3 py-1.5 text-xs font-bold text-[#071116]"
       >
-        Finish setup
+        {next?.label ?? "Finish setup"}
       </Link>
       <button
         type="button"
