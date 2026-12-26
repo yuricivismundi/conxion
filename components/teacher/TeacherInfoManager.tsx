@@ -37,7 +37,8 @@ type NewBlockDraft = {
   attachmentSizeBytes: number | null;
   attachmentStoragePath: string | null;
 };
-const MAX_TEMPLATE_COUNT = 5;
+// The Dance Page setup can add several at once, so allow a few more than before (5 made "7/5" possible).
+const MAX_TEMPLATE_COUNT = 8;
 
 function defaultProfileConfig(userId: string): TeacherInfoProfileConfig {
   const nowIso = new Date().toISOString();
@@ -347,7 +348,7 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
         createdAt: (data as { created_at?: string }).created_at ?? profileConfig.createdAt,
         updatedAt: (data as { updated_at?: string }).updated_at ?? new Date().toISOString(),
       });
-      setInfo(next ? "Inquiries enabled." : "Inquiries disabled.");
+      setInfo(next ? "Info requests on." : "Info requests off.");
     } catch (e) {
       setProfileConfig((c) => (c ? { ...c, isEnabled: !next } : c));
       setError(e instanceof Error ? e.message : "Could not save.");
@@ -359,7 +360,7 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
   async function createBlock() {
     if (!userId) return;
     if (blocks.length >= MAX_TEMPLATE_COUNT) {
-      setError(`You can keep up to ${MAX_TEMPLATE_COUNT} templates.`);
+      setError(`You can keep up to ${MAX_TEMPLATE_COUNT} offers.`);
       return;
     }
     if (!newBlock.title.trim()) {
@@ -579,11 +580,11 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
           {/* Enable/disable toggle */}
           <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0b1418]/88 px-5 py-4">
             <div>
-              <p className="font-semibold text-white">Inquiries</p>
+              <p className="font-semibold text-white">Info requests</p>
               <p className="mt-0.5 text-sm text-slate-400">
                 {profileConfig?.isEnabled
-                  ? "Visible on your profile — people can send you inquiry requests."
-                  : "Hidden — no one can see or send you inquiries."}
+                  ? "On — people can tap Request info on your Dance Page."
+                  : "Off — the Request info button is hidden."}
               </p>
             </div>
             <button
@@ -611,7 +612,7 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
             {/* Header */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <h2 className="font-semibold text-white">Templates</h2>
+                <h2 className="font-semibold text-white">What you offer</h2>
                 <span className="rounded-full border border-white/10 bg-black/30 px-2 py-0.5 text-xs font-semibold text-slate-500">
                   {blocks.length}/{MAX_TEMPLATE_COUNT}
                 </span>

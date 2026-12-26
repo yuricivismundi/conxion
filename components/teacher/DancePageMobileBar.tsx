@@ -13,6 +13,7 @@ type Props = {
   displayName: string;
   avatarUrl?: string | null;
   showTeaching: boolean;
+  showAsk?: boolean;
   connectHref: string;
   sections: Section[];
 };
@@ -23,7 +24,7 @@ type Props = {
  * - a bottom action bar (Book / Ask) that appears once the hero buttons scroll out of view,
  *   sitting above the app's bottom tab bar for signed-in members.
  */
-export default function DancePageMobileBar({ userId, displayName, avatarUrl, showTeaching, connectHref, sections }: Props) {
+export default function DancePageMobileBar({ userId, displayName, avatarUrl, showTeaching, showAsk = true, connectHref, sections }: Props) {
   const [signedIn, setSignedIn] = useState(false);
   const [heroVisible, setHeroVisible] = useState(true);
   const [active, setActive] = useState<string | null>(sections[0]?.id ?? null);
@@ -118,6 +119,7 @@ export default function DancePageMobileBar({ userId, displayName, avatarUrl, sho
               <span className="material-symbols-outlined text-[18px]">event_available</span>
               {doneMsg ? "Request sent" : "Book"}
             </button>
+            {showAsk ? (
             <button
               type="button"
               onClick={() => setAskOpen(true)}
@@ -127,6 +129,7 @@ export default function DancePageMobileBar({ userId, displayName, avatarUrl, sho
               <span className="material-symbols-outlined text-[18px]">chat_bubble</span>
               Ask
             </button>
+            ) : null}
           </div>
         ) : (
           <Link

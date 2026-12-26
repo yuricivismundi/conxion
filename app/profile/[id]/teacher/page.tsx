@@ -433,6 +433,22 @@ export default async function TeacherProfilePage({
   const teacherReferences: TeacherReference[] = [...verifiedRefs, ...manualRefs];
 
   const { upcoming: upcomingEvents, competitions } = await fetchDancePageActivity(id);
+
+  // "Request info" only when the teacher has info requests switched on (no row yet = on). Without this the
+  // button showed and the request then failed with "not accepting inquiries right now".
+  let infoRequestsEnabled = true;
+  try {
+    const { data: infoProfile } = await (getSupabaseServiceClient() as unknown as {
+      from: (t: string) => { select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: { is_enabled?: boolean | null } | null }> } } };
+    })
+      .from("teacher_info_profiles")
+      .select("is_enabled")
+      .eq("user_id", id)
+      .maybeSingle();
+    infoRequestsEnabled = !infoProfile || infoProfile.is_enabled !== false;
+  } catch {
+    infoRequestsEnabled = true;
+  }
   const pageLabel = resolveDancePageLabel(teacherProfile.page_label, roles);
   const showTeaching = showsTeachingSections(pageLabel, roles);
   // Public page shows only what's filled in: no empty "No events listed yet" boxes.
@@ -596,6 +612,7 @@ export default async function TeacherProfilePage({
                 userId={id}
                 displayName={displayName}
                 avatarUrl={avatarUrl}
+                showRequestInfo={infoRequestsEnabled}
               />
             ) : (
               <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-6">
@@ -617,6 +634,7 @@ export default async function TeacherProfilePage({
           displayName={displayName}
           avatarUrl={avatarUrl}
           showTeaching={showTeaching}
+          showAsk={infoRequestsEnabled}
           connectHref={socialProfileHref}
           sections={mobileSections}
         />

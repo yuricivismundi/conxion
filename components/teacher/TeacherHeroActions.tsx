@@ -12,9 +12,11 @@ type Props = {
   displayName: string;
   avatarUrl?: string | null;
   variant?: "hero" | "cta";
+  /** False when the teacher switched info requests off: hide "Request info". */
+  showRequestInfo?: boolean;
 };
 
-export default function TeacherHeroActions({ userId, displayName, avatarUrl, variant = "hero" }: Props) {
+export default function TeacherHeroActions({ userId, displayName, avatarUrl, variant = "hero", showRequestInfo = true }: Props) {
   const [requestInfoOpen, setRequestInfoOpen] = useState(false);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [bookingSuccessMsg, setBookingSuccessMsg] = useState<string | null>(null);
@@ -96,6 +98,7 @@ export default function TeacherHeroActions({ userId, displayName, avatarUrl, var
           <span className="material-symbols-outlined text-[18px]">event_available</span>
         </button>
 
+        {showRequestInfo ? (
         <button
           type="button"
           onClick={() => setRequestInfoOpen(true)}
@@ -104,6 +107,7 @@ export default function TeacherHeroActions({ userId, displayName, avatarUrl, var
           {successMsg ? "Request sent" : "Request Info"}
           <span className="material-symbols-outlined text-[18px]">{successMsg ? "check" : "arrow_forward"}</span>
         </button>
+        ) : null}
       </div>
 
       <RequestInfoModal
