@@ -1447,7 +1447,8 @@ function collapseDuplicateDirectConnectionThreads(rows: ThreadRow[]): ThreadRow[
 }
 
 function inboxKindLabel(kind: InboxKindFilter) {
-  if (kind === "connection") return "Connections";
+  // "Chats": this list also holds chats with people you aren't connected with (a student's teacher).
+  if (kind === "connection") return "Chats";
   if (kind === "event") return "Events";
   if (kind === "group") return "Groups";
   if (kind === "booking") return "Bookings";
@@ -7892,7 +7893,7 @@ function MessagesPageContent() {
     if (activeTab === "archived") {
       return [
         { key: "all", label: "All" },
-        { key: "connection", label: "Connections" },
+        { key: "connection", label: "Chats" },
         { key: "event", label: "Events" },
         { key: "group", label: "Groups" },
       ] as const;
@@ -9473,7 +9474,7 @@ function MessagesPageContent() {
                   : kindFilter === "group" ? "Search groups…"
                   : kindFilter === "booking" ? "Search bookings…"
                   : kindFilter === "service" ? "Search service inquiries…"
-                  : kindFilter === "connection" ? "Search connections…"
+                  : kindFilter === "connection" ? "Search chats…"
                   : "Search messages…"
                 }
                 type="text"
@@ -9555,7 +9556,7 @@ function MessagesPageContent() {
                     className="absolute right-0 top-full z-40 mt-2 w-56 rounded-2xl border border-white/10 bg-[#11161d] p-2 shadow-2xl"
                   >
                     {([
-                      { key: "connection", label: "Connections", count: visibleKindCounts.connection, pending: pendingByKind.connection, show: true },
+                      { key: "connection", label: "Chats", count: visibleKindCounts.connection, pending: pendingByKind.connection, show: true },
                       { key: "event", label: "Events", count: visibleKindCounts.event, pending: pendingByKind.event, show: true },
                       { key: "group", label: "Groups", count: visibleKindCounts.group, pending: pendingByKind.group, show: true },
                       { key: "booking", label: "Bookings", count: visibleKindCounts.booking, pending: pendingByKind.booking, show: viewerBookingEnabled !== false },
@@ -9848,7 +9849,8 @@ function MessagesPageContent() {
                               ) : null}
                               {thread.contextTag === "teacher_booking" && meId ? (
                                 <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${thread.requesterId === meId ? "border-cyan-300/35 bg-cyan-300/10 text-cyan-200" : "border-fuchsia-300/35 bg-fuchsia-300/10 text-fuchsia-200"}`}>
-                                  {thread.requesterId === meId ? "Sent" : "Received"}
+                                  {/* Who this person is to you (was "Sent"/"Received", which stayed after the request was answered). */}
+                                  {thread.requesterId === meId ? "Teacher" : "Student"}
                                 </span>
                               ) : null}
                               {(thread.messagingState === "archived" || Boolean(archivedThreads[thread.threadId])) ? (
