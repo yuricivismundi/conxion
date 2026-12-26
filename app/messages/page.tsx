@@ -1204,6 +1204,8 @@ function parseFilterTab(rawTab: string | null): FilterTab | null {
 }
 
 function defaultInboxTabForKind(kind: InboxKindFilter): FilterTab {
+  // Groups open on "All": "Member" was the default and hid the groups you run ("No threads found for this filter").
+  if (kind === "group") return "all";
   return "active";
 }
 
