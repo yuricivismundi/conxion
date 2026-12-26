@@ -1784,6 +1784,9 @@ function MessagesPageContent() {
   const [openThreadRowMenuId, setOpenThreadRowMenuId] = useState<string | null>(null);
   const [archiveToContinueOpen, setArchiveToContinueOpen] = useState(false);
   const [requestActionBusyId, setRequestActionBusyId] = useState<string | null>(null);
+  // Booking cards in the thread: one action at a time, and cancelling needs a second tap (a stray tap on a phone cancelled a session).
+  const [bookingCardBusyId, setBookingCardBusyId] = useState<string | null>(null);
+  const [bookingCancelConfirmId, setBookingCancelConfirmId] = useState<string | null>(null);
   const [groupSettingsBusy, setGroupSettingsBusy] = useState(false);
   const [groupExitModalOpen, setGroupExitModalOpen] = useState(false);
   const [groupExitStep, setGroupExitStep] = useState<"choose" | "transfer" | "delete">("choose");
@@ -6174,6 +6177,37 @@ function MessagesPageContent() {
       cancelled = true;
     };
   }, [activeThreadContexts]);
+
+  async function runBookingCardAction(bookingId: string, action: "accept" | "decline" | "cancel") {
+    if (bookingCardBusyId) return;
+    if (action === "cancel" && bookingCancelConfirmId !== bookingId) {
+      setBookingCancelConfirmId(bookingId);
+      return;
+    }
+    setBookingCardBusyId(bookingId);
+    setBookingCancelConfirmId(null);
+    setThreadError(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Please sign in again.");
+      const url = action === "cancel"
+        ? `/api/teacher-bookings/${encodeURIComponent(bookingId)}/cancel`
+        : `/api/teacher-bookings/${encodeURIComponent(bookingId)}/respond`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+        body: action === "cancel" ? undefined : JSON.stringify({ action }),
+      });
+      const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!response.ok || !result?.ok) throw new Error(result?.error ?? "Could not update the booking.");
+      setThreadInfo(action === "accept" ? "Booking accepted." : action === "decline" ? "Booking declined." : "Booking cancelled.");
+    } catch (actionError) {
+      setThreadError(actionError instanceof Error ? actionError.message : "Could not update the booking.");
+    } finally {
+      setBookingCardBusyId(null);
+      if (meId && activeThreadToken) void loadThreadByToken(activeThreadToken, meId);
+    }
+  }
 
   const updateRequestContext = useCallback(
     async (contextId: string, action: "accept" | "decline" | "cancel", note?: string) => {
@@ -10771,37 +10805,25 @@ function MessagesPageContent() {
                                     {isTeacher && (
                                       <>
                                         <button type="button"
-                                          onClick={async () => {
-                                            const { data: { session } } = await supabase.auth.getSession();
-                                            if (!session) return;
-                                            await fetch(`/api/teacher-bookings/${bBookingId}/respond`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ action: "accept" }) });
-                                            if (meId && activeThreadToken) void loadThreadByToken(activeThreadToken, meId);
-                                          }}
-                                          className="flex-1 rounded-xl bg-gradient-to-r from-[#00F5FF] to-[#FF00FF] py-2 text-xs font-black uppercase tracking-widest text-zinc-900 hover:brightness-110">
-                                          Accept
+                                          disabled={bookingCardBusyId === bBookingId}
+                                          onClick={() => void runBookingCardAction(bBookingId, "accept")}
+                                          className="flex-1 rounded-xl bg-gradient-to-r from-[#00F5FF] to-[#FF00FF] py-2 text-xs font-black uppercase tracking-widest text-zinc-900 hover:brightness-110 disabled:opacity-60">
+                                          {bookingCardBusyId === bBookingId ? "…" : "Accept"}
                                         </button>
                                         <button type="button"
-                                          onClick={async () => {
-                                            const { data: { session } } = await supabase.auth.getSession();
-                                            if (!session) return;
-                                            await fetch(`/api/teacher-bookings/${bBookingId}/respond`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" }, body: JSON.stringify({ action: "decline" }) });
-                                            if (meId && activeThreadToken) void loadThreadByToken(activeThreadToken, meId);
-                                          }}
-                                          className="rounded-xl border border-rose-400/30 bg-rose-400/[0.07] px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-400/15">
+                                          disabled={bookingCardBusyId === bBookingId}
+                                          onClick={() => void runBookingCardAction(bBookingId, "decline")}
+                                          className="rounded-xl border border-rose-400/30 bg-rose-400/[0.07] px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-400/15 disabled:opacity-60">
                                           Decline
                                         </button>
                                       </>
                                     )}
                                     {isStudent && (
                                       <button type="button"
-                                        onClick={async () => {
-                                          const { data: { session } } = await supabase.auth.getSession();
-                                          if (!session) return;
-                                          await fetch(`/api/teacher-bookings/${bBookingId}/cancel`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" } });
-                                          if (meId && activeThreadToken) void loadThreadByToken(activeThreadToken, meId);
-                                        }}
-                                        className="rounded-xl border border-rose-400/30 bg-rose-400/[0.07] px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-400/15">
-                                        Cancel request
+                                        disabled={bookingCardBusyId === bBookingId}
+                                        onClick={() => void runBookingCardAction(bBookingId, "cancel")}
+                                        className="rounded-xl border border-rose-400/30 bg-rose-400/[0.07] px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-400/15 disabled:opacity-60">
+                                        {bookingCancelConfirmId === bBookingId ? "Tap again to cancel" : "Cancel request"}
                                       </button>
                                     )}
                                   </div>
@@ -10809,14 +10831,10 @@ function MessagesPageContent() {
                                 {messageStatusTag === "accepted" && !bIsPast && (isTeacher || isStudent) && bBookingId && isLatestCard && (
                                   <div className="mt-4">
                                     <button type="button"
-                                      onClick={async () => {
-                                        const { data: { session } } = await supabase.auth.getSession();
-                                        if (!session) return;
-                                        await fetch(`/api/teacher-bookings/${bBookingId}/cancel`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" } });
-                                        if (meId && activeThreadToken) void loadThreadByToken(activeThreadToken, meId);
-                                      }}
-                                      className="w-full rounded-xl border border-rose-400/30 bg-rose-400/[0.07] px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-400/15">
-                                      Cancel session
+                                      disabled={bookingCardBusyId === bBookingId}
+                                      onClick={() => void runBookingCardAction(bBookingId, "cancel")}
+                                      className="w-full rounded-xl border border-rose-400/30 bg-rose-400/[0.07] px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-400/15 disabled:opacity-60">
+                                      {bookingCancelConfirmId === bBookingId ? "Tap again to cancel the session" : "Cancel session"}
                                     </button>
                                   </div>
                                 )}
