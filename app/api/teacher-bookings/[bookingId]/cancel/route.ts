@@ -3,7 +3,7 @@ import { notifyTeacherBookingBestEffort } from "@/lib/teacher-bookings/notify";
 import { validateCsrfOrigin, csrfError } from "@/lib/security/csrf";
 import { requireServiceInquiryAuth, jsonError } from "@/lib/service-inquiries/server";
 import { formatShortDate, formatShortTime } from "@/lib/teacher-bookings";
-import { ensureTeacherBookingThread, upsertTeacherBookingContext, emitTeacherBookingEvent } from "@/lib/teacher-bookings/thread";
+import { ensureTeacherBookingThread, upsertTeacherBookingContext, emitTeacherBookingEvent, reopenTeacherSlotIfFree } from "@/lib/teacher-bookings/thread";
 
 export const runtime = "nodejs";
 
@@ -60,14 +60,8 @@ export async function POST(req: Request, { params }: RouteParams) {
       .eq("id", booking.id);
     if (cancelRes.error) throw cancelRes.error;
 
-    // If it was accepted, re-open the availability slot
-    if (booking.status === "accepted" && booking.availability_id) {
-      await auth.serviceClient
-        .from("teacher_session_availability")
-        .update({ is_available: true } as never)
-        .eq("id", booking.availability_id)
-        .eq("teacher_id", booking.teacher_id);
-    }
+    // Pending or accepted: the slot was locked for this booking, so give it back.
+    await reopenTeacherSlotIfFree({ serviceClient: auth.serviceClient, availabilityId: booking.availability_id, teacherId: booking.teacher_id, exceptBookingId: booking.id });
 
     // Notify the other party
     const otherUserId = isTeacher ? booking.student_id : booking.teacher_id;

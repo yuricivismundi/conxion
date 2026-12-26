@@ -3875,7 +3875,16 @@ function ConnectionsPageContent() {
               </div>
             ) : filteredTrips.length === 0 ? (
               <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-white/60">
-                No trips match these filters.
+                {activeFiltersCount ? (
+                  "No trips match these filters."
+                ) : (
+                  <>
+                    <p>No one has posted a trip here yet.</p>
+                    <Link href="/activity?tab=trips&create=trip" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#00F5FF] hover:underline">
+                      Traveling soon? Add your trip
+                    </Link>
+                  </>
+                )}
               </div>
             ) : (
               <div className="animate-fade-in-grid grid grid-cols-2 gap-3 md:grid-cols-1 md:gap-5 lg:grid-cols-2 xl:grid-cols-3">

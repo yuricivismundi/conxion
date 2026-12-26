@@ -62,6 +62,15 @@ export async function POST(req: Request) {
     if (!teacherId || !availabilityId) return jsonError("teacherId and availabilityId are required.", 400);
     if (!isTeacherBookingServiceType(serviceType)) return jsonError("Invalid booking service type.", 400);
     if (teacherId === auth.userId) return jsonError("You cannot book yourself.", 400);
+    // The teacher may have switched the Dance Page off while the student had it open.
+    const teacherPageRes = await auth.serviceClient
+      .from("teacher_profiles")
+      .select("teacher_profile_enabled")
+      .eq("user_id", teacherId)
+      .maybeSingle();
+    if (!teacherPageRes.error && (teacherPageRes.data as { teacher_profile_enabled?: boolean } | null)?.teacher_profile_enabled !== true) {
+      return jsonError("This teacher isn't taking bookings right now.", 409);
+    }
     if (!requestedStartTime || !requestedEndTime) return jsonError("Pick a start and end time within the available window.", 400);
     if (requestedEndTime <= requestedStartTime) return jsonError("End time must be after start time.", 400);
 

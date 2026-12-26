@@ -140,3 +140,36 @@ export async function emitTeacherBookingEvent(params: {
   });
   if (rpc.error) throw rpc.error;
 }
+
+/**
+ * A slot is locked when a student requests it. When that request is declined or withdrawn,
+ * give the slot back to the teacher's calendar, unless another live booking still holds it
+ * or the day has passed.
+ */
+export async function reopenTeacherSlotIfFree(params: {
+  serviceClient: SupabaseServiceClient;
+  availabilityId: string | null;
+  teacherId: string;
+  exceptBookingId: string;
+}) {
+  const { serviceClient, availabilityId, teacherId, exceptBookingId } = params;
+  if (!availabilityId) return;
+  try {
+    const holdRes = await serviceClient
+      .from("teacher_session_bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("availability_id", availabilityId)
+      .in("status", ["pending", "accepted"])
+      .neq("id", exceptBookingId);
+    if (holdRes.error || (holdRes.count ?? 0) > 0) return;
+    const today = new Date().toISOString().slice(0, 10);
+    await serviceClient
+      .from("teacher_session_availability")
+      .update({ is_available: true } as never)
+      .eq("id", availabilityId)
+      .eq("teacher_id", teacherId)
+      .gte("availability_date", today);
+  } catch {
+    /* best effort: the teacher can re-add the slot */
+  }
+}

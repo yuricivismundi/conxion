@@ -3,7 +3,7 @@ import { notifyTeacherBookingBestEffort } from "@/lib/teacher-bookings/notify";
 import { validateCsrfOrigin, csrfError } from "@/lib/security/csrf";
 import { requireServiceInquiryAuth, jsonError } from "@/lib/service-inquiries/server";
 import { buildTeacherBookingCalendarUrl, formatShortDate, formatShortTime } from "@/lib/teacher-bookings";
-import { ensureTeacherBookingThread, upsertTeacherBookingContext, emitTeacherBookingEvent } from "@/lib/teacher-bookings/thread";
+import { ensureTeacherBookingThread, upsertTeacherBookingContext, emitTeacherBookingEvent, reopenTeacherSlotIfFree } from "@/lib/teacher-bookings/thread";
 
 export const runtime = "nodejs";
 
@@ -65,6 +65,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         .update({ status: "declined", declined_at: nowIso } as never)
         .eq("id", booking.id);
       if (declineRes.error) throw declineRes.error;
+      await reopenTeacherSlotIfFree({ serviceClient: auth.serviceClient, availabilityId: booking.availability_id, teacherId: booking.teacher_id, exceptBookingId: booking.id });
 
       const teacherProfileRes = await auth.serviceClient
         .from("profiles")
