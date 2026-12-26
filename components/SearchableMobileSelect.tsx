@@ -108,8 +108,11 @@ export default function SearchableMobileSelect({
         aria-expanded={open}
         className={triggerClassName}
       >
-        <span className={value ? "" : "text-white/35"}>{value || placeholder}</span>
-        <span className="material-symbols-outlined text-[18px] text-white/45">search</span>
+        {/* Own flex row: callers' button classes aren't always flex, so the icon sat glued to the text ("Estonia🔍"). */}
+        <span className="flex w-full min-w-0 items-center justify-between gap-2">
+          <span className={`min-w-0 truncate ${value ? "" : "text-white/35"}`}>{value || placeholder}</span>
+          <span className="material-symbols-outlined shrink-0 text-[18px] text-white/45">search</span>
+        </span>
       </button>
 
       {open && typeof document !== "undefined"

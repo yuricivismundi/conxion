@@ -12442,9 +12442,9 @@ function MessagesPageContent() {
                 {activityRequestsLimit !== null && activityRequestsUsed !== null && (
                   <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
                     <span className={activityRequestsUsed >= activityRequestsLimit ? "font-bold text-rose-400" : activityRequestsUsed >= activityRequestsLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
-                      {activityRequestsUsed}/{activityRequestsLimit}
+                      {Math.max(0, activityRequestsLimit - activityRequestsUsed)}
                     </span>
-                    <span className="text-white/30">req/mo</span>
+                    <span className="text-white/30">left this month</span>
                   </div>
                 )}
                 <button type="button" disabled={activityBusy} onClick={() => { setActivityComposerOpen(false); setActivityNoteOpen(false); }}

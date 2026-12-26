@@ -4994,9 +4994,9 @@ function ConnectionsPageContent() {
                 {tripRequestsLimit !== null && tripRequestsUsed !== null && (
                   <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
                     <span className={tripRequestsUsed >= tripRequestsLimit ? "font-bold text-rose-400" : tripRequestsUsed >= tripRequestsLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
-                      {tripRequestsUsed}/{tripRequestsLimit}
+                      {Math.max(0, tripRequestsLimit - tripRequestsUsed)}
                     </span>
-                    <span className="text-white/30">req/mo</span>
+                    <span className="text-white/30">left this month</span>
                   </div>
                 )}
                 <button type="button" onClick={closeTripJoinModal} className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/40 hover:text-white transition-colors" aria-label="Close">
@@ -5200,13 +5200,6 @@ function ConnectionsPageContent() {
               >
                 {tripRequestSending ? "Sending…" : "Send trip request"}
               </button>
-              <button
-                type="button"
-                onClick={closeTripJoinModal}
-                className="h-10 w-full rounded-2xl border border-white/[0.07] text-sm font-medium text-white/35 hover:border-white/15 hover:text-white/60 transition-colors"
-              >
-                Cancel
-              </button>
             </div>
           </div>
         </div>
@@ -5225,17 +5218,17 @@ function ConnectionsPageContent() {
                   ? hostingOffersLimit !== null && hostingOffersUsed !== null && (
                       <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
                         <span className={hostingOffersUsed >= hostingOffersLimit ? "font-bold text-rose-400" : hostingOffersUsed >= hostingOffersLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
-                          {hostingOffersUsed}/{hostingOffersLimit}
+                          {Math.max(0, hostingOffersLimit - hostingOffersUsed)}
                         </span>
-                        <span className="text-white/30">req/mo</span>
+                        <span className="text-white/30">left this month</span>
                       </div>
                     )
                   : hostingRequestsLimit !== null && hostingRequestsUsed !== null && (
                       <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
                         <span className={hostingRequestsUsed >= hostingRequestsLimit ? "font-bold text-rose-400" : hostingRequestsUsed >= hostingRequestsLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
-                          {hostingRequestsUsed}/{hostingRequestsLimit}
+                          {Math.max(0, hostingRequestsLimit - hostingRequestsUsed)}
                         </span>
-                        <span className="text-white/30">req/mo</span>
+                        <span className="text-white/30">left this month</span>
                       </div>
                     )
                 }
@@ -5590,13 +5583,6 @@ function ConnectionsPageContent() {
                 style={{ backgroundImage: "linear-gradient(90deg, #0df2f2 0%, #7c3aff 50%, #ff00ff 100%)" }}
               >
                 {hostingSending ? "Sending…" : hostingModal.requestType === "offer_to_host" ? "Send host offer" : "Request hosting"}
-              </button>
-              <button
-                type="button"
-                onClick={closeHostingModal}
-                className="h-10 w-full rounded-2xl border border-white/[0.07] text-sm font-medium text-white/35 hover:border-white/15 hover:text-white/60 transition-colors"
-              >
-                Cancel
               </button>
             </div>
           </div>

@@ -266,9 +266,9 @@ export default function ActivityComposerModal({
                       : "font-semibold text-[#0df2f2]"
                   }
                 >
-                  {requestsUsed}/{requestsLimit}
+                  {Math.max(0, requestsLimit - requestsUsed)}
                 </span>
-                <span className="text-white/30">req/mo</span>
+                <span className="text-white/30">left this month</span>
               </div>
             )}
             <button
@@ -516,14 +516,6 @@ export default function ActivityComposerModal({
             style={{ backgroundImage: "linear-gradient(90deg, #0df2f2 0%, #7c3aff 50%, #ff00ff 100%)" }}
           >
             {busy ? "Sending…" : "Send invite"}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={close}
-            className="h-9 w-full rounded-2xl border border-white/[0.07] text-sm font-medium text-white/35 hover:border-white/15 hover:text-white/60 transition-colors disabled:opacity-40 sm:h-10"
-          >
-            Cancel
           </button>
         </div>
       </div>
