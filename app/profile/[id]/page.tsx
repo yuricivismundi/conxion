@@ -952,6 +952,7 @@ function MemberProfilePage() {
   const [dancePageLabelRaw, setDancePageLabelRaw] = useState<string | null>(null);
   const [teacherBookingAvailable, setTeacherBookingAvailable] = useState(false);
   const [viewerIsAdmin, setViewerIsAdmin] = useState(false);
+  const [confirmCancelConnect, setConfirmCancelConnect] = useState(false);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [removeConnectionConfirmOpen, setRemoveConnectionConfirmOpen] = useState(false);
 
@@ -2706,7 +2707,8 @@ function MemberProfilePage() {
             ) : null}
             {/* Bottom-right: the one place to open (or create) the Dance Page */}
             {dancePageHref ? (
-              <div className="absolute bottom-2.5 right-4 z-20 md:bottom-3 md:right-6 lg:right-8">
+              // Phones: top-left, so it doesn't sit on top of the centred photo.
+              <div className="absolute left-4 top-3 z-20 md:left-auto md:top-auto md:bottom-3 md:right-6 lg:right-8">
                 <Link
                   href={dancePageHref}
                   className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#06121a] shadow-[0_0_24px_rgba(217,59,255,0.25)] transition hover:brightness-110"
@@ -2717,7 +2719,7 @@ function MemberProfilePage() {
                 </Link>
               </div>
             ) : isSelf && EARLY_ACCESS_ENABLED ? (
-              <div className="absolute bottom-2.5 right-4 z-20 md:bottom-3 md:right-6 lg:right-8">
+              <div className="absolute left-4 top-3 z-20 md:left-auto md:top-auto md:bottom-3 md:right-6 lg:right-8">
                 <Link
                   href="/me/dance-page/setup"
                   className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/30 px-3.5 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-white/85 backdrop-blur-sm transition hover:bg-black/50"
@@ -2862,11 +2864,15 @@ function MemberProfilePage() {
                     </div>
                   ) : (
                     <div className="flex items-center gap-2">
-                      {/* ── Invite — gradient pill ── */}
+                      {/* ── Invite: the main action once connected; before that, Connect leads ── */}
                       <button
                         type="button"
                         onClick={() => setInviteModalOpen(true)}
-                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-cyan-400 via-violet-400 to-fuchsia-500 px-5 text-[13px] font-bold text-[#06121a] hover:brightness-110"
+                        className={
+                          state.status === "accepted"
+                            ? "inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-cyan-400 via-violet-400 to-fuchsia-500 px-5 text-[13px] font-bold text-[#06121a] hover:brightness-110"
+                            : "inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/18 bg-white/[0.05] px-4 text-[13px] font-semibold text-white/85 hover:bg-white/[0.09] hover:text-white"
+                        }
                       >
                         <span className="material-symbols-outlined text-[15px]">bolt</span>
                         Invite
@@ -2875,15 +2881,27 @@ function MemberProfilePage() {
                       {/* Connect / Pending / Connected */}
                       {state.status === "none" ? (
                         <button type="button" onClick={() => setConnectModalOpen(true)}
-                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-white/18 bg-white/[0.05] px-4 text-[13px] font-semibold text-white/85 hover:bg-white/[0.09] hover:text-white">
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-cyan-400 via-violet-400 to-fuchsia-500 px-5 text-[13px] font-bold text-[#06121a] hover:brightness-110">
                           <span className="material-symbols-outlined text-[14px]">person_add</span>
                           Connect
                         </button>
                       ) : state.status === "pending" && state.role === "requester" ? (
-                        <button type="button" onClick={() => void cancelRequest()} disabled={busy}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            // One tap on "Pending" used to withdraw the request straight away.
+                            if (!confirmCancelConnect) {
+                              setConfirmCancelConnect(true);
+                              window.setTimeout(() => setConfirmCancelConnect(false), 4000);
+                              return;
+                            }
+                            setConfirmCancelConnect(false);
+                            void cancelRequest();
+                          }}
+                          disabled={busy}
                           className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-amber-300/25 bg-amber-300/[0.06] px-4 text-[13px] font-semibold text-amber-200/75 hover:bg-amber-300/10 disabled:opacity-60">
                           <span className="material-symbols-outlined text-[14px]">schedule</span>
-                          Pending
+                          {confirmCancelConnect ? "Withdraw request?" : "Pending"}
                         </button>
                       ) : state.status === "accepted" ? (
                         <button
