@@ -410,12 +410,12 @@ function ActivityPageContent() {
                       </select>
                       <span className="material-symbols-outlined pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[14px] text-white/35">expand_more</span>
                     </div>
-                    {/* Purpose filter — compact */}
-                    <div className="relative shrink-0">
+                    {/* Purpose filter — compact (its long options stretched it and squeezed the search to "Se") */}
+                    <div className="relative min-w-0 shrink">
                       <select
                         value={tripPurposeFilter}
                         onChange={(e) => setTripPurposeFilter(e.target.value || "all")}
-                        className="h-9 appearance-none rounded-full border border-white/10 bg-white/[0.05] pl-2.5 pr-6 text-[12px] font-semibold text-white/90 outline-none focus:border-[#00F5FF]/50"
+                        className="h-9 w-full max-w-[120px] appearance-none truncate rounded-full border border-white/10 bg-white/[0.05] pl-2.5 pr-6 text-[12px] font-semibold text-white/90 outline-none focus:border-[#00F5FF]/50 sm:max-w-none"
                       >
                         <option value="all">All</option>
                         {tripPurposeOptions.map((p) => (
@@ -425,7 +425,7 @@ function ActivityPageContent() {
                       <span className="material-symbols-outlined pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 text-[14px] text-white/35">expand_more</span>
                     </div>
                     {/* Search — flex-1 */}
-                    <label className="group relative min-w-0 flex-1">
+                    <label className="group relative min-w-[96px] flex-1">
                       <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-white/35 transition-colors group-focus-within:text-cyan-300">search</span>
                       <input
                         type="text"

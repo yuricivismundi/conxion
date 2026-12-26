@@ -648,7 +648,6 @@ export default function Nav({ title }: NavProps) {
           <div className="mx-auto grid max-w-[520px] grid-cols-6 gap-0.5 min-[400px]:gap-1">
             {tabs.map((tab) => {
               const active = activeTab === tab.href;
-              const showMessagesLoading = tab.href === "/messages" && unreadMessagesLoading;
               const showMessagesBadge = tab.href === "/messages" && !unreadMessagesLoading && unreadMessageThreads > 0;
               return (
                 <Link
@@ -666,7 +665,7 @@ export default function Nav({ title }: NavProps) {
                       {unreadMessageThreads > 99 ? "99+" : unreadMessageThreads}
                     </span>
                   ) : null}
-                  {showMessagesLoading ? <span className="absolute right-1.5 top-1.5 h-4 w-6 animate-pulse rounded-full bg-white/[0.08]" /> : null}
+                  {/* No grey placeholder pill while the count loads (on phones it read as a broken badge on every page). */}
                   {active ? <span className="absolute inset-x-3 top-0 h-[2px] rounded-full bg-[#22d3ee]" /> : null}
                 </Link>
               );
