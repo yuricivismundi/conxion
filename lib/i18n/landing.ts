@@ -111,7 +111,7 @@ const en: Dict = {
   why_travel_t: "Dance when you travel",
   why_travel_d: "Socials, festivals and local dancers in any city, before you land. Only dancers, no noise.",
   why_host_t: "Get hosted, safely",
-  why_host_d: "Stay with dancers whose profiles and photos our team has reviewed.",
+  why_host_d: "See their profile and references from other dancers first. You choose who to ask.",
 
   card_teacher: "Teacher",
   card_traveling: "Traveling",
@@ -181,7 +181,7 @@ const es: Dict = {
   why_travel_t: "Baila cuando viajas",
   why_travel_d: "Sociales, festivales y bailarines locales en cualquier ciudad, antes de llegar. Solo bailarines, sin ruido.",
   why_host_t: "Hospédate con confianza",
-  why_host_d: "Quédate con bailarines cuyos perfiles y fotos revisa nuestro equipo.",
+  why_host_d: "Mira su perfil y las referencias de otros bailarines antes. Tú eliges a quién pedir.",
 
   card_teacher: "Profesor",
   card_traveling: "De viaje",
@@ -251,7 +251,7 @@ const pt: Dict = {
   why_travel_t: "Dance quando viajar",
   why_travel_d: "Sociais, festivais e dançarinos locais em qualquer cidade, antes de chegar. Só dançarinos, sem ruído.",
   why_host_t: "Hospede-se com segurança",
-  why_host_d: "Fique com dançarinos cujos perfis e fotos nossa equipe revisou.",
+  why_host_d: "Veja o perfil e as referências de outros dançarinos antes. Você escolhe a quem pedir.",
 
   card_teacher: "Professor",
   card_traveling: "Em viagem",
@@ -321,7 +321,7 @@ const fr: Dict = {
   why_travel_t: "Danse en voyage",
   why_travel_d: "Soirées, festivals et danseurs locaux dans n'importe quelle ville, avant d'arriver. Que des danseurs, sans bruit.",
   why_host_t: "Sois hébergé en confiance",
-  why_host_d: "Loge chez des danseurs dont les profils et photos sont vérifiés par notre équipe.",
+  why_host_d: "Consulte leur profil et les références d’autres danseurs avant. Tu choisis à qui demander.",
 
   card_teacher: "Professeur",
   card_traveling: "En voyage",
@@ -391,7 +391,7 @@ const de: Dict = {
   why_travel_t: "Tanzen auf Reisen",
   why_travel_d: "Socials, Festivals und lokale Tänzer in jeder Stadt, bevor du ankommst. Nur Tänzer, kein Lärm.",
   why_host_t: "Sicher übernachten",
-  why_host_d: "Übernachte bei Tänzern, deren Profile und Fotos unser Team geprüft hat.",
+  why_host_d: "Sieh dir vorher Profil und Referenzen anderer Tänzer an. Du entscheidest, wen du fragst.",
 
   card_teacher: "Lehrer",
   card_traveling: "Auf Reisen",
@@ -461,7 +461,7 @@ const it: Dict = {
   why_travel_t: "Balla quando viaggi",
   why_travel_d: "Serate, festival e ballerini locali in ogni città, prima di arrivare. Solo ballerini, niente rumore.",
   why_host_t: "Ospitalità sicura",
-  why_host_d: "Soggiorna da ballerini con profili e foto verificati dal nostro team.",
+  why_host_d: "Guarda prima il profilo e le referenze di altri ballerini. Scegli tu a chi chiedere.",
 
   card_teacher: "Insegnante",
   card_traveling: "In viaggio",
@@ -531,7 +531,7 @@ const nl: Dict = {
   why_travel_t: "Dansen op reis",
   why_travel_d: "Socials, festivals en lokale dansers in elke stad, voordat je landt. Alleen dansers, geen ruis.",
   why_host_t: "Veilig logeren",
-  why_host_d: "Logeer bij dansers van wie ons team profiel en foto's heeft gecontroleerd.",
+  why_host_d: "Bekijk eerst hun profiel en referenties van andere dansers. Jij kiest wie je vraagt.",
 
   card_teacher: "Leraar",
   card_traveling: "Op reis",
@@ -601,7 +601,7 @@ const pl: Dict = {
   why_travel_t: "Tańcz w podróży",
   why_travel_d: "Imprezy, festiwale i lokalni tancerze w każdym mieście, zanim przylecisz. Tylko tancerze, bez szumu.",
   why_host_t: "Bezpieczny nocleg",
-  why_host_d: "Nocuj u tancerzy, których profile i zdjęcia sprawdził nasz zespół.",
+  why_host_d: "Najpierw zobacz profil i referencje od innych tancerzy. Ty wybierasz, kogo poprosić.",
 
   card_teacher: "Nauczyciel",
   card_traveling: "W podróży",
