@@ -8,6 +8,39 @@
 --    conversation starts; group daily caps (cx_check_group_message_allowed) apply.
 -- Based on the 2026-06-21 baseline definitions. Safe to re-run.
 
+-- Group message check: the old version read profiles.plan, which doesn't exist ("column plan does not exist"),
+-- so every group message failed once groups were unlocked. Same rules, fixed limits (100/person, 500/group a day).
+create or replace function public.cx_check_group_message_allowed(p_group_id uuid, p_user_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_is_owner  boolean;
+  v_chat_mode text;
+begin
+  select chat_mode, (host_user_id = p_user_id)
+    into v_chat_mode, v_is_owner
+  from public.groups
+  where id = p_group_id;
+
+  if v_chat_mode = 'broadcast' and not coalesce(v_is_owner, false) then
+    raise exception 'broadcast_only_owner';
+  end if;
+
+  if public.cx_group_user_messages_today(p_group_id, p_user_id) >= 100 then
+    raise exception 'group_user_daily_limit_reached';
+  end if;
+
+  if public.cx_group_messages_today(p_group_id) >= 500 then
+    raise exception 'group_daily_limit_reached';
+  end if;
+
+  return true;
+end;
+$$;
+
 CREATE OR REPLACE FUNCTION public.cx_thread_message_unlocked(p_thread_id uuid, p_user_id uuid) RETURNS boolean
     LANGUAGE sql STABLE
     SET search_path TO 'public'
