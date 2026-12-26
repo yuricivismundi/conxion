@@ -6209,12 +6209,14 @@ function MessagesPageContent() {
       });
       const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!response.ok || !result?.ok) throw new Error(result?.error ?? "Could not update the booking.");
+      // Reload first: loading a thread clears the info/error line.
+      if (meId && activeThreadToken) await loadThreadByToken(activeThreadToken, meId);
       setThreadInfo(action === "accept" ? "Booking accepted." : action === "decline" ? "Booking declined." : "Booking cancelled.");
     } catch (actionError) {
+      // Before, the reload right after wiped this message, so a failed cancel looked like nothing happened.
       setThreadError(actionError instanceof Error ? actionError.message : "Could not update the booking.");
     } finally {
       setBookingCardBusyId(null);
-      if (meId && activeThreadToken) void loadThreadByToken(activeThreadToken, meId);
     }
   }
 
@@ -6462,6 +6464,8 @@ function MessagesPageContent() {
         );
 
         await refreshMessagingSummary();
+        // The server posts the "accepted / declined / cancelled" card: load it (before the info line, which a load clears).
+        if (context.contextTag === "teacher_booking" && activeThreadToken) await loadThreadByToken(activeThreadToken, meId);
 
         setThreadInfo(
           context.contextTag === "activity"
@@ -6476,8 +6480,7 @@ function MessagesPageContent() {
             ? "Request declined."
             : "Request cancelled."
         );
-        // The server posts the "accepted / declined / cancelled" card: load it.
-        if (context.contextTag === "teacher_booking" && activeThreadToken) void loadThreadByToken(activeThreadToken, meId);
+
       } catch (e: unknown) {
         setThreadError(e instanceof Error ? e.message : "Failed to update request.");
       } finally {
