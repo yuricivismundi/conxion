@@ -1,6 +1,7 @@
 "use client";
 
 import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
+import { fetchNotificationsUnreadCount } from "@/lib/notifications/client";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -62,6 +63,8 @@ export default function Nav({ title }: NavProps) {
   const [authResolved, setAuthResolved] = useState(false);
   const [unreadMessageThreads, setUnreadMessageThreads] = useState(0);
   const [unreadMessagesLoading, setUnreadMessagesLoading] = useState(false);
+  // Phones have no bell (it lives in the desktop header): show unread notifications on "My Profile" and in its menu.
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -201,10 +204,24 @@ export default function Nav({ title }: NavProps) {
       setUnreadMessagesLoading(false);
     };
 
+    const refreshUnreadNotifications = async () => {
+      if (!isAuthenticated || !currentUserId) {
+        if (!cancelled) setUnreadNotifications(0);
+        return;
+      }
+      const res = await fetchNotificationsUnreadCount();
+      if (!cancelled && !res.error) setUnreadNotifications(res.count);
+    };
+
     void refreshUnreadMessages();
+    void refreshUnreadNotifications();
+    let ticks = 0;
     if (isAuthenticated) {
       timer = setInterval(() => {
         void refreshUnreadMessages();
+        // Notifications change less often: every 30 s.
+        ticks += 1;
+        if (ticks % 3 === 0) void refreshUnreadNotifications();
       }, 10_000);
     }
 
@@ -535,6 +552,11 @@ export default function Nav({ title }: NavProps) {
               >
                 <span className="material-symbols-outlined text-[20px]">notifications</span>
                 <span className="text-sm font-medium">{t("nav.notifications")}</span>
+                {unreadNotifications > 0 ? (
+                  <span className="ml-auto rounded-full bg-gradient-to-r from-[#00F5FF] to-[#FF00FF] px-2 py-0.5 text-[11px] font-black text-black">
+                    {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                  </span>
+                ) : null}
               </Link>
               <Link
                 href="/pricing"
@@ -659,6 +681,11 @@ export default function Nav({ title }: NavProps) {
             >
               <span className={cx("material-symbols-outlined text-[22px]", myProfileActive ? "text-[#22d3ee]" : "")}>person</span>
               <span className={cx("max-w-full truncate text-[10px] leading-none font-medium tracking-[-0.01em] min-[400px]:text-[11px] min-[400px]:tracking-normal", myProfileActive ? "text-white" : "text-gray-400")}>{t("nav.mySpace")}</span>
+              {unreadNotifications > 0 ? (
+                <span className="absolute right-1.5 top-1.5 rounded-full bg-gradient-to-r from-[#00F5FF] to-[#FF00FF] px-1.5 py-[1px] text-[9px] font-black text-black" aria-label={`${unreadNotifications} unread notifications`}>
+                  {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                </span>
+              ) : null}
               {myProfileActive ? <span className="absolute inset-x-3 top-0 h-[2px] rounded-full bg-[#22d3ee]" /> : null}
             </button>
           </div>
