@@ -305,7 +305,7 @@ export default function NotificationsPage() {
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-white/[0.04]">
               <span className="material-symbols-outlined text-[26px] text-slate-500">notifications_none</span>
             </div>
-            <p className="text-[15px] font-semibold text-white">You're all caught up</p>
+            <p className="text-[15px] font-semibold text-white">You&apos;re all caught up</p>
             <p className="mt-1 text-[13px] text-slate-500">
               {filter === "unread" ? "No unread notifications." : "New activity will appear here."}
             </p>
