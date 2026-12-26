@@ -34,11 +34,15 @@ export default function ShareInquiryInfoModal({
   useEffect(() => {
     if (!open) return;
     setIntroNote("");
-    setSelectedBlockIds(blocks.filter((block) => block.isActive).slice(0, 1).map((block) => block.id));
-  }, [blocks, open]);
+    // Pre-tick what matches the request (e.g. "Private classes" → blocks mentioning "private"), else the first one.
+    const active = blocks.filter((block) => block.isActive);
+    const keyword = inquiryLabel.toLowerCase().split(/\s+/).find((word) => word.length > 3 && !["classes", "class"].includes(word)) ?? "";
+    const matches = keyword ? active.filter((block) => block.title.toLowerCase().includes(keyword)) : [];
+    setSelectedBlockIds((matches.length ? matches : active.slice(0, 1)).map((block) => block.id));
+  }, [blocks, open, inquiryLabel]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const remaining = useMemo(() => INTRO_LIMIT - introNote.length, [introNote.length]);
+  const used = useMemo(() => introNote.length, [introNote.length]);
 
   function toggleBlock(blockId: string) {
     setSelectedBlockIds((current) =>
@@ -51,7 +55,7 @@ export default function ShareInquiryInfoModal({
   return (
     <div className="fixed inset-0 z-[95] flex items-end justify-center bg-black/70 px-3 py-3 backdrop-blur-md sm:items-center">
       <div
-        className="relative w-full max-w-2xl overflow-hidden rounded-[28px] border border-white/[0.08] shadow-[0_32px_80px_rgba(0,0,0,0.6)] sm:rounded-[32px]"
+        className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-[28px] border border-white/[0.08] shadow-[0_32px_80px_rgba(0,0,0,0.6)] sm:rounded-[32px]"
         style={{
           background:
             "radial-gradient(circle at 15% 0%, rgba(13,204,242,0.08), transparent 45%), radial-gradient(circle at 85% 100%, rgba(217,59,255,0.08), transparent 45%), #080e14",
@@ -66,7 +70,7 @@ export default function ShareInquiryInfoModal({
           <span className="material-symbols-outlined text-[18px]">close</span>
         </button>
 
-        <div className="border-b border-white/[0.07] px-6 pb-5 pt-6">
+        <div className="shrink-0 border-b border-white/[0.07] px-6 pb-4 pt-5">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-[#0df2f2]/20 via-[#11212f] to-[#d93bff]/18">
               <span className="material-symbols-outlined text-[26px] text-[#0df2f2]">share</span>
@@ -81,7 +85,8 @@ export default function ShareInquiryInfoModal({
           </div>
         </div>
 
-        <div className="space-y-5 px-5 py-5">
+        {/* Only the middle scrolls: title and buttons stay on screen on phones */}
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5">
           {blocks.length === 0 ? (
             <div className="rounded-2xl border border-amber-300/25 bg-amber-300/10 px-4 py-4 text-sm text-amber-100">
               Add at least one active teacher info block first in <Link href="/me/edit/teacher-info" className="font-semibold underline">Teacher info</Link>.
@@ -115,7 +120,7 @@ export default function ShareInquiryInfoModal({
                     </span>
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold text-white">{block.title}</span>
-                      <span className="mt-1 block text-xs text-slate-400">{getTeacherInfoTemplateText(block).slice(0, 120) || "Quick template"}</span>
+                      <span className="mt-1 line-clamp-2 block text-xs text-slate-400">{getTeacherInfoTemplateText(block) || "Quick template"}</span>
                       {attachment ? <span className="mt-1 block text-[11px] font-medium text-cyan-100/85">Includes attachment: {attachment.name}</span> : null}
                     </span>
                   </button>
@@ -127,7 +132,7 @@ export default function ShareInquiryInfoModal({
           <label className="block">
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm font-semibold text-white">Intro note</span>
-              <span className={`text-xs ${remaining < 0 ? "text-rose-200" : "text-slate-400"}`}>{Math.max(0, remaining)}/{INTRO_LIMIT}</span>
+              <span className="text-xs text-slate-400">{used}/{INTRO_LIMIT}</span>
             </div>
             <textarea
               value={introNote}
@@ -142,7 +147,7 @@ export default function ShareInquiryInfoModal({
           {error ? <p className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300">{error}</p> : null}
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-white/[0.07] px-5 py-4">
+        <div className="flex shrink-0 flex-col gap-2 border-t border-white/[0.07] px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
           <button
             type="button"
             onClick={() => onConfirm({ selectedBlockIds, introNote: introNote.trim() || null })}
@@ -150,7 +155,7 @@ export default function ShareInquiryInfoModal({
             className="h-12 w-full rounded-2xl text-sm font-bold tracking-wide text-[#040a0f] transition-all hover:scale-[1.01] hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40"
             style={{ backgroundImage: "linear-gradient(90deg, #0df2f2 0%, #7c3aff 50%, #ff00ff 100%)" }}
           >
-            {busy ? "Sharing..." : "Share information"}
+            {busy ? "Sharing..." : selectedBlockIds.length > 1 ? `Share ${selectedBlockIds.length} options` : "Share information"}
           </button>
           <button
             type="button"
