@@ -12,9 +12,12 @@ type Props = {
 
 export default function TeacherOwnerActions({ profileUserId, socialProfileHref, size = "default" }: Props) {
   const [isSelf, setIsSelf] = useState(false);
+  // The social profile is members-only: a signed-out visitor would land on the login screen, so hide the link.
+  const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
+      setSignedIn(Boolean(data.user));
       if (data.user?.id === profileUserId) setIsSelf(true);
     });
   }, [profileUserId]);
@@ -36,6 +39,7 @@ export default function TeacherOwnerActions({ profileUserId, socialProfileHref, 
           <span className={isCompact ? "material-symbols-outlined text-[15px]" : "material-symbols-outlined text-[20px]"}>settings</span>
         </Link>
       )}
+      {signedIn ? (
       <Link
         href={socialProfileHref}
         title={isSelf ? "Switch to social profile" : "View social profile"}
@@ -48,6 +52,7 @@ export default function TeacherOwnerActions({ profileUserId, socialProfileHref, 
         <span className={isCompact ? "material-symbols-outlined text-[13px]" : "material-symbols-outlined text-[18px]"}>swap_horiz</span>
         <span>{isSelf ? "Switch Profile" : "Social Profile"}</span>
       </Link>
+      ) : null}
     </>
   );
 }

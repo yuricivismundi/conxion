@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import PendingRequestBanner from "@/components/requests/PendingRequestBanner";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import { fetchPendingPairConflict } from "@/lib/requests/pending-pair-client";
@@ -162,7 +162,6 @@ export default function RequestInfoModal({
     return () => { cancelled = true; };
   }, [open]);
 
-  const remaining = useMemo(() => NOTE_LIMIT - shortNote.length, [shortNote.length]);
   const atLimit = Boolean(usage && usage.remaining <= 0);
 
   async function submitInquiry() {
@@ -354,7 +353,7 @@ export default function RequestInfoModal({
               <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/35">
                 Your note <span className="text-[#0df2f2]/60">*</span>
               </label>
-              <span className="text-[10px] text-white/25">{Math.max(0, remaining)}/{NOTE_LIMIT}</span>
+              <span className="text-[10px] text-white/25">{shortNote.length}/{NOTE_LIMIT}</span>
             </div>
             <textarea
               value={shortNote}
