@@ -966,7 +966,12 @@ function HostingPanel({ externalCityQuery = "", externalStatusFilter = "current"
     const queryText = externalCityQuery.trim().toLowerCase();
     return requests.filter((request) => {
       const status = request.status.toLowerCase();
-      const isCurrent = status === "pending" || status === "accepted";
+      // A stay that already ended (March, seen in December) is past even if it was accepted.
+      const stayEnd = (request.departureDate || request.arrivalDate || "").slice(0, 10);
+      const now = new Date();
+      const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const stayOver = Boolean(stayEnd) && stayEnd < todayKey;
+      const isCurrent = (status === "pending" || status === "accepted") && !stayOver;
       if (externalStatusFilter === "current" && !isCurrent) return false;
       if (externalStatusFilter === "past" && isCurrent) return false;
       if (!queryText) return true;
