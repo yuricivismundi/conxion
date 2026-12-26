@@ -1347,7 +1347,9 @@ function HostingRequestList({
                       </>
                     ) : canCancel ? (
                       <>
-                        <span className="inline-flex min-h-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] px-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/45">
+                        {/* A status, not a button (the grey pill looked tappable). */}
+                        <span className={`inline-flex min-h-10 items-center justify-center gap-1 px-1 text-[10px] font-semibold uppercase tracking-[0.12em] ${status.toLowerCase() === "accepted" ? "text-emerald-300" : "text-white/45"}`}>
+                          {status.toLowerCase() === "accepted" ? <span className="material-symbols-outlined text-[14px]">check_circle</span> : null}
                           {status}
                         </span>
                         <button
