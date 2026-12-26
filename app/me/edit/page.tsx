@@ -2611,7 +2611,8 @@ function EditMePage() {
             {activeTab === "teacher_profile" ? <TeacherProfilePage embedded /> : null}
 
 
-            {activeTab === "hosting" ? (
+            {/* Save shows up once something changed (a big "Save changes" under an untouched form read as a required step). */}
+            {activeTab === "hosting" && (hasUnsavedChanges || saving) ? (
             <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:justify-end">
               <button
                 type="submit"
