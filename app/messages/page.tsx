@@ -753,7 +753,8 @@ function normalizeMessageType(value: string | null | undefined): "text" | "syste
 
 function isChatUnlockingContext(context: Pick<ThreadContextItem, "contextTag" | "statusTag">) {
   if (context.contextTag === "event_chat") return false; // event attendance never unlocks private chat
-  if (context.contextTag === "service_inquiry") return context.statusTag === "active";
+  // An inquiry answered with shared info opens the chat for both people (no follow-up limit).
+  if (context.contextTag === "service_inquiry") return context.statusTag === "active" || context.statusTag === "info_shared";
   if (context.contextTag === "regular_chat") return context.statusTag === "active";
   if (context.contextTag === "activity") return context.statusTag === "accepted" || context.statusTag === "active" || context.statusTag === "completed";
   return context.statusTag === "accepted" || context.statusTag === "active";
@@ -7181,10 +7182,14 @@ function MessagesPageContent() {
   const hasCompletedActivityContext = acceptedInteractionContexts.some(
     (ctx) => ctx.contextTag === "activity" && ctx.statusTag === "completed"
   );
+  // Answered requests (info shared, booking/hosting/trip/activity accepted) and accepted connections chat
+  // for free: no "Send first message / Uses 1 activation" step (the database allows it too).
+  const answeredRequestOpen = acceptedInteractionContexts.length > 0 && !interactionBlocked;
   const chatActivated =
     !activeIsArchived && (
       entitlementActive ||
       hasCompletedActivityContext ||
+      answeredRequestOpen ||
       (effectiveMessagingState === "active" &&
         (optimisticActivationLive || (chatActivationRecorded ? activationWindowLive : hasHistoricalFreeText)))
     );
@@ -7305,6 +7310,8 @@ function MessagesPageContent() {
       return "start_conversation";
     }
     if (interactionBlocked) return null;
+    // An answered request already opened this chat: just the message box, no activation step.
+    if (acceptedInteractionContexts.length > 0) return null;
     // No accepted connection (pending request or none at all) → first message request flow
     if ((interactionStatus === "pending" || interactionStatus === "none") && activeMeta.otherUserId) return "first_message_request";
     return null;
