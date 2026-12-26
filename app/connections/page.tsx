@@ -2277,6 +2277,12 @@ function ConnectionsPageContent() {
       list = list.slice().sort((a, b) => Number(Boolean(b.photoUrl)) - Number(Boolean(a.photoUrl)));
     }
 
+    // No city picked: people in your own city come first (stable), then everyone else.
+    if (!filters.cities.length && myCity && sortMode === "recommended") {
+      const home = myCity.trim().toLowerCase();
+      list = list.slice().sort((a, b) => Number((b.city ?? "").trim().toLowerCase() === home) - Number((a.city ?? "").trim().toLowerCase() === home));
+    }
+
     return list;
   }, [
     myCityOnly,
@@ -3010,6 +3016,10 @@ function ConnectionsPageContent() {
           >
             {headerDisplayCity || "—"}
           </h1>
+          {/* No city picked: the list isn't limited to this city, so say so (it showed people from Mexico under "Barcelona"). */}
+          {!headerSelectedCity && myCity ? (
+            <p className="mt-1.5 text-xs text-white/45">People here first, then everywhere</p>
+          ) : null}
 
           {/* Search bar */}
           <div className="relative mt-5 w-full max-w-md">
