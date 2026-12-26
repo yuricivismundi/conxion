@@ -666,6 +666,16 @@ const CONTEXT_LABELS: Record<ThreadContextTag, string> = {
   teacher_booking: "Booking",
 };
 
+// Human words for the small timeline chip on request cards (was showing raw keys like REQUEST_CREATED).
+const TIMELINE_ACTION_LABELS: Record<string, string> = {
+  request_created: "Request sent",
+  request_accepted: "Accepted",
+  request_declined: "Declined",
+  request_cancelled: "Cancelled",
+  request_updated: "Updated",
+  system_event: "Update",
+};
+
 const STATUS_LABELS: Record<ThreadStatusTag, string> = {
   pending: "Pending",
   accepted: "Accepted",
@@ -7338,7 +7348,7 @@ function MessagesPageContent() {
       const viewerIsRecipient = activePrimaryContext?.recipientId === meId;
       return viewerIsRecipient
         ? "Accept or decline the private class request below."
-        : "Waiting for the teacher to review your booking request.";
+        : "Chat opens once the teacher accepts";
     }
     if (serviceInquiryOwnFlowState) {
       if (serviceInquiryOwnFlowState === "followup_available") {
@@ -7347,11 +7357,11 @@ function MessagesPageContent() {
       if (serviceInquiryOwnFlowState === "followup_pending") {
         return viewerIsServiceInquiryRecipient
           ? "Accept the conversation to open normal chat."
-          : "Waiting for the teacher to accept your follow-up.";
+          : "Waiting for the teacher to accept";
       }
       return viewerIsServiceInquiryRecipient
         ? "Review the inquiry and choose what information to share."
-        : "Waiting for the teacher to review this professional inquiry.";
+        : "Chat opens once the teacher replies";
     }
     if (
       (activePrimaryContext?.contextTag ?? activeMeta.contextTag ?? "regular_chat") === "regular_chat" &&
@@ -7370,14 +7380,14 @@ function MessagesPageContent() {
       if (contextTag === "service_inquiry") {
         return viewerIsServiceInquiryRecipient
           ? "Review the inquiry and choose what information to share."
-          : "Waiting for the teacher to review this professional inquiry.";
+          : "Chat opens once the teacher replies";
       }
       if (contextTag === "teacher_booking") {
         if (chatActivated || otherParticipantHasWritten) return null;
         const viewerIsRecipient = context?.recipientId === meId;
         return viewerIsRecipient
           ? "Accept or decline the private class request below."
-          : "Waiting for the teacher to review your booking request.";
+          : "Chat opens once the teacher accepts";
       }
       if (contextTag === "connection_request") {
         return otherParticipantHasWritten ? null : "Messaging unlocks once this connection request is accepted.";
@@ -10829,7 +10839,7 @@ function MessagesPageContent() {
                             <div className="rounded-xl border border-white/15 bg-white/[0.03] px-3 py-2.5">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="inline-flex items-center rounded-full border border-white/20 bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-200">
-                                  {timelineAction}
+                                  {TIMELINE_ACTION_LABELS[timelineAction] ?? "Update"}
                                 </span>
                                 <span
                                   className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${contextToneClasses(messageContextTag)}`}

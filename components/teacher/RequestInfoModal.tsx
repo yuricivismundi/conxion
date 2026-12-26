@@ -79,6 +79,8 @@ export default function RequestInfoModal({
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("");
   const [requestedDatesText, setRequestedDatesText] = useState("");
+  // In person (city + country) or online (video call): online sends "Online" as the place.
+  const [online, setOnline] = useState(false);
   const [shortNote, setShortNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +102,7 @@ export default function RequestInfoModal({
     setCity("");
     setCountry("");
     setRequestedDatesText("");
+    setOnline(false);
     setShortNote("");
     setError(null);
     setPendingWarning(null);
@@ -113,6 +116,7 @@ export default function RequestInfoModal({
       const draft = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
       if (draft && draft.recipientUserId === recipientUserId && Date.now() - Number(draft.at ?? 0) < 60 * 60 * 1000) {
         if (typeof draft.kind === "string") setKind(draft.kind as ServiceInquiryKind);
+        if (draft.online === true) setOnline(true);
         if (typeof draft.city === "string") setCity(draft.city);
         if (typeof draft.country === "string") setCountry(draft.country);
         if (typeof draft.dates === "string") setRequestedDatesText(draft.dates);
@@ -177,7 +181,7 @@ export default function RequestInfoModal({
         try {
           localStorage.setItem(
             PENDING_INQUIRY_KEY,
-            JSON.stringify({ recipientUserId, kind, city, country, dates: requestedDatesText, note: shortNote, at: Date.now() })
+            JSON.stringify({ recipientUserId, kind, online, city, country, dates: requestedDatesText, note: shortNote, at: Date.now() })
           );
         } catch {
           /* storage blocked: they retype */
@@ -197,8 +201,8 @@ export default function RequestInfoModal({
           inquiryKind: kind,
           requesterType: "individual",
           requesterMessage: shortNote.trim() || null,
-          city: city.trim() || null,
-          country: country.trim() || null,
+          city: online ? "Online" : city.trim() || null,
+          country: online ? null : country.trim() || null,
           requestedDatesText: requestedDatesText.trim() || null,
         }),
       });
@@ -299,8 +303,29 @@ export default function RequestInfoModal({
             </div>
           </div>
 
-          {/* City + Country row */}
-          <div className="grid grid-cols-2 gap-2.5">
+          {/* In person or online */}
+          <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] p-1">
+            {[
+              { value: false, label: "In person", icon: "location_on" },
+              { value: true, label: "Online", icon: "videocam" },
+            ].map((option) => (
+              <button
+                key={option.label}
+                type="button"
+                onClick={() => setOnline(option.value)}
+                aria-pressed={online === option.value}
+                className={`flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition ${
+                  online === option.value ? "bg-white/[0.1] text-white" : "text-white/45 hover:text-white/75"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">{option.icon}</span>
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          {/* City + Country row (in person only) */}
+          <div className={online ? "hidden" : "grid grid-cols-2 gap-2.5"}>
             <input
               value={city}
               onChange={(e) => setCity(e.target.value)}

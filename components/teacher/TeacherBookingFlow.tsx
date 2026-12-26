@@ -133,6 +133,8 @@ export default function TeacherBookingFlow({
   const [requestedStartTime, setRequestedStartTime] = useState("");
   const [requestedEndTime, setRequestedEndTime] = useState("");
   const [note, setNote] = useState("");
+  // In person or online (video call); online is written at the start of the note the teacher sees.
+  const [online, setOnline] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -286,7 +288,7 @@ export default function TeacherBookingFlow({
   // Back from sign-up: restore the date, time and note they picked before.
   useEffect(() => {
     if (loading || signedIn !== true || slots.length === 0) return;
-    let draft: { teacherUserId?: string; date?: string; availabilityId?: string; start?: string; end?: string; note?: string; at?: number } | null = null;
+    let draft: { teacherUserId?: string; date?: string; availabilityId?: string; start?: string; end?: string; note?: string; online?: boolean; at?: number } | null = null;
     try {
       const raw = localStorage.getItem(PENDING_BOOKING_KEY);
       if (!raw) return;
@@ -304,6 +306,7 @@ export default function TeacherBookingFlow({
     if (draft.start) setRequestedStartTime(draft.start);
     if (draft.end) setRequestedEndTime(draft.end);
     if (draft.note) setNote(draft.note);
+    if (draft.online === true) setOnline(true);
     setInfo("You're in. Check your request and send it.");
     window.setTimeout(() => slotsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
   }, [loading, signedIn, slots, teacherUserId]);
@@ -332,6 +335,7 @@ export default function TeacherBookingFlow({
               start: requestedStartTime,
               end: requestedEndTime,
               note,
+              online,
               at: Date.now(),
             })
           );
@@ -354,7 +358,7 @@ export default function TeacherBookingFlow({
           teacherId: teacherUserId,
           availabilityId: selectedAvailabilityId,
           serviceType,
-          note: note.trim() || null,
+          note: (online ? `Online (video call)${note.trim() ? ` · ${note.trim()}` : ""}` : note.trim()).slice(0, 220) || null,
           requestedStartTime,
           requestedEndTime,
         }),
@@ -690,6 +694,25 @@ export default function TeacherBookingFlow({
   function renderNoteField(labelPrefix: string) {
     return (
       <section className="space-y-2">
+        <div className="grid grid-cols-2 gap-1 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-1">
+          {[
+            { value: false, label: "In person", icon: "location_on" },
+            { value: true, label: "Online", icon: "videocam" },
+          ].map((option) => (
+            <button
+              key={option.label}
+              type="button"
+              onClick={() => setOnline(option.value)}
+              aria-pressed={online === option.value}
+              className={`flex h-9 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold transition ${
+                online === option.value ? "bg-white/[0.1] text-white" : "text-white/45 hover:text-white/75"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[16px]">{option.icon}</span>
+              {option.label}
+            </button>
+          ))}
+        </div>
         <div className="flex items-center justify-between">
           <label className="text-[10px] font-bold uppercase tracking-widest text-white/60">{labelPrefix}</label>
           <span className="text-[10px] text-white/40">{note.length}/{NOTE_LIMIT}</span>
