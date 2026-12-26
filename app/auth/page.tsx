@@ -535,7 +535,7 @@ function AuthPageContent() {
                   style={{ backgroundImage: `linear-gradient(90deg, ${BRAND.cyan} 0%, ${BRAND.magenta} 100%)` }}
                 >
                   <span className="inline-flex items-center justify-center gap-2">
-                    {rateLimitIn > 0 ? `Wait ${rateLimitIn}s` : loading ? "Sending..." : `${modeLabel} with magic link`}
+                    {rateLimitIn > 0 ? `Wait ${rateLimitIn}s` : loading ? "Sending..." : `${modeLabel} with email`}
                     <span className="material-icons text-[18px] transition group-hover:translate-x-0.5">arrow_forward</span>
                   </span>
                 </button>
