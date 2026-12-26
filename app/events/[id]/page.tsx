@@ -2242,21 +2242,21 @@ export default function EventDetailsPage() {
                         <span className="material-symbols-outlined mt-0.5 shrink-0 text-[20px] text-slate-400">location_on</span>
                         <div className="min-w-0 flex-1">
                           <p className="text-[15px] font-semibold text-white">
-                            {event.venueName || [event.venueAddress, event.city, event.country].filter(Boolean).join(", ")}
+                            {event.venueName || [isAuthenticated ? event.venueAddress : null, event.city, event.country].filter(Boolean).join(", ")}
                           </p>
                           {event.venueName && (event.venueAddress || event.city) ? (
                             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                               <span className="text-sm text-slate-400">
-                                {[event.venueAddress, event.city, event.country].filter(Boolean).join(", ")}
+                                {[isAuthenticated ? event.venueAddress : null, event.city, event.country].filter(Boolean).join(", ")}
                               </span>
-                              {mapsUrl ? (
+                              {mapsUrl && isAuthenticated ? (
                                 <a href={mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-xs font-semibold text-sky-400 hover:text-sky-300">
                                   <span className="material-symbols-outlined text-[13px]">route</span>
                                   Get directions
                                 </a>
                               ) : null}
                             </div>
-                          ) : mapsUrl ? (
+                          ) : mapsUrl && isAuthenticated ? (
                             <a href={mapsUrl} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex items-center gap-0.5 text-xs font-semibold text-sky-400 hover:text-sky-300">
                               <span className="material-symbols-outlined text-[13px]">route</span>
                               Get directions
@@ -2308,18 +2308,18 @@ export default function EventDetailsPage() {
                     {/* Description */}
                     {event.description?.trim() ? (
                       <p className="pt-1 text-[15px] leading-7 text-slate-200 whitespace-pre-wrap break-words">
-                        {linkifyText(event.description.trim())}
+                        {/* Imported events carry a "Listed by ConXion…" footer in their text; the Organized-by card already says it. */}
+                        {linkifyText(
+                          (event.curated
+                            ? event.description.replace(/\s*Listed by ConXion from public info\.[\s\S]*$/, "")
+                            : event.description
+                          ).trim()
+                        )}
                       </p>
                     ) : null}
 
                     {/* Tags */}
                     <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-[12px] font-medium">
-                      {(event.city || event.country) ? (
-                        <span className="inline-flex items-center gap-0.5 text-slate-400">
-                          <span className="material-symbols-outlined text-[12px]">location_on</span>
-                          {[event.city, event.country].filter(Boolean).join(", ")}
-                        </span>
-                      ) : null}
                       {event.eventType ? (
                         <span className="text-violet-300">#{event.eventType}</span>
                       ) : null}
@@ -2374,10 +2374,7 @@ export default function EventDetailsPage() {
                   </Link>
                 ) : mapsUrl ? (
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <a href={mapsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-300 hover:text-sky-200">
-                      <span className="material-symbols-outlined text-[16px]">route</span>
-                      Get Directions
-                    </a>
+                    {/* "Get directions" lives next to the venue in Details (it was here twice). */}
                     {mapEmbedUrl ? (
                       <button
                         type="button"
