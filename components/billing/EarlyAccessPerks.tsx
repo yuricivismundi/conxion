@@ -42,7 +42,7 @@ const PERK_GROUPS: Array<{ title: string; icon: string; items: string[] }> = [
       fmt(limits.tripRequestsPerMonth, "trip requests per month"),
       fmt(
         limits.hostingRequestsPerMonth,
-        HOSTING_TRUST_GATE_ENABLED ? "hosting requests per month (complete profile + approved photo)" : "hosting requests per month"
+        HOSTING_TRUST_GATE_ENABLED ? "hosting requests per month (complete profile)" : "hosting requests per month"
       ),
       fmt(limits.hostingOffersPerMonth, "hosting offers per month"),
     ],
