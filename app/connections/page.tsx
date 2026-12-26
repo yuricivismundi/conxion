@@ -2006,7 +2006,8 @@ function ConnectionsPageContent() {
           };
         });
 
-        if (canCommit()) setTripCards(mappedTrips);
+        // Your own trips live in Activity → Trips; here they showed with "host" / "join" buttons aimed at yourself.
+        if (canCommit()) setTripCards(meId ? mappedTrips.filter((trip) => trip.user_id !== meId) : mappedTrips);
       } catch (e: unknown) {
         if (canCommit()) {
           setTripsError(errorMessage(e, "Failed to load trips."));
