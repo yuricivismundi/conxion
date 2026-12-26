@@ -10222,10 +10222,16 @@ function MessagesPageContent() {
                                 typeof pendingContext.metadata.session_time === "string" ? formatBookingShortTime(pendingContext.metadata.session_time) : "",
                               ].filter(Boolean).join(" · ")
                             : "";
-                        const metaDesc =
+                        const bannerTitle = isTripJoinLikeContext(pendingContext) ? "Join Trip" : pendingContext.title || CONTEXT_LABELS[pendingContext.contextTag];
+                        const rawMetaDesc =
                           isTripJoinLikeContext(pendingContext)
                             ? formatTripJoinBannerMeta(tripJoinDetails) || describeContextMeta(pendingContext)
                             : bookingWhen || describeContextMeta(pendingContext);
+                        // Don't repeat what the title already says ("Teaching services — Private classes · Private classes").
+                        const metaDesc = rawMetaDesc
+                          .split(" · ")
+                          .filter((part) => part.trim() && !bannerTitle.toLowerCase().includes(part.trim().toLowerCase()))
+                          .join(" · ");
                         return (
                           <div
                             key={pendingContext.id}

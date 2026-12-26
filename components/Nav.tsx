@@ -622,7 +622,7 @@ export default function Nav({ title }: NavProps) {
         ) : null}
 
         <nav className="fixed inset-x-0 bottom-0 z-[60] border-t border-white/10 bg-[#0A0A0A]/96 px-2 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2 backdrop-blur-md md:hidden">
-          <div className="mx-auto grid max-w-[520px] grid-cols-6 gap-1">
+          <div className="mx-auto grid max-w-[520px] grid-cols-6 gap-0.5 min-[400px]:gap-1">
             {tabs.map((tab) => {
               const active = activeTab === tab.href;
               const showMessagesLoading = tab.href === "/messages" && unreadMessagesLoading;
@@ -632,12 +632,12 @@ export default function Nav({ title }: NavProps) {
                   key={`mobile-${tab.href}`}
                   href={tab.href}
                   className={cx(
-                    "relative flex min-h-[60px] flex-col items-center justify-center gap-[3px] rounded-2xl px-1 py-2 transition-colors active:scale-95",
+                    "relative flex min-h-[60px] flex-col items-center justify-center gap-[3px] rounded-2xl px-0 py-2 transition-colors active:scale-95 min-[400px]:px-1",
                     active ? "bg-cyan-300/12 text-white" : "text-gray-400 hover:text-white"
                   )}
                 >
                   <span className={cx("material-symbols-outlined text-[22px]", active ? "text-[#22d3ee]" : "")}>{tab.icon}</span>
-                  <span className={cx("max-w-full truncate text-[11px] leading-none font-medium", active ? "text-white" : "text-gray-400")}>{tab.label}</span>
+                  <span className={cx("max-w-full truncate text-[10px] leading-none font-medium tracking-[-0.01em] min-[400px]:text-[11px] min-[400px]:tracking-normal", active ? "text-white" : "text-gray-400")}>{tab.label}</span>
                   {showMessagesBadge ? (
                     <span className="absolute right-1.5 top-1.5 rounded-full bg-gradient-to-r from-[#00F5FF] to-[#FF00FF] px-1.5 py-[1px] text-[9px] font-black text-black">
                       {unreadMessageThreads > 99 ? "99+" : unreadMessageThreads}
@@ -652,12 +652,12 @@ export default function Nav({ title }: NavProps) {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               className={cx(
-                "relative flex min-h-[60px] flex-col items-center justify-center gap-[3px] rounded-2xl px-1 py-2 transition-colors active:scale-95",
+                "relative flex min-h-[60px] flex-col items-center justify-center gap-[3px] rounded-2xl px-0 py-2 transition-colors active:scale-95 min-[400px]:px-1",
                 myProfileActive ? "bg-cyan-300/12 text-white" : "text-gray-400 hover:text-white"
               )}
             >
               <span className={cx("material-symbols-outlined text-[22px]", myProfileActive ? "text-[#22d3ee]" : "")}>person</span>
-              <span className={cx("max-w-full truncate text-[11px] leading-none font-medium", myProfileActive ? "text-white" : "text-gray-400")}>{t("nav.mySpace")}</span>
+              <span className={cx("max-w-full truncate text-[10px] leading-none font-medium tracking-[-0.01em] min-[400px]:text-[11px] min-[400px]:tracking-normal", myProfileActive ? "text-white" : "text-gray-400")}>{t("nav.mySpace")}</span>
               {myProfileActive ? <span className="absolute inset-x-3 top-0 h-[2px] rounded-full bg-[#22d3ee]" /> : null}
             </button>
           </div>

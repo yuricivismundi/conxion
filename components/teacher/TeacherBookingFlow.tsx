@@ -285,6 +285,19 @@ export default function TeacherBookingFlow({
   const [mobileMonthIndex, setMobileMonthIndex] = useState(0);
   const slotsRef = useRef<HTMLDivElement>(null);
 
+  // Phones show one month at a time: open on the month of the selected date (e.g. the first free day is
+  // in January), not on a month that says "No slots" while the form below already offers a January time.
+  useEffect(() => {
+    if (!selectedDate) return;
+    const today = new Date();
+    const [year, month] = selectedDate.split("-").map(Number);
+    if (!year || !month) return;
+    const offset = (year - today.getFullYear()) * 12 + (month - 1 - today.getMonth());
+    if (offset < 0 || offset > 2) return;
+    const timer = window.setTimeout(() => setMobileMonthIndex(offset), 0);
+    return () => window.clearTimeout(timer);
+  }, [selectedDate]);
+
   // Back from sign-up: restore the date, time and note they picked before.
   useEffect(() => {
     if (loading || signedIn !== true || slots.length === 0) return;

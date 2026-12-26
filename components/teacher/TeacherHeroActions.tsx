@@ -101,8 +101,8 @@ export default function TeacherHeroActions({ userId, displayName, avatarUrl, var
           onClick={() => setRequestInfoOpen(true)}
           className="border border-white/20 bg-white/[0.04] text-white px-8 py-4 rounded-full font-black uppercase text-sm tracking-widest flex items-center justify-center gap-2 hover:bg-white/[0.08] transition-colors"
         >
-          Request Info
-          <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+          {successMsg ? "Request sent" : "Request Info"}
+          <span className="material-symbols-outlined text-[18px]">{successMsg ? "check" : "arrow_forward"}</span>
         </button>
       </div>
 
