@@ -3041,7 +3041,7 @@ function ConnectionsPageContent() {
               onFocus={() => setShowHeaderCitySuggestions(true)}
               onBlur={() => setTimeout(() => setShowHeaderCitySuggestions(false), 150)}
               placeholder={myCity ? `Search a city… (${myCity})` : "Search a city…"}
-              className="h-12 w-full rounded-full border border-white/[0.07] bg-white/[0.03] pl-11 pr-10 text-center text-[14px] text-white outline-none placeholder:text-white/25 transition focus:border-[#00F5FF]/25 focus:bg-white/[0.05] focus:shadow-[0_0_0_1px_rgba(0,245,255,0.1)]"
+              className="cx-no-native-clear h-12 w-full rounded-full border border-white/[0.07] bg-white/[0.03] pl-11 pr-10 text-center text-[14px] text-white outline-none placeholder:text-white/25 transition focus:border-[#00F5FF]/25 focus:bg-white/[0.05] focus:shadow-[0_0_0_1px_rgba(0,245,255,0.1)]"
             />
             {mapboxLoading && (
               <span className="material-symbols-outlined absolute right-10 top-1/2 -translate-y-1/2 animate-spin text-[16px] text-white/30">progress_activity</span>

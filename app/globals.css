@@ -281,3 +281,11 @@ body.modal-open {
   box-shadow: 0 0 0 3px rgba(0,245,255,0.18);
   cursor: grab;
 }
+
+/* Search boxes with their own clear (X) button: hide the browser's built-in one (two X's showed). */
+.cx-no-native-clear::-webkit-search-cancel-button,
+.cx-no-native-clear::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
