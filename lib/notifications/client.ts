@@ -166,8 +166,10 @@ export function notificationIcon(kind: string): { icon: string; colorClass: stri
   return { icon: "notifications", colorClass: "text-slate-400", bgClass: "bg-white/[0.04] border-white/10" };
 }
 
-export function notificationCategory(kind: string): "requests" | "trips" | "hosting" | "references" | "events" | "general" {
+export function notificationCategory(kind: string): "requests" | "classes" | "trips" | "hosting" | "references" | "events" | "general" {
   const value = kind.toLowerCase();
+  // Private classes and info requests ("Class confirmed", "Time not available") were filed under General.
+  if (value.includes("teacher_booking") || value.includes("service_inquiry")) return "classes";
   if (value.includes("hosting") || value.includes("host")) return "hosting";
   if (value.includes("trip")) return "trips";
   if (value.includes("event")) return "events";
@@ -180,6 +182,8 @@ export function notificationCategoryLabel(category: ReturnType<typeof notificati
   switch (category) {
     case "requests":
       return "Requests";
+    case "classes":
+      return "Classes";
     case "trips":
       return "Trips";
     case "hosting":

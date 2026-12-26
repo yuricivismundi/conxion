@@ -19,12 +19,13 @@ import {
 } from "@/lib/notifications/client";
 import { cx } from "@/lib/cx";
 
-type FilterKey = "all" | "unread" | "requests" | "trips" | "hosting" | "references" | "events" | "general";
+type FilterKey = "all" | "unread" | "requests" | "classes" | "trips" | "hosting" | "references" | "events" | "general";
 
 const FILTERS: Array<{ key: FilterKey; label: string }> = [
   { key: "all", label: "All" },
   { key: "unread", label: "Unread" },
   { key: "requests", label: "Requests" },
+  { key: "classes", label: "Classes" },
   { key: "trips", label: "Trips" },
   { key: "hosting", label: "Hosting" },
   { key: "events", label: "Events" },
