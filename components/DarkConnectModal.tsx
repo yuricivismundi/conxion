@@ -94,7 +94,8 @@ export default function DarkConnectModal({
   // Reset on open/close + self-check
   useEffect(() => {
     if (!open) return;
-    setSelectedReason(null);
+    // "Just connect" is ready to send: one tap instead of pick-then-send. Any other tile changes it.
+    setSelectedReason("just_connect");
     setMessage("");
     setMessageOpen(false);
     setError(null);
@@ -240,9 +241,9 @@ export default function DarkConnectModal({
             {requestsLimit !== null && requestsUsed !== null && (
               <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
                 <span className={atLimit ? "font-bold text-rose-400" : requestsUsed >= requestsLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
-                  {requestsUsed}/{requestsLimit}
+                  {Math.max(0, requestsLimit - requestsUsed)}
                 </span>
-                <span className="text-white/30">req/mo</span>
+                <span className="text-white/30">left this month</span>
               </div>
             )}
             <button type="button" onClick={handleClose} className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/40 hover:text-white transition-colors" aria-label="Close">
@@ -360,13 +361,6 @@ export default function DarkConnectModal({
             style={{ backgroundImage: "linear-gradient(90deg, #0df2f2 0%, #7c3aff 50%, #ff00ff 100%)" }}
           >
             {sending ? "Sending…" : "Start ConXion"}
-          </button>
-          <button
-            type="button"
-            onClick={handleClose}
-            className="h-10 w-full rounded-2xl border border-white/[0.07] text-sm font-medium text-white/35 hover:border-white/15 hover:text-white/60 transition-colors"
-          >
-            Cancel
           </button>
         </div>
       </div>
