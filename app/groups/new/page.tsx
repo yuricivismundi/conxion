@@ -190,7 +190,8 @@ function CreateGroupForm() {
         setError(json?.error ?? "Failed to create group.");
         return;
       }
-      router.push("/activity?tab=groups");
+      // Straight into the new group: that's where the invite link is (the list gave no next step).
+      router.push(`/groups/${encodeURIComponent(json.group_id)}`);
     } catch {
       setSubmitting(false);
       setError("Could not create group. Check your connection and try again.");
