@@ -6032,10 +6032,15 @@ function MessagesPageContent() {
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [threadLoading, activeMessages.length, activeMeta?.kind, activeMeta?.otherUserId, activeDbThreadId, activeThreadContexts, threads]);
-  const pinnedPendingContexts = useMemo(
-    () => (activePendingContext ? [activePendingContext] : []),
-    [activePendingContext]
-  );
+  // Every open request in this thread gets its own row with its own buttons (e.g. a booking AND an info
+  // request from the same student). Before, only the first was shown and the other couldn't be answered.
+  const pinnedPendingContexts = useMemo(() => {
+    if (!activePendingContext) return [];
+    const others = activeThreadContexts.filter(
+      (context) => context.id !== activePendingContext.id && isLivePendingContext(context)
+    );
+    return [activePendingContext, ...others];
+  }, [activePendingContext, activeThreadContexts]);
   const activePrimaryContext = activePendingContext ?? activeThreadContexts[0] ?? null;
   const chatBookingContextLabel = useMemo(() => {
     const activityContext =
@@ -8534,18 +8539,12 @@ function MessagesPageContent() {
     if (showChatFooterCta) return null;
 
     if (activeServiceInquiryContext?.statusTag === "info_shared") {
-      const followupBody = viewerIsServiceInquiryRequester
-        ? canSendFreeServiceInquiryFollowup
-          ? "You have 1 free follow-up available before this becomes a normal chat."
-          : "Your free follow-up has already been used."
-        : serviceInquiryFollowupUsed
-        ? "The requester already used the free follow-up."
-        : "The requester can still send 1 free follow-up message.";
+      // Answered request = open chat for both (no follow-up limit any more).
       return {
         tone: "",
         discrete: true,
         title: "Details shared",
-        body: followupBody,
+        body: viewerIsServiceInquiryRequester ? "You can reply and ask anything here." : "You can both chat freely now.",
       };
     }
 
@@ -10513,8 +10512,7 @@ function MessagesPageContent() {
                   ) : null}
                   {activeServiceInquiryContext &&
                   viewerIsServiceInquiryRecipient &&
-                  (activeServiceInquiryContext.statusTag === "info_shared" ||
-                    activeServiceInquiryContext.statusTag === "inquiry_followup_pending") ? (
+                  activeServiceInquiryContext.statusTag === "inquiry_followup_pending" ? (
                     <div className="flex flex-wrap items-center justify-end gap-4">
                       {activeServiceInquiryContext.statusTag === "inquiry_followup_pending" ? (
                         <button
@@ -10828,6 +10826,16 @@ function MessagesPageContent() {
                           );
                         }
 
+                        // The card's own status is a snapshot from when it was posted; show where the request is NOW
+                        // (an answered info request kept saying "Pending").
+                        const cardMeta = asRecord(message.metadata);
+                        const cardSourceId = asString(cardMeta.service_inquiry_id || cardMeta.booking_id || cardMeta.request_id);
+                        const cardContext = cardSourceId
+                          ? activeThreadContexts.find((ctx) => ctx.sourceId === cardSourceId && ctx.contextTag === messageContextTag) ?? null
+                          : null;
+                        const cardStatus: ThreadStatusTag =
+                          messageType === "request" && cardContext?.statusTag ? cardContext.statusTag : messageStatusTag;
+                        const sentByMe = Boolean(meId) && message.senderId === meId;
                         const timelineAction =
                           messageType === "request"
                             ? messageStatusTag === "pending"
@@ -10852,7 +10860,7 @@ function MessagesPageContent() {
                             <div className="rounded-xl border border-white/15 bg-white/[0.03] px-3 py-2.5">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="inline-flex items-center rounded-full border border-white/20 bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-200">
-                                  {TIMELINE_ACTION_LABELS[timelineAction] ?? "Update"}
+                                  {timelineAction === "request_created" && !sentByMe ? "Request received" : TIMELINE_ACTION_LABELS[timelineAction] ?? "Update"}
                                 </span>
                                 <span
                                   className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${contextToneClasses(messageContextTag)}`}
@@ -10860,9 +10868,9 @@ function MessagesPageContent() {
                                   {CONTEXT_LABELS[messageContextTag]}
                                 </span>
                                 <span
-                                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${statusToneClasses(messageStatusTag)}`}
+                                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${statusToneClasses(cardStatus)}`}
                                 >
-                                  {contextStatusLabel(messageStatusTag, messageContextTag)}
+                                  {contextStatusLabel(cardStatus, messageContextTag)}
                                 </span>
                                 <span className="ml-auto text-[10px] text-slate-400">{formatTime(message.createdAt)}</span>
                               </div>
