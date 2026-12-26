@@ -62,58 +62,58 @@ export async function POST(req: Request) {
     if (!teacherId || !availabilityId) return jsonError("teacherId and availabilityId are required.", 400);
     if (!isTeacherBookingServiceType(serviceType)) return jsonError("Invalid booking service type.", 400);
     if (teacherId === auth.userId) return jsonError("You cannot book yourself.", 400);
-    // The teacher may have switched the Dance Page off while the student had it open.
-    const teacherPageRes = await auth.serviceClient
-      .from("teacher_profiles")
-      .select("teacher_profile_enabled")
-      .eq("user_id", teacherId)
-      .maybeSingle();
-    if (!teacherPageRes.error && (teacherPageRes.data as { teacher_profile_enabled?: boolean } | null)?.teacher_profile_enabled !== true) {
-      return jsonError("This teacher isn't taking bookings right now.", 409);
-    }
     if (!requestedStartTime || !requestedEndTime) return jsonError("Pick a start and end time within the available window.", 400);
     if (requestedEndTime <= requestedStartTime) return jsonError("End time must be after start time.", 400);
 
-    // Anti-spam: at most MAX_OPEN_REQUESTS unanswered requests per student at once.
-    const openRes = await auth.serviceClient
-      .from("teacher_session_bookings")
-      .select("id", { count: "exact", head: true })
-      .eq("student_id", auth.userId)
-      .eq("status", "pending")
-      .gte("session_date", new Date().toISOString().slice(0, 10));
+    // These checks only read, so run them together (one after another they made the request take 5–8 s).
+    const cycleStart = new Date();
+    cycleStart.setUTCDate(1);
+    cycleStart.setUTCHours(0, 0, 0, 0);
+    const [teacherPageRes, openRes, accountState, countRes, availabilityRes] = await Promise.all([
+      // The teacher may have switched the Dance Page off while the student had it open.
+      auth.serviceClient
+        .from("teacher_profiles")
+        .select("teacher_profile_enabled")
+        .eq("user_id", teacherId)
+        .maybeSingle(),
+      // Anti-spam: at most MAX_OPEN_REQUESTS unanswered requests per student at once.
+      auth.serviceClient
+        .from("teacher_session_bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("student_id", auth.userId)
+        .eq("status", "pending")
+        .gte("session_date", new Date().toISOString().slice(0, 10)),
+      // Monthly booking-request limit per plan tier.
+      getBillingAccountStateForUserId(auth.serviceClient, auth.userId),
+      auth.serviceClient
+        .from("teacher_session_bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("student_id", auth.userId)
+        .gte("created_at", cycleStart.toISOString()),
+      auth.serviceClient
+        .from("teacher_session_availability")
+        .select("id,teacher_id,availability_date,start_time,end_time,is_available")
+        .eq("id", availabilityId)
+        .eq("teacher_id", teacherId)
+        .maybeSingle(),
+    ]);
+
+    if (!teacherPageRes.error && (teacherPageRes.data as { teacher_profile_enabled?: boolean } | null)?.teacher_profile_enabled !== true) {
+      return jsonError("This teacher isn't taking bookings right now.", 409);
+    }
     if (!openRes.error && (openRes.count ?? 0) >= MAX_OPEN_REQUESTS) {
       return jsonError(
         `You have ${MAX_OPEN_REQUESTS} requests waiting for an answer. Wait for a reply or cancel one in Messages first.`,
         429
       );
     }
-
-    // Enforce monthly booking-request limit per plan tier.
-    const accountState = await getBillingAccountStateForUserId(auth.serviceClient, auth.userId);
-    const planLimits = getPlanLimits(accountState.currentPlanId);
-    const bookingLimit = planLimits.bookingRequestsPerMonth;
+    const bookingLimit = getPlanLimits(accountState.currentPlanId).bookingRequestsPerMonth;
     if (bookingLimit !== null) {
-      const cycleStart = new Date();
-      cycleStart.setUTCDate(1);
-      cycleStart.setUTCHours(0, 0, 0, 0);
-      const countRes = await auth.serviceClient
-        .from("teacher_session_bookings")
-        .select("id", { count: "exact", head: true })
-        .eq("student_id", auth.userId)
-        .gte("created_at", cycleStart.toISOString());
       if (countRes.error) throw countRes.error;
-      const used = countRes.count ?? 0;
-      if (used >= bookingLimit) {
+      if ((countRes.count ?? 0) >= bookingLimit) {
         return jsonError(`You already used all ${bookingLimit} booking requests this month.`, 400);
       }
     }
-
-    const availabilityRes = await auth.serviceClient
-      .from("teacher_session_availability")
-      .select("id,teacher_id,availability_date,start_time,end_time,is_available")
-      .eq("id", availabilityId)
-      .eq("teacher_id", teacherId)
-      .maybeSingle();
     if (availabilityRes.error) throw availabilityRes.error;
     if (!availabilityRes.data) return jsonError("Availability slot not found.", 404);
 
@@ -188,17 +188,19 @@ export async function POST(req: Request) {
           durationMin: booking.duration_min,
           note: booking.note,
         };
-        await upsertTeacherBookingContext({
-          serviceClient: auth.serviceClient,
-          threadId,
-          meta: bookingMeta,
-          statusTag: "pending",
-        });
-        await activateTeacherBookingThread({
-          serviceClient: auth.serviceClient,
-          threadId,
-          userIds: [booking.teacher_id, booking.student_id],
-        });
+        await Promise.all([
+          upsertTeacherBookingContext({
+            serviceClient: auth.serviceClient,
+            threadId,
+            meta: bookingMeta,
+            statusTag: "pending",
+          }),
+          activateTeacherBookingThread({
+            serviceClient: auth.serviceClient,
+            threadId,
+            userIds: [booking.teacher_id, booking.student_id],
+          }),
+        ]);
         const endTime = (() => {
           const [hh, mm] = requestedStartTime.split(":").map(Number);
           const minutes = (booking.duration_min ?? 0) + hh * 60 + mm;
