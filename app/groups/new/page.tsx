@@ -451,14 +451,8 @@ function CreateGroupForm() {
           </div>
 
           {/* Footer */}
-          <div data-tour="tour-group-create-btn" className="flex items-center justify-between border-t border-white/10 px-5 py-4">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="text-sm font-semibold text-slate-400 hover:text-white"
-            >
-              Cancel
-            </button>
+          {/* The X at the top closes; no second "Cancel" here. */}
+          <div data-tour="tour-group-create-btn" className="flex items-center justify-end border-t border-white/10 px-5 py-4">
             <button
               type="button"
               onClick={() => void handleCreate()}
