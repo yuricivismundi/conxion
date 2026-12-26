@@ -170,8 +170,8 @@ export default function TeacherBookingFlow({
   }, []);
 
   const loadAvailability = useCallback(
-    async (preferredDate?: string | null) => {
-      setLoading(true);
+    async (preferredDate?: string | null, options?: { quiet?: boolean }) => {
+      if (!options?.quiet) setLoading(true);
       setError(null);
       try {
         const response = await fetch(`/api/teacher-bookings/availability?teacherId=${encodeURIComponent(teacherUserId)}`);
@@ -188,7 +188,7 @@ export default function TeacherBookingFlow({
         setError(loadError instanceof Error ? loadError.message : "Could not load booking availability.");
         applySlots([], "");
       } finally {
-        setLoading(false);
+        if (!options?.quiet) setLoading(false);
       }
     },
     [applySlots, teacherUserId]
@@ -383,7 +383,8 @@ export default function TeacherBookingFlow({
 
       const sentDateLabel = selectedDate ? formatShortDate(selectedDate) : "";
       setNote("");
-      await loadAvailability(selectedDateRef.current);
+      // Show "Request sent" now; refresh the calendar quietly behind it (waiting for it added about a second).
+      void loadAvailability(selectedDateRef.current, { quiet: true });
       if (onSubmitted) {
         onSubmitted("Booking request sent.");
       } else if (variant === "inline") {
