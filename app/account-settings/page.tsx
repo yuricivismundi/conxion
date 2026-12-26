@@ -25,6 +25,8 @@ type MeProfile = {
   canHost: boolean;
   hostingStatus: string;
   teacherProfileEnabled: boolean;
+  /** Has set up a Dance Page at all (switching on an empty one showed a blank page). */
+  hasDancePage: boolean;
   visibility: "public" | "private";
   isPlusUser: boolean;
 };
@@ -226,6 +228,7 @@ export default function AccountSettingsPage() {
         canHost: meRow.can_host === true,
         hostingStatus: pickString(meRow, "hosting_status", "inactive"),
         teacherProfileEnabled: teacherRow?.teacher_profile_enabled === true,
+        hasDancePage: Boolean(teacherRow),
         visibility: profileVisibility,
         isPlusUser,
       });
@@ -526,11 +529,20 @@ export default function AccountSettingsPage() {
                 label="Dance Page"
                 description="Show your public Dance Page (events, competitions, classes) to anyone with the link"
               >
-                <Toggle
-                  enabled={me?.teacherProfileEnabled ?? false}
-                  onChange={(v) => void handleToggleTeacher(v)}
-                  busy={busyVisibility === "teacher"}
-                />
+                {me && !me.hasDancePage ? (
+                  <Link
+                    href="/me/dance-page/setup"
+                    className="shrink-0 rounded-xl border border-cyan-300/30 bg-cyan-300/[0.08] px-3 py-2 text-sm font-semibold text-cyan-100"
+                  >
+                    Create →
+                  </Link>
+                ) : (
+                  <Toggle
+                    enabled={me?.teacherProfileEnabled ?? false}
+                    onChange={(v) => void handleToggleTeacher(v)}
+                    busy={busyVisibility === "teacher"}
+                  />
+                )}
               </SettingRow>
               <SettingRow
                 icon="home"
