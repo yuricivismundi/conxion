@@ -2553,7 +2553,7 @@ function MessagesPageContent() {
     []
   );
 
-  const loadThreadByToken = useCallback(async (token: string, userId: string) => {
+  const loadThreadByToken = useCallback(async (token: string, userId: string, options?: { keepNotice?: boolean }) => {
     const requestId = ++threadLoadRequestIdRef.current;
     const isStale = () => threadLoadRequestIdRef.current !== requestId;
     let parsed = parseThreadToken(token);
@@ -2567,8 +2567,11 @@ function MessagesPageContent() {
       (activeMeta?.connectionId && token === `conn:${activeMeta.connectionId}`) ||
       (activeMeta?.kind === "direct" && token === activeMeta.threadId);
     if (!skipSkeleton && !alreadyLoaded) setThreadLoading(true);
-    setThreadError(null);
-    setThreadInfo(null);
+    // A background refresh right after an action keeps its "Request cancelled." line on screen.
+    if (!options?.keepNotice) {
+      setThreadError(null);
+      setThreadInfo(null);
+    }
     setThreadDbSupported(true);
     setMessageReactions(localReactionsByThreadRef.current[token] ?? {});
     setActiveFallbackContext(null);
@@ -6216,9 +6219,8 @@ function MessagesPageContent() {
       });
       const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!response.ok || !result?.ok) throw new Error(result?.error ?? "Could not update the booking.");
-      // Reload first: loading a thread clears the info/error line.
-      if (meId && activeThreadToken) await loadThreadByToken(activeThreadToken, meId);
       setThreadInfo(action === "accept" ? "Booking accepted." : action === "decline" ? "Booking declined." : "Booking cancelled.");
+      if (meId && activeThreadToken) void loadThreadByToken(activeThreadToken, meId, { keepNotice: true });
     } catch (actionError) {
       // Before, the reload right after wiped this message, so a failed cancel looked like nothing happened.
       setThreadError(actionError instanceof Error ? actionError.message : "Could not update the booking.");
@@ -6470,12 +6472,12 @@ function MessagesPageContent() {
           })
         );
 
-        // The server posts the "accepted / declined / cancelled" line: load it (before the info line, which a load clears).
-        // Both refreshes run together.
-        await Promise.all([
-          refreshMessagingSummary(),
-          context.contextTag === "teacher_booking" && activeThreadToken ? loadThreadByToken(activeThreadToken, meId) : Promise.resolve(),
-        ]);
+        // The screen already shows the new status: refresh counters and the chat (the server's
+        // "accepted / declined / cancelled" line) behind the confirmation instead of before it.
+        void refreshMessagingSummary();
+        if (context.contextTag === "teacher_booking" && activeThreadToken) {
+          void loadThreadByToken(activeThreadToken, meId, { keepNotice: true });
+        }
 
         setThreadInfo(
           context.contextTag === "activity"
