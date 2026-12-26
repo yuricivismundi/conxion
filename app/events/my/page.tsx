@@ -814,7 +814,18 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
           <div className="mb-5 rounded-2xl border border-cyan-300/35 bg-cyan-300/10 px-4 py-3 text-sm text-cyan-50">{actionInfo}</div>
         ) : null}
 
-        {embeddedInActivity ? (
+        {embeddedInActivity && !loading && !query.trim() && events.length === 0 ? (
+          // A new member saw four empty boxes (Created, Joining, Pending, Drafts): one clear next step instead.
+          <div className="rounded-2xl border border-dashed border-white/12 bg-white/[0.03] px-5 py-8 text-center">
+            <span className="material-symbols-outlined text-[28px] text-cyan-200/70">event</span>
+            <p className="mt-2 text-[15px] font-semibold text-white">No events yet</p>
+            <p className="mx-auto mt-1 max-w-xs text-[13px] text-white/50">Events you join, save or create show up here.</p>
+            <Link href="/events" className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-cyan-300/35 bg-cyan-300/10 px-4 py-2 text-sm font-semibold text-cyan-100">
+              Find events
+              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+            </Link>
+          </div>
+        ) : embeddedInActivity ? (
           <div className="space-y-7">
             {renderActivityEventRow("Created", activityEventRows.created, "No created events yet.", undefined,
               <span className="text-[13px] font-semibold text-white/35">

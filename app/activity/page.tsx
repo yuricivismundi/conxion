@@ -1,6 +1,7 @@
 "use client";
 
 import { EARLY_ACCESS_ENABLED, paidUpgradeHint } from "@/lib/billing/early-access";
+import MyClassesStrip from "@/components/teacher/MyClassesStrip";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
@@ -524,6 +525,7 @@ function ActivityPageContent() {
             </div>
           </section>
 
+          {activeTab === "events" ? <MyClassesStrip key={`classes-${panelKey}`} /> : null}
           {activeTab === "events" ? <MyEventsPage key={panelKey} onCanCreate={setCanCreateAction} searchQuery={eventsSearch} /> : null}
           {activeTab === "trips" ? <TripsPage key={panelKey} onCanCreate={setCanCreateAction} externalQuery={tripQuery} externalStatusFilter={tripStatusFilter} externalPurposeFilter={tripPurposeFilter} onLimitInfo={setTripLimitInfo} onPurposeOptions={setTripPurposeOptions} /> : null}
           {activeTab === "groups" ? <GroupsPanel key={panelKey} onCanCreate={setCanCreateAction} externalQuery={groupQuery} externalFilter={groupFilter} onLimitInfo={setGroupLimitInfo} /> : null}
