@@ -2231,7 +2231,7 @@ export default function EventDetailsPage() {
                               </div>
                             ) : null}
                           </div>
-                          <p className="text-[14px] text-slate-300">{respondedCount} people responded</p>
+                          <p className="text-[14px] text-slate-300">{respondedCount} {respondedCount === 1 ? "person" : "people"} responded</p>
                         </div>
                       </div>
                     ) : null}

@@ -3302,8 +3302,15 @@ function ConnectionsPageContent() {
               </span>
             </div>
             <p className="shrink-0 text-xs text-white/50">
-              <span className="font-semibold text-white">{tab === "members" ? members.length : tab === "teachers" ? teachers.length : tab === "events" ? filteredCityEvents.length : filteredTrips.length}</span>{" "}
-              {tab === "members" ? (hostsOnlyQuick ? "hosts" : "dancers") : tab === "teachers" ? "teachers" : tab === "events" ? "events" : "travelers"}
+              {(() => {
+                const count = tab === "members" ? members.length : tab === "teachers" ? teachers.length : tab === "events" ? filteredCityEvents.length : filteredTrips.length;
+                const noun = tab === "members" ? (hostsOnlyQuick || discoverMode === "hosts" ? "host" : "dancer") : tab === "teachers" ? "teacher" : tab === "events" ? "event" : "traveler";
+                return (
+                  <>
+                    <span className="font-semibold text-white">{count}</span> {count === 1 ? noun : `${noun}s`}
+                  </>
+                );
+              })()}
             </p>
             <div className="flex-1" />
             {/* Filters */}

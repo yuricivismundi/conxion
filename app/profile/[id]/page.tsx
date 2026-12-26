@@ -3246,8 +3246,8 @@ function MemberProfilePage() {
             ) : (
               <article className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 sm:p-6">
                 <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-slate-300">
-                  <span className="font-semibold text-white">{referenceStats.total} references</span>
-                  <span className="text-slate-500">from {referenceStats.uniqueMembers} members</span>
+                  <span className="font-semibold text-white">{referenceStats.total} {referenceStats.total === 1 ? "reference" : "references"}</span>
+                  <span className="text-slate-500">from {referenceStats.uniqueMembers} {referenceStats.uniqueMembers === 1 ? "member" : "members"}</span>
                 </div>
                 <div className="mb-5 rounded-2xl border border-white/10 bg-black/20 p-4">
                   <div className="grid gap-3 md:grid-cols-3">
