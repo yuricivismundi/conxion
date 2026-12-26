@@ -1579,6 +1579,19 @@ function EventsExplorePageContent() {
                 <section className="space-y-4">
                   <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-[#00F5FF]">Location</h3>
 
+                  {/* "Near me" was on by default but nowhere to be seen here (only the "(1)" on the button). */}
+                  {isAuthenticated && (myCity || myCountry) ? (
+                    <label className="flex cursor-pointer items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={myLocationOnly}
+                        onChange={(event) => setMyLocationOnly(event.target.checked)}
+                        className="h-5 w-5 rounded border-white/20 bg-transparent accent-[#00F5FF]"
+                      />
+                      <span className="text-sm font-semibold text-white/85">Near {myCity || myCountry}</span>
+                    </label>
+                  ) : null}
+
                   {/* Selected location badge */}
                   {(countryFilter !== "all" || cityFilter !== "all") ? (
                     <div className="flex items-center gap-2 rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-3 py-2">
