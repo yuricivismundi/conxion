@@ -157,13 +157,6 @@ export default function ShareInquiryInfoModal({
           >
             {busy ? "Sharing..." : selectedBlockIds.length > 1 ? `Share ${selectedBlockIds.length} options` : "Share information"}
           </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-10 w-full rounded-2xl border border-white/[0.07] text-sm font-medium text-white/35 transition-colors hover:border-white/15 hover:text-white/60"
-          >
-            Cancel
-          </button>
         </div>
       </div>
     </div>

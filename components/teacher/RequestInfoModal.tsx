@@ -380,13 +380,6 @@ export default function RequestInfoModal({
           >
             {busy ? "Sending…" : signedIn === false ? "Continue with my email" : "Request info"}
           </button>
-          <button
-            type="button"
-            onClick={handleClose}
-            className="h-10 w-full rounded-2xl border border-white/[0.07] text-sm font-medium text-white/35 transition-colors hover:border-white/15 hover:text-white/60"
-          >
-            Cancel
-          </button>
         </div>
       </div>
     </div>
