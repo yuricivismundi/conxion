@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { eventCoverTimeZone } from "@/lib/events/generated-cover";
 import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@supabase/supabase-js";
@@ -147,10 +148,13 @@ function formatEventDate(dateStr: string | null): string {
     .toUpperCase();
 }
 
-function formatUpcomingDate(iso: string): string {
+// Server renders in UTC: use the event's own zone (late events in the Americas showed the next day).
+function formatUpcomingDate(iso: string, country?: string | null): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" }).toUpperCase();
+  return date
+    .toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: eventCoverTimeZone(country) ?? undefined })
+    .toUpperCase();
 }
 
 /**
@@ -670,7 +674,7 @@ export default async function TeacherProfilePage({
                   className="group flex flex-col gap-2 rounded-2xl border border-white/5 bg-zinc-900/40 p-5 transition-colors hover:border-[#c1fffe]/30 hover:bg-zinc-900/70"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#ff51fa]">{formatUpcomingDate(event.starts_at)}</p>
+                    <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#ff51fa]">{formatUpcomingDate(event.starts_at, event.country)}</p>
                     {event.is_host ? (
                       <span className="rounded-full bg-[#c1fffe]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#c1fffe]">Hosting</span>
                     ) : null}

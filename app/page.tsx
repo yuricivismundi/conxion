@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { eventCoverTimeZone } from "@/lib/events/generated-cover";
 import { headers } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
@@ -78,13 +79,15 @@ function landingEventTypeBadge(eventType: string) {
   }
 }
 
-function formatLandingEventDate(value: string) {
+// Server renders in UTC: format in the event's own zone so a 21:00 Mexico City party isn't shown as the next day.
+function formatLandingEventDate(value: string, country?: string | null) {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return "Date TBD";
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: eventCoverTimeZone(country) ?? undefined,
   }).format(parsed);
 }
 
@@ -390,7 +393,7 @@ export default async function LandingPage(props: PageProps) {
                         </span>
                         <span className="inline-flex items-center gap-1 text-xs text-white/60">
                           <span className="material-symbols-outlined text-[14px] text-cyan-300">calendar_month</span>
-                          {formatLandingEventDate(event.startsAt)}
+                          {formatLandingEventDate(event.startsAt, event.country)}
                         </span>
                       </div>
                       <p className="line-clamp-2 text-base font-bold leading-snug text-white">{event.title}</p>

@@ -35,13 +35,15 @@ function cx(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
 }
 
-function eventDateBadgeParts(value: string) {
+// Badge in the event's own time zone, like the date line next to it (a 23:00 Barcelona party showed "DEC 27" in Tallinn).
+function eventDateBadgeParts(value: string, timeZone?: string | null) {
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return { weekday: "--", month: "--", day: "--" };
+  const tz = timeZone ?? undefined;
   return {
-    weekday: new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(parsed),
-    month: new Intl.DateTimeFormat("en-US", { month: "short" }).format(parsed).toUpperCase(),
-    day: new Intl.DateTimeFormat("en-US", { day: "2-digit" }).format(parsed),
+    weekday: new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: tz }).format(parsed),
+    month: new Intl.DateTimeFormat("en-US", { month: "short", timeZone: tz }).format(parsed).toUpperCase(),
+    day: new Intl.DateTimeFormat("en-US", { day: "2-digit", timeZone: tz }).format(parsed),
   };
 }
 
@@ -160,7 +162,7 @@ function EventRelationshipCard({
   const isPast = new Date(event.endsAt).getTime() < nowMs;
   const hero = isHost && event.coverUrl ? event.coverUrl : pickEventHeroUrl(event);
   const fallbackHero = pickEventFallbackHeroUrl(event);
-  const badge = eventDateBadgeParts(event.startsAt);
+  const badge = eventDateBadgeParts(event.startsAt, event.timeZone);
   const isEditableDraft = isHost && event.status === "draft";
   const primaryHref = isEditableDraft ? `/events/new?edit=${encodeURIComponent(event.id)}&returnTo=${encodeURIComponent("/events/my")}` : `/events/${event.id}`;
 
@@ -589,7 +591,7 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
     const isHost = Boolean(meId && event.hostUserId === meId);
     const isDraft = isHost && event.status === "draft";
     const href = isDraft ? `/events/new?edit=${encodeURIComponent(event.id)}&returnTo=${encodeURIComponent("/events/my")}` : `/events/${event.id}`;
-    const badge = eventDateBadgeParts(event.startsAt);
+    const badge = eventDateBadgeParts(event.startsAt, event.timeZone);
     const isPast = new Date(event.endsAt).getTime() < nowMs;
     const place = [event.venueName, event.city].filter(Boolean).join(", ");
     return (
