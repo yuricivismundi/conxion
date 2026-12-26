@@ -427,7 +427,8 @@ export default function TeacherBookingFlow({
   function renderMonthSection(month: { label: string; cells: Array<{ key: string; date: string | null; inMonth: boolean; available: boolean }> }) {
     return (
       <section key={month.label} className="w-full max-w-full min-w-0 overflow-hidden rounded-2xl border border-white/[0.07]" style={{ background: "#272d36" }}>
-        <div className="flex items-center justify-between px-4 pb-3 pt-4">
+        {/* Phones: the carousel above already names the month. */}
+        <div className="hidden items-center justify-between px-4 pb-3 pt-4 lg:flex">
           <h3 className="text-[13px] font-black tracking-tight text-white">{month.label}</h3>
           {month.cells.some((c) => c.available) ? (
             <span className="rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest" style={{ background: "rgba(93,216,216,0.1)", color: "#5DD8D8" }}>
@@ -530,12 +531,6 @@ export default function TeacherBookingFlow({
             </button>
           </div>
           {calendarMonths[mobileMonthIndex] ? renderMonthSection(calendarMonths[mobileMonthIndex]) : null}
-          {/* Dot indicators */}
-          <div className="mt-3 flex justify-center gap-1.5">
-            {calendarMonths.map((_, i) => (
-              <button key={i} type="button" onClick={() => setMobileMonthIndex(i)} className={["h-1.5 rounded-full transition-all", i === mobileMonthIndex ? "w-4 bg-[#5DD8D8]" : "w-1.5 bg-white/20"].join(" ")} />
-            ))}
-          </div>
         </div>
         {/* Desktop: 3-column grid */}
         <div className="hidden gap-3 lg:grid lg:grid-cols-3">
@@ -685,8 +680,7 @@ export default function TeacherBookingFlow({
                       </label>
                     </>);
                   })()}
-                  <div className="col-span-2 flex items-center justify-between text-[11px] text-white/45">
-                    <span>Pick any range within the window.</span>
+                  <div className="col-span-2 flex items-center justify-end text-[11px] text-white/45">
                     {requestedMinutes ? (
                       <span className="font-semibold text-white/70">
                         {requestedMinutes >= 60
@@ -741,16 +735,6 @@ export default function TeacherBookingFlow({
           }
           className="w-full resize-none rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3 text-sm text-white placeholder:text-white/20 outline-none transition focus:border-[#5DD8D8]/30 focus:bg-white/[0.05] focus:shadow-[0_0_0_3px_rgba(93,216,216,0.08)]"
         />
-        {selectedSlot ? (
-          <p className="flex items-center gap-1.5 text-[11px] text-white/35">
-            <span className="material-symbols-outlined text-[13px]">event</span>
-            Requesting {selectedSlot.dateLabel || formatShortDate(selectedSlot.date)},{" "}
-            {requestedStartTime && requestedEndTime
-              ? `${requestedStartTime}–${requestedEndTime}`
-              : selectedSlot.timeLabel || formatShortTime(selectedSlot.startTime)}
-            .
-          </p>
-        ) : null}
       </section>
     );
   }
@@ -773,6 +757,8 @@ export default function TeacherBookingFlow({
           ? "Monthly booking limit reached"
           : signedIn === false
           ? "Book with a free account (30 sec)"
+          : requestedStartTime && requestedEndTime
+          ? `Send request · ${requestedStartTime}–${requestedEndTime}`
           : "Send booking request"}
       </button>
     );
@@ -841,17 +827,6 @@ export default function TeacherBookingFlow({
           <div className="min-w-0 space-y-6">{renderCalendarGrid()}</div>
 
           <aside ref={slotsRef} className="scroll-mt-6 min-w-0 break-words rounded-2xl border border-white/[0.07] p-5" style={{ background: "#272d36", overflowWrap: "anywhere" }}>
-            {/* Back to calendar — mobile only */}
-            {selectedDate && (
-              <button
-                type="button"
-                onClick={() => { setSent(null); setSelectedDate(""); setSelectedAvailabilityId(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                className="mb-4 flex items-center gap-1.5 text-[11px] font-semibold text-white/40 transition hover:text-white lg:hidden"
-              >
-                <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-                Back to calendar
-              </button>
-            )}
             {sent ? (
               <div className="py-2 text-center">
                 <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full" style={{ background: "linear-gradient(135deg,#5DD8D8,#3ab8b8)" }}>
@@ -895,9 +870,7 @@ export default function TeacherBookingFlow({
               <h3 className="mt-2 text-2xl font-black text-white">
                 {selectedDate ? (availableDates.find((slot) => slot.date === selectedDate)?.dateLabel ?? selectedDate) : "Choose a date"}
               </h3>
-              <p className="mt-2 text-sm text-white/50">
-                {selectedDate ? "Pick a time slot and send the request from here." : "Use the calendar to explore available bookable dates."}
-              </p>
+              {!selectedDate ? <p className="mt-2 text-sm text-white/50">Pick a date in the calendar.</p> : null}
             </div>
 
             <div className="mb-5">{renderSlotButtons()}</div>

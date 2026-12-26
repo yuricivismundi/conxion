@@ -711,6 +711,7 @@ function contextSupportsCancel(tag: ThreadContextTag, metadata?: Record<string, 
   if (tag === "hosting_request") return true;
   if (tag === "event_chat") return typeof metadata?.event_id === "string" && metadata.event_id.length > 0;
   if (tag === "activity") return true;
+  if (tag === "teacher_booking") return true;
   return false;
 }
 
@@ -1237,6 +1238,8 @@ function isLivePendingContext(context: ThreadContextItem) {
   if (context.contextTag === "teacher_booking") {
     const sessionDate = typeof context.metadata.session_date === "string" ? context.metadata.session_date.slice(0, 10) : "";
     if (sessionDate && sessionDate < new Date().toLocaleDateString("en-CA")) return false;
+    // A class request stays open until its date (a booking 2 months ahead used to vanish after 14 days).
+    if (sessionDate) return true;
   }
   const days = daysUntilPendingExpiry(context);
   return days === null || days > 0;
@@ -6331,6 +6334,19 @@ function MessagesPageContent() {
           });
           const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
           if (!response.ok || !result?.ok) throw new Error(result?.error ?? "Failed to update activity.");
+        } else if (context.contextTag === "teacher_booking") {
+          // Before, Accept/Decline here only changed the screen: the booking stayed pending.
+          const url =
+            action === "cancel"
+              ? `/api/teacher-bookings/${encodeURIComponent(context.sourceId)}/cancel`
+              : `/api/teacher-bookings/${encodeURIComponent(context.sourceId)}/respond`;
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: action === "cancel" ? undefined : JSON.stringify({ action }),
+          });
+          const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+          if (!response.ok || !result?.ok) throw new Error(result?.error ?? "Could not update the booking.");
         } else if (context.contextTag === "service_inquiry") {
           const endpoint =
             action === "decline"
@@ -6460,6 +6476,8 @@ function MessagesPageContent() {
             ? "Request declined."
             : "Request cancelled."
         );
+        // The server posts the "accepted / declined / cancelled" card: load it.
+        if (context.contextTag === "teacher_booking" && activeThreadToken) void loadThreadByToken(activeThreadToken, meId);
       } catch (e: unknown) {
         setThreadError(e instanceof Error ? e.message : "Failed to update request.");
       } finally {
@@ -6472,6 +6490,7 @@ function MessagesPageContent() {
       activeMeta?.threadId,
       activeThreadContexts,
       activeThreadToken,
+      loadThreadByToken,
       loadOwnTeacherInquiryBlocks,
       meId,
       refreshMessagingSummary,
@@ -8579,13 +8598,8 @@ function MessagesPageContent() {
     if (showChatFooterCta) return null;
 
     if (activeServiceInquiryContext?.statusTag === "info_shared") {
-      // Answered request = open chat for both (no follow-up limit any more).
-      return {
-        tone: "",
-        discrete: true,
-        title: "Details shared",
-        body: viewerIsServiceInquiryRequester ? "You can reply and ask anything here." : "You can both chat freely now.",
-      };
+      // Answered request = open chat for both. The "Info shared" card already says so: no extra banner.
+      return null;
     }
 
     if (activeServiceInquiryContext?.statusTag === "inquiry_followup_pending") {
@@ -10297,7 +10311,7 @@ function MessagesPageContent() {
                                     {isTripJoinLikeContext(pendingContext) ? "Join Trip" : pendingContext.title || CONTEXT_LABELS[pendingContext.contextTag]}
                                   </span>
                                   {metaDesc ? <span className="text-slate-500"> · {metaDesc}</span> : null}
-                                  {expiryDays !== null ? (
+                                  {expiryDays !== null && pendingContext.contextTag !== "teacher_booking" ? (
                                     <span className="text-slate-500"> · expires in {expiryDays} day{expiryDays === 1 ? "" : "s"}</span>
                                   ) : null}
                                 </p>
@@ -10382,9 +10396,11 @@ function MessagesPageContent() {
                       ))}
                     </div>
                   ) : null}
-                  {historicalThreadContexts.length > 0 ? (
+                  {historicalThreadContexts.some((context) => context.contextTag !== "teacher_booking" && context.contextTag !== "service_inquiry") ? (
                     <div className="divide-y divide-white/[0.05]">
-                        {historicalThreadContexts.map((context) => {
+                        {historicalThreadContexts
+                          .filter((context) => context.contextTag !== "teacher_booking" && context.contextTag !== "service_inquiry")
+                          .map((context) => {
                           const metaLabel = describeContextMeta(context);
                           const note = asString(context.metadata.note).trim();
                           const tripJoinReasonRaw =
@@ -10506,7 +10522,7 @@ function MessagesPageContent() {
                       className="flex items-center justify-between gap-4 rounded-xl px-3 py-2.5"
                       style={{ background: "linear-gradient(90deg, rgba(13,204,242,0.07) 0%, rgba(13,204,242,0.03) 100%)" }}
                     >
-                      <p className="text-xs text-slate-400">Chat unlocked from an accepted request.</p>
+                      <p className="text-xs text-slate-400">Chat is open. Connect to keep in touch.</p>
                       <Link
                         href={`/profile/${activeMeta.otherUserId}`}
                         className="shrink-0 text-xs font-semibold text-cyan-300 hover:text-cyan-100 transition-colors"
@@ -10818,34 +10834,7 @@ function MessagesPageContent() {
                                   ) : null}
                                   {bNote && <p className="mt-1 text-xs text-white/40 line-clamp-2">{bNote}</p>}
                                 </div>
-                                {messageStatusTag === "pending" && !bIsPast && (isTeacher || isStudent) && bBookingId && isLatestCard && (
-                                  <div className="mt-4 flex gap-2">
-                                    {isTeacher && (
-                                      <>
-                                        <button type="button"
-                                          disabled={bookingCardBusyId === bBookingId}
-                                          onClick={() => void runBookingCardAction(bBookingId, "accept")}
-                                          className="flex-1 rounded-xl bg-gradient-to-r from-[#00F5FF] to-[#FF00FF] py-2 text-xs font-black uppercase tracking-widest text-zinc-900 hover:brightness-110 disabled:opacity-60">
-                                          {bookingCardBusyId === bBookingId ? "…" : "Accept"}
-                                        </button>
-                                        <button type="button"
-                                          disabled={bookingCardBusyId === bBookingId}
-                                          onClick={() => void runBookingCardAction(bBookingId, "decline")}
-                                          className="rounded-xl border border-rose-400/30 bg-rose-400/[0.07] px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-400/15 disabled:opacity-60">
-                                          Decline
-                                        </button>
-                                      </>
-                                    )}
-                                    {isStudent && (
-                                      <button type="button"
-                                        disabled={bookingCardBusyId === bBookingId}
-                                        onClick={() => void runBookingCardAction(bBookingId, "cancel")}
-                                        className="rounded-xl border border-rose-400/30 bg-rose-400/[0.07] px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-400/15 disabled:opacity-60">
-                                        {bookingCancelConfirmId === bBookingId ? "Tap again to cancel" : "Cancel request"}
-                                      </button>
-                                    )}
-                                  </div>
-                                )}
+                                {/* Pending: Accept / Decline / Cancel live in the pinned bar at the top of the chat (one place, always visible). */}
                                 {messageStatusTag === "accepted" && !bIsPast && (isTeacher || isStudent) && bBookingId && isLatestCard && (
                                   <div className="mt-4">
                                     <button type="button"

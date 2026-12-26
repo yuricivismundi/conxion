@@ -653,6 +653,88 @@ export default async function TeacherProfilePage({
         />
         </div>
 
+        {showTeaching ? (
+        <>
+        {/* ── Private Class Booking ─────────────────────────────────────────── */}
+        <section id="book" data-tour="tour-book-session" className="mb-10 scroll-mt-16 sm:mb-24">
+          <div className="mb-3">
+            <h2 className="font-black text-2xl sm:text-4xl tracking-tighter text-white">Book a private class</h2>
+            <p className="mt-2 text-sm text-zinc-500">Pick a day and time. {displayName.split(" ")[0] || "The teacher"} confirms in Messages.</p>
+          </div>
+          <div>
+            <TeacherBookingCalendar teacherUserId={id} teacherName={displayName} />
+          </div>
+        </section>
+
+        {/* ── Weekly Classes — only when there are some ─────────────────────── */}
+        {regularClasses.length > 0 ? (
+        <section id="classes" className="mb-10 scroll-mt-16 sm:mb-24">
+          <div className="mb-5 sm:mb-12">
+            <h2 className="font-black text-2xl sm:text-4xl tracking-tighter text-white">Weekly Classes</h2>
+            <p className="text-zinc-500 mt-3">{infoRequestsEnabled ? "Regular group classes. Questions about joining? Tap Ask." : "Regular group classes."}</p>
+          </div>
+          {regularClasses.length === 0 ? (
+            <div className="border border-white/5 border-dashed rounded-2xl p-10 flex flex-col items-center justify-center gap-3 text-center">
+              <span className="material-symbols-outlined text-zinc-700 text-4xl">calendar_month</span>
+              <p className="text-zinc-600 text-sm">No weekly classes listed yet.</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {regularClasses.map((cls) => (
+                <div
+                  key={cls.id}
+                  className="bg-zinc-900/40 backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between p-4 sm:p-6 rounded-2xl group hover:bg-zinc-900/60 transition-colors border border-white/5"
+                >
+                  <div className="flex items-center gap-5 sm:gap-10">
+                    <div className="text-center min-w-[64px]">
+                      {cls.weekday != null ? (
+                        <p className="font-black text-2xl text-[#c1fffe]">{WEEKDAY_SHORT[cls.weekday]}</p>
+                      ) : (
+                        <p className="font-black text-base uppercase text-[#c1fffe]">Flexible</p>
+                      )}
+                      <p className="text-xs text-zinc-500 font-bold uppercase">
+                        {formatTime(cls.start_time)}
+                      </p>
+                      {cls.duration_min ? (
+                        <p className="mt-0.5 text-[10px] text-zinc-600 font-semibold uppercase">
+                          {cls.duration_min} min
+                        </p>
+                      ) : null}
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-xl mb-1 text-white">{cls.title}</h4>
+                      {(cls.venue_name || cls.city || cls.country) && (
+                        <div className="flex items-center gap-1.5 text-zinc-500">
+                          <span className="material-symbols-outlined text-sm">location_on</span>
+                          <p className="text-sm">
+                            {[cls.venue_name, cls.city, cls.country].filter(Boolean).join(", ")}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 mt-4 md:mt-0">
+                    {cls.style && (
+                      <span className="px-3 py-1 rounded-full bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase tracking-widest">
+                        {cls.style}
+                      </span>
+                    )}
+                    {cls.level && (
+                      <span className="px-3 py-1 rounded-full bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase tracking-widest">
+                        {cls.level}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+        ) : null}
+
+        </>
+        ) : null}
+
         {/* ── Upcoming events (where to find them next) — only when there are some ── */}
         {upcomingEvents.length > 0 ? (
         <section id="next" className="mb-10 scroll-mt-16 sm:mb-24">
@@ -676,7 +758,7 @@ export default async function TeacherProfilePage({
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-[11px] font-black uppercase tracking-[0.18em] text-[#ff51fa]">{formatUpcomingDate(event.starts_at, event.country)}</p>
                     {event.is_host ? (
-                      <span className="rounded-full bg-[#c1fffe]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#c1fffe]">Hosting</span>
+                      <span className="rounded-full bg-[#c1fffe]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#c1fffe]">Organizer</span>
                     ) : null}
                   </div>
                   <h4 className="text-lg font-bold leading-snug text-white group-hover:text-[#c1fffe]">{event.title}</h4>
@@ -731,86 +813,6 @@ export default async function TeacherProfilePage({
             </div>
           )}
         </section>
-        ) : null}
-
-        {showTeaching ? (
-        <>
-        {/* ── Private Class Booking ─────────────────────────────────────────── */}
-        <section id="book" data-tour="tour-book-session" className="mb-10 scroll-mt-16 sm:mb-24">
-          <div className="mb-3">
-            <h2 className="font-black text-2xl sm:text-4xl tracking-tighter text-white">Session Availability</h2>
-            <p className="mt-2 text-sm text-zinc-500">Browse open slots and book a private class directly.</p>
-          </div>
-          <div>
-            <TeacherBookingCalendar teacherUserId={id} teacherName={displayName} />
-          </div>
-        </section>
-
-        {/* ── Weekly Classes — only when there are some ─────────────────────── */}
-        {regularClasses.length > 0 ? (
-        <section id="classes" className="mb-10 scroll-mt-16 sm:mb-24">
-          <div className="mb-5 sm:mb-12">
-            <h2 className="font-black text-2xl sm:text-4xl tracking-tighter text-white">Weekly Classes</h2>
-            <p className="text-zinc-500 mt-3">Ongoing group classes open for enrollment.</p>
-          </div>
-          {regularClasses.length === 0 ? (
-            <div className="border border-white/5 border-dashed rounded-2xl p-10 flex flex-col items-center justify-center gap-3 text-center">
-              <span className="material-symbols-outlined text-zinc-700 text-4xl">calendar_month</span>
-              <p className="text-zinc-600 text-sm">No weekly classes listed yet.</p>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              {regularClasses.map((cls) => (
-                <div
-                  key={cls.id}
-                  className="bg-zinc-900/40 backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between p-4 sm:p-6 rounded-2xl group hover:bg-zinc-900/60 transition-colors border border-white/5"
-                >
-                  <div className="flex items-center gap-5 sm:gap-10">
-                    <div className="text-center min-w-[64px]">
-                      <p className="font-black text-2xl text-[#c1fffe]">
-                        {cls.weekday != null ? WEEKDAY_SHORT[cls.weekday] : "–"}
-                      </p>
-                      <p className="text-xs text-zinc-500 font-bold uppercase">
-                        {formatTime(cls.start_time)}
-                      </p>
-                      {cls.duration_min ? (
-                        <p className="mt-0.5 text-[10px] text-zinc-600 font-semibold uppercase">
-                          {cls.duration_min} min
-                        </p>
-                      ) : null}
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-xl mb-1 text-white">{cls.title}</h4>
-                      {(cls.venue_name || cls.city || cls.country) && (
-                        <div className="flex items-center gap-1.5 text-zinc-500">
-                          <span className="material-symbols-outlined text-sm">location_on</span>
-                          <p className="text-sm">
-                            {[cls.venue_name, cls.city, cls.country].filter(Boolean).join(", ")}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 mt-4 md:mt-0">
-                    {cls.style && (
-                      <span className="px-3 py-1 rounded-full bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase tracking-widest">
-                        {cls.style}
-                      </span>
-                    )}
-                    {cls.level && (
-                      <span className="px-3 py-1 rounded-full bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase tracking-widest">
-                        {cls.level}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-        ) : null}
-
-        </>
         ) : null}
 
         {/* ── Stage Presence (festivals taught / performed at) ─────────────── */}

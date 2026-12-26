@@ -27,6 +27,9 @@ type Props = {
 export default function DancePageMobileBar({ userId, displayName, avatarUrl, showTeaching, showAsk = true, connectHref, sections }: Props) {
   const [signedIn, setSignedIn] = useState(false);
   const [heroVisible, setHeroVisible] = useState(true);
+  // The booking calendar is on the page too: while it's on screen the bar's Book would be a second way to do the
+  // same thing, and the bar covered the "Send booking request" button.
+  const [bookInView, setBookInView] = useState(false);
   const [active, setActive] = useState<string | null>(sections[0]?.id ?? null);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [askOpen, setAskOpen] = useState(false);
@@ -53,6 +56,16 @@ export default function DancePageMobileBar({ userId, displayName, avatarUrl, sho
     observer.observe(hero);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    const book = document.getElementById("book");
+    if (!book) return;
+    const observer = new IntersectionObserver(([entry]) => setBookInView(entry.isIntersecting), { threshold: 0.05 });
+    observer.observe(book);
+    return () => observer.disconnect();
+  }, []);
+
+  const barHidden = heroVisible || bookInView;
 
   // Highlight the chip of the section on screen.
   useEffect(() => {
@@ -104,16 +117,16 @@ export default function DancePageMobileBar({ userId, displayName, avatarUrl, sho
         className={[
           "fixed left-4 right-[5.25rem] z-40 transition-all duration-300 lg:hidden",
           signedIn ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))]" : "bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]",
-          heroVisible ? "pointer-events-none translate-y-4 opacity-0" : "translate-y-0 opacity-100",
+          barHidden ? "pointer-events-none translate-y-4 opacity-0" : "translate-y-0 opacity-100",
         ].join(" ")}
-        aria-hidden={heroVisible}
+        aria-hidden={barHidden}
       >
         {showTeaching ? (
           <div className="flex items-center gap-2 rounded-full border border-white/10 bg-[#141414]/95 p-1.5 shadow-[0_10px_40px_rgba(0,0,0,0.6)] backdrop-blur-md">
             <button
               type="button"
               onClick={() => setBookingOpen(true)}
-              tabIndex={heroVisible ? -1 : 0}
+              tabIndex={barHidden ? -1 : 0}
               className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#c1fffe] to-[#ff51fa] text-[13px] font-black uppercase tracking-wider text-zinc-900"
             >
               <span className="material-symbols-outlined text-[18px]">event_available</span>
@@ -123,7 +136,7 @@ export default function DancePageMobileBar({ userId, displayName, avatarUrl, sho
             <button
               type="button"
               onClick={() => setAskOpen(true)}
-              tabIndex={heroVisible ? -1 : 0}
+              tabIndex={barHidden ? -1 : 0}
               className="flex h-11 items-center justify-center gap-1 rounded-full border border-white/15 px-4 text-[13px] font-bold text-white"
             >
               <span className="material-symbols-outlined text-[18px]">chat_bubble</span>
@@ -134,7 +147,7 @@ export default function DancePageMobileBar({ userId, displayName, avatarUrl, sho
         ) : (
           <Link
             href={connectHref}
-            tabIndex={heroVisible ? -1 : 0}
+            tabIndex={barHidden ? -1 : 0}
             className="flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#c1fffe] to-[#ff51fa] text-[13px] font-black uppercase tracking-wider text-zinc-900 shadow-[0_10px_40px_rgba(0,0,0,0.6)]"
           >
             Connect on ConXion

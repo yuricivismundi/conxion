@@ -132,7 +132,7 @@ export default function TeacherExperiencesSection({ infoBlocks, videos, bio, lan
                 </button>
               )}
               {languages && languages.length > 0 && tab === "about" && (
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="hidden items-center gap-2 flex-wrap sm:flex">
                   <span className="material-symbols-outlined text-[#ff51fa] text-base">translate</span>
                   {languages.map((l) => (
                     <span key={l} className="px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 text-xs font-semibold">
@@ -149,7 +149,7 @@ export default function TeacherExperiencesSection({ infoBlocks, videos, bio, lan
                 type="button"
                 onClick={() => setTab("videos")}
                 className={`min-h-[44px] flex items-center gap-2 font-black text-2xl sm:text-4xl tracking-tighter leading-none transition-colors ${
-                  tab === "videos" ? "text-white" : "text-zinc-600 hover:text-zinc-400"
+                  tab === "videos" ? "text-white" : "text-zinc-500 hover:text-zinc-300"
                 }`}
               >
                 <span className="material-symbols-outlined text-[28px]" style={{ fontVariationSettings: "'FILL' 1" }}>
@@ -175,6 +175,17 @@ export default function TeacherExperiencesSection({ infoBlocks, videos, bio, lan
           {/* Biography content */}
           {tab === "about" && (
             <div className="max-w-3xl">
+              {/* Phones: languages get their own line (squeezed next to the title they wrapped under "Videos"). */}
+              {languages && languages.length > 0 ? (
+                <div className="mb-4 flex flex-wrap items-center gap-2 sm:hidden">
+                  <span className="material-symbols-outlined text-[#ff51fa] text-base">translate</span>
+                  {languages.map((l) => (
+                    <span key={l} className="px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 text-xs font-semibold">
+                      {l}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
               {bio ? (
                 <p className="text-zinc-400 text-lg leading-relaxed whitespace-pre-line">{bio}</p>
               ) : (
