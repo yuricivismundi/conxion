@@ -48,7 +48,9 @@ export const COLLECTOR_CITIES: CollectorCity[] = [
     city: "Helsinki",
     country: "Finland",
     sources: [
-      "https://www.salsavida.com/guides/finland/helsinki/",
+      // WeDance (Helsinki's own events app): robots.txt allows crawling (it blocks AI-training bots; we don't train).
+      // salsavida's Helsinki page lists classes only, so only its festivals page is read.
+      "https://appwedance.com/en/helsinki/events",
       "https://www.salsavida.com/guides/finland/helsinki/festivals/",
       "https://www.goandance.com/en/events/bachata/finland",
     ],
