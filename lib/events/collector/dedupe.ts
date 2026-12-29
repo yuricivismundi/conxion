@@ -61,16 +61,28 @@ export async function loadQueuedItems(service: Service): Promise<KnownItem[]> {
   }));
 }
 
+const plain = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** "La Dosis London" and "La Dosis" are the same event in London. */
+function withoutCity(title: string, city: string) {
+  const c = plain(city).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const t = plain(title);
+  if (!c) return t;
+  const stripped = t.replace(new RegExp(`\\b${c}\\b`, "g"), " ").replace(/\s+/g, " ").trim();
+  return stripped || t;
+}
+
 /** Same city, same date (or same weekday for weekly socials), similar title. */
 export function findMatch(row: Pick<ImportEventInput, "title" | "date" | "city" | "repeat">, known: KnownItem[]) {
-  const city = (row.city ?? "").trim().toLowerCase();
+  const city = (row.city ?? "").trim();
   const wd = weekdayOf(row.date);
+  const title = withoutCity(row.title, city);
   return (
     known.find(
       (k) =>
-        k.city.trim().toLowerCase() === city &&
+        plain(k.city.trim()) === plain(city) &&
         (k.date === row.date || ((Boolean(row.repeat) || k.repeat) && k.weekday === wd)) &&
-        similarTitles(k.title, row.title)
+        similarTitles(withoutCity(k.title, city), title)
     ) ?? null
   );
 }

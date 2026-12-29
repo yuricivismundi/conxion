@@ -70,7 +70,7 @@ const TOOL = {
             price_text: { type: "string" },
             summary: {
               type: "string",
-              description: "1–2 sentences IN YOUR OWN WORDS (never copy the page): what it is, styles, lesson before the party, price if known. 60–300 chars.",
+              description: "1–2 sentences IN YOUR OWN WORDS (never copy the page): what it is, styles, lesson before the party, price if known. 40–200 chars.",
             },
             event_url: { type: "string", description: "The event's own page or ticket link from the page text (absolute URL)" },
           },
@@ -150,11 +150,48 @@ async function extract(apiKey: string, city: CollectorCity, url: string, text: s
   const json = (await res.json().catch(() => null)) as {
     content?: Array<{ type: string; input?: { events?: RawEvent[] } }>;
     usage?: { input_tokens?: number; output_tokens?: number };
+    stop_reason?: string;
     error?: { message?: string };
   } | null;
   if (!res.ok) throw new Error(json?.error?.message ?? `Claude error ${res.status}`);
   const events = json?.content?.find((c) => c.type === "tool_use")?.input?.events ?? [];
-  return { events, tokens: { input: json?.usage?.input_tokens ?? 0, output: json?.usage?.output_tokens ?? 0 } };
+  return {
+    events: Array.isArray(events) ? events : [],
+    cut: json?.stop_reason === "max_tokens",
+    tokens: { input: json?.usage?.input_tokens ?? 0, output: json?.usage?.output_tokens ?? 0 },
+  };
+}
+
+/** Busy listings (London: 150+ events a month) don't fit one answer, so long pages are read in parts, side by side. */
+const CHUNK_CHARS = 12_000;
+
+function chunkText(text: string) {
+  const parts: string[] = [];
+  let rest = text;
+  while (rest.length > CHUNK_CHARS) {
+    let cut = rest.lastIndexOf("\n", CHUNK_CHARS);
+    if (cut < CHUNK_CHARS / 2) cut = CHUNK_CHARS;
+    parts.push(rest.slice(0, cut));
+    rest = rest.slice(cut);
+  }
+  if (rest.trim()) parts.push(rest);
+  return parts;
+}
+
+async function extractAll(apiKey: string, city: CollectorCity, url: string, text: string, isChat: boolean, timeoutMs: number) {
+  const results = await Promise.allSettled(chunkText(text).map((part) => extract(apiKey, city, url, part, isChat, timeoutMs)));
+  const ok = results.filter((r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof extract>>> => r.status === "fulfilled").map((r) => r.value);
+  if (ok.length === 0) {
+    const first = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
+    throw first?.reason instanceof Error ? first.reason : new Error("Claude error");
+  }
+  return {
+    events: ok.flatMap((r) => r.events),
+    parts: results.length,
+    failedParts: results.length - ok.length,
+    cutParts: ok.filter((r) => r.cut).length,
+    tokens: { input: ok.reduce((n, r) => n + r.tokens.input, 0), output: ok.reduce((n, r) => n + r.tokens.output, 0) },
+  };
 }
 
 export function normalizeTitle(value: string) {
@@ -365,7 +402,7 @@ export async function collectCity(city: CollectorCity, apiKey: string, extras: C
     try {
       // Keep the most recent messages (exports are oldest first).
       const text = extras.chatText.slice(-MAX_CHAT_CHARS);
-      const { events, tokens } = await extract(apiKey, city, label, text, true);
+      const { events, tokens } = await extractAll(apiKey, city, label, text, true, callTimeout(50_000));
       report.tokens = tokens;
       const rows = events.map((e) => toImportRow(e, city, "")).filter((r): r is ImportEventInput => Boolean(r));
       report.found = rows.length;
@@ -393,7 +430,8 @@ export async function collectCity(city: CollectorCity, apiKey: string, extras: C
           report.error = "Page has no readable text (built by JavaScript?)";
           return;
         }
-        const { events, tokens } = await extract(apiKey, city, url, text, false, callTimeout(50_000));
+        const { events, tokens, parts, failedParts, cutParts } = await extractAll(apiKey, city, url, text, false, callTimeout(50_000));
+        if (failedParts || cutParts) report.error = `${failedParts + cutParts} of ${parts} parts incomplete`;
         report.tokens = tokens;
         const rows = events.map((e) => toImportRow(e, city, url)).filter((r): r is ImportEventInput => Boolean(r));
         report.found = rows.length;
