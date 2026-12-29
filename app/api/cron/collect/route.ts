@@ -10,7 +10,8 @@ import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-serve
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+// Fluid compute (Vercel default): Hobby allows up to 300 s.
+export const maxDuration = 120;
 
 async function isAdminRequest(req: Request, service: ReturnType<typeof getSupabaseServiceClient>) {
   const token = getBearerToken(req);
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
   if (!apiKey) return NextResponse.json({ ok: false, error: "ANTHROPIC_API_KEY is not set." }, { status: 503 });
 
   const cityKey = new URL(req.url).searchParams.get("city");
-  // Leave room to save the results before the 60-second limit.
-  const result = await runScheduledCollect(service, apiKey, { cityKey, deadline: started + 48_000 });
+  // Leave room to save the results before the time limit.
+  const result = await runScheduledCollect(service, apiKey, { cityKey, deadline: started + 100_000 });
   return NextResponse.json({ ...result, ms: Date.now() - started }, { status: result.ok ? 200 : 500 });
 }

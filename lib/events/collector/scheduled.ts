@@ -88,7 +88,7 @@ export async function runScheduledCollect(service: Service, apiKey: string, opts
     city: city.city,
     found: rows.length,
     newForReview: fresh.length,
-    reports: reports.map((r) => ({ url: r.url, ok: r.ok, found: r.found, error: r.error })),
+    reports: reports.map((r) => ({ url: r.url, ok: r.ok, found: r.found, chars: r.chars, error: r.error })),
     estimatedCostUsd: Number(((inputTokens * 1 + outputTokens * 5) / 1_000_000).toFixed(3)),
   };
 }

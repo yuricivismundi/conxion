@@ -5,13 +5,18 @@ const USER_AGENT = "ConXionEventsBot/1.0 (+https://conxion.social; dance events 
 const MAX_PAGE_CHARS = 60_000;
 const MODEL = process.env.ANTHROPIC_COLLECTOR_MODEL?.trim() || process.env.ANTHROPIC_FLYER_MODEL?.trim() || "claude-haiku-4-5";
 
-export type SourceReport = { url: string; ok: boolean; status: number | null; found: number; error?: string; tokens?: { input: number; output: number } };
+export type SourceReport = { url: string; ok: boolean; status: number | null; found: number; chars?: number; error?: string; tokens?: { input: number; output: number } };
 
 /** HTML → readable text that keeps links as "text (url)" so the model can cite event pages. */
 export function htmlToText(html: string, baseUrl: string) {
   let s = html;
   s = s.replace(/<(script|style|noscript|svg|iframe|template|head)[\s\S]*?<\/\1>/gi, " ");
   s = s.replace(/<!--[\s\S]*?-->/g, " ");
+  // Site menus (often hundreds of city links) would fill the page budget before the listings start.
+  const main = s.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1];
+  if (main && main.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").length >= 500) s = main;
+  else s = s.replace(/<(header|footer)\b[\s\S]*?<\/\1>/gi, " ");
+  s = s.replace(/<nav\b[\s\S]*?<\/nav>/gi, " ");
   s = s.replace(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_m, href: string, inner: string) => {
     const text = inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     let url = href;
@@ -383,6 +388,7 @@ export async function collectCity(city: CollectorCity, apiKey: string, extras: C
           return;
         }
         const text = htmlToText(page.html, url);
+        report.chars = text.length;
         if (text.length < 200) {
           report.error = "Page has no readable text (built by JavaScript?)";
           return;

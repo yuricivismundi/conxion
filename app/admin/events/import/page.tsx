@@ -307,7 +307,7 @@ export default function AdminEventImportPage() {
           .filter((id): id is string => Boolean(id));
         const skipped = loadedQueueIds.filter((id) => !stillHere.has(id));
         await decideQueue(imported, skipped);
-        setQueueInfo(`${imported.length} published${skipped.length ? `, ${skipped.length} skipped` : ""}. Pick the next city above.`);
+        setQueueInfo(`${imported.length} published${skipped.length ? `, ${skipped.length} skipped` : ""}.`);
         setLoadedQueueIds([]);
         setReviewCity(null);
         void loadQueue();
