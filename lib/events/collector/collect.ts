@@ -59,7 +59,7 @@ const TOOL = {
             repeat: { type: "string", enum: ["none", "weekly", "biweekly"], description: "weekly if it happens every week on the same weekday" },
             venue_name: { type: "string" },
             venue_address: { type: "string" },
-            city: { type: "string" },
+            city: { type: "string", description: "Town or city where it happens (not a region)" },
             country: { type: "string", description: "English name" },
             organizer: { type: "string" },
             price_text: { type: "string" },
@@ -104,24 +104,25 @@ export function normalizeSourceUrl(raw: string) {
   return url;
 }
 
-async function fetchPage(url: string) {
+async function fetchPage(url: string, timeoutMs = 15_000) {
   const res = await fetch(url, {
     headers: { "user-agent": USER_AGENT, accept: "text/html,application/xhtml+xml", "accept-language": "en,es;q=0.8" },
     redirect: "follow",
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const html = res.ok ? await res.text() : "";
   return { status: res.status, ok: res.ok, html };
 }
 
-async function extract(apiKey: string, city: CollectorCity, url: string, text: string, isChat = false) {
+async function extract(apiKey: string, city: CollectorCity, url: string, text: string, isChat = false, timeoutMs = 50_000) {
   const today = new Date().toISOString().slice(0, 10);
   const prompt = [
     isChat
       ? `Today is ${today}. This is an export of a dance community chat (WhatsApp/Telegram) in ${city.city}, ${city.country}. Messages are dated; announcements of parties, socials, workshops and festivals are what matter. Ignore chatter. Never include people's names, phone numbers or private details in summaries.`
       : `Today is ${today}. This is a public listing page for dance events in or near ${city.city}, ${city.country}. Source: ${url}`,
     "Call dance_events with every social, party, festival, congress, workshop or bootcamp that happens from today on.",
-    `Only events in ${city.city} itself (not other towns). Ignore regular classes and courses unless they end with a social/party (then kind = social).`,
+    `Only events in ${city.city} itself (not other towns), except festivals and congresses: those are wanted anywhere in ${city.country}, with their real city.`,
+    "Ignore regular classes and courses unless they end with a social/party (then kind = social).",
     "A recurring social listed on several dates is ONE event: give its next date and repeat = weekly (or biweekly).",
     "Festivals and one-off parties: repeat = none. Never invent times, venues or prices; leave them empty if not shown.",
     "",
@@ -139,7 +140,7 @@ async function extract(apiKey: string, city: CollectorCity, url: string, text: s
       tool_choice: { type: "tool", name: TOOL.name },
       messages: [{ role: "user", content: prompt }],
     }),
-    signal: AbortSignal.timeout(50_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const json = (await res.json().catch(() => null)) as {
     content?: Array<{ type: string; input?: { events?: RawEvent[] } }>;
@@ -178,7 +179,11 @@ function toImportRow(e: RawEvent, city: CollectorCity, sourceUrl: string): Impor
   if (date < today) return null;
   const horizon = new Date(Date.now() + (e.kind === "festival" ? 400 : 90) * 86_400_000).toISOString().slice(0, 10);
   if (date > horizon) return null;
-  if ((e.city ?? city.city).trim().toLowerCase() !== city.city.toLowerCase()) return null;
+  // The collector's own city; festivals anywhere in the same country keep their real city.
+  const eventCity = (e.city ?? "").trim() || city.city;
+  const sameCity = eventCity.toLowerCase() === city.city.toLowerCase();
+  const sameCountry = !(e.country ?? "").trim() || (e.country ?? "").trim().toLowerCase() === city.country.toLowerCase();
+  if (!sameCity && !(e.kind === "festival" && sameCountry)) return null;
   const time = (v?: string) => (/^\d{2}:\d{2}$/.test(v ?? "") ? (v as string) : "");
   const start = time(e.start_time) || (e.kind === "festival" ? "18:00" : "20:00");
   const summary = (e.summary ?? "").trim();
@@ -197,7 +202,7 @@ function toImportRow(e: RawEvent, city: CollectorCity, sourceUrl: string): Impor
     ...(repeat ? { repeat } : {}),
     venue: (e.venue_name ?? "").trim() || TBA_VENUE,
     ...(e.venue_address?.trim() ? { address: e.venue_address.trim() } : {}),
-    city: city.city,
+    city: sameCity ? city.city : eventCity.slice(0, 80),
     country: city.country,
     type: TYPE_BY_KIND[e.kind ?? ""] ?? "Social",
     styles: (e.styles ?? []).map((s) => s.trim().toLowerCase()).filter(Boolean).slice(0, 6),
@@ -268,7 +273,7 @@ export function shareImage(html: string, baseUrl: string) {
  * Open each event's own page once: take its flyer (share image) and, for events listed without a venue,
  * the venue + address (only when the page shows an address).
  */
-async function enrichFromEventPages(apiKey: string, rows: ImportEventInput[], listingUrls: Set<string>) {
+async function enrichFromEventPages(apiKey: string, rows: ImportEventInput[], listingUrls: Set<string>, timeLeft: () => number = () => Infinity) {
   const targets = rows
     .filter((r) => r.link && !listingUrls.has(r.link) && /^https:\/\//i.test(r.link))
     .slice(0, MAX_EVENT_PAGES);
@@ -279,7 +284,7 @@ async function enrichFromEventPages(apiKey: string, rows: ImportEventInput[], li
   await Promise.all(
     targets.map(async (row) => {
       try {
-        const page = await fetchPage(row.link as string);
+        const page = await fetchPage(row.link as string, Math.max(1_000, Math.min(15_000, timeLeft() - 12_000)));
         if (!page.ok) return;
         const image = shareImage(page.html, row.link as string);
         if (image && !/logo|placeholder|default|favicon/i.test(image)) row.image = image;
@@ -296,7 +301,7 @@ async function enrichFromEventPages(apiKey: string, rows: ImportEventInput[], li
             tool_choice: { type: "tool", name: VENUE_TOOL.name },
             messages: [{ role: "user", content: `Event: ${row.title} (${row.city}). Find its venue and street address.\n\n${text}` }],
           }),
-          signal: AbortSignal.timeout(20_000),
+          signal: AbortSignal.timeout(Math.max(1_000, Math.min(20_000, timeLeft() - 1_000))),
         });
         const json = (await res.json().catch(() => null)) as {
           content?: Array<{ type: string; input?: { venue_name?: string; address?: string } }>;
@@ -335,6 +340,8 @@ export type CollectorExtras = {
   /** A chat export (WhatsApp/Telegram .txt). The most recent part is read. */
   chatText?: string;
   chatLabel?: string;
+  /** Epoch ms by which collectCity must return (scheduled runs have a hard time limit). */
+  deadline?: number;
 };
 
 const MAX_CHAT_CHARS = 60_000;
@@ -343,6 +350,8 @@ export async function collectCity(city: CollectorCity, apiKey: string, extras: C
   const reports: SourceReport[] = [];
   const all: ImportEventInput[] = [];
   const urls = extras.urls?.length || extras.chatText ? (extras.urls ?? []) : city.sources;
+  const timeLeft = () => (extras.deadline ? extras.deadline - Date.now() : Infinity);
+  const callTimeout = (max: number) => Math.max(5_000, Math.min(max, timeLeft()));
 
   if (extras.chatText?.trim()) {
     const label = extras.chatLabel?.trim() || "chat export";
@@ -367,7 +376,7 @@ export async function collectCity(city: CollectorCity, apiKey: string, extras: C
       const report: SourceReport = { url, ok: false, status: null, found: 0 };
       reports.push(report);
       try {
-        const page = await fetchPage(url);
+        const page = await fetchPage(url, callTimeout(15_000));
         report.status = page.status;
         if (!page.ok) {
           report.error = `HTTP ${page.status}`;
@@ -378,7 +387,7 @@ export async function collectCity(city: CollectorCity, apiKey: string, extras: C
           report.error = "Page has no readable text (built by JavaScript?)";
           return;
         }
-        const { events, tokens } = await extract(apiKey, city, url, text);
+        const { events, tokens } = await extract(apiKey, city, url, text, false, callTimeout(50_000));
         report.tokens = tokens;
         const rows = events.map((e) => toImportRow(e, city, url)).filter((r): r is ImportEventInput => Boolean(r));
         report.found = rows.length;
@@ -404,7 +413,8 @@ export async function collectCity(city: CollectorCity, apiKey: string, extras: C
     if (!existing.organizer && row.organizer) existing.organizer = row.organizer;
   }
   // Each event's own page: flyer image, and the venue when the listing didn't show one.
-  const lookup = await enrichFromEventPages(apiKey, merged, new Set(urls));
+  // Skipped when a scheduled run is close to its time limit.
+  const lookup = timeLeft() > 15_000 ? await enrichFromEventPages(apiKey, merged, new Set(urls), timeLeft) : { looked: 0, filled: 0, images: 0, pages: 0, tokens: { input: 0, output: 0 } };
   if (lookup.pages > 0) {
     reports.push({
       url: `event pages: ${lookup.images} flyers found · venues ${lookup.filled} of ${lookup.looked} found an address`,

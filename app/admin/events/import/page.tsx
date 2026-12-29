@@ -6,8 +6,11 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Nav from "@/components/Nav";
 import { parseImportText, IMPORT_DEFAULTS } from "@/lib/events/bulk-import";
+import { COLLECTOR_CITIES } from "@/lib/events/collector/sources";
 import { flyerToCover, type FlyerCoverInfo } from "@/lib/events/flyer-cover";
 import { supabase } from "@/lib/supabase/client";
+
+type QueueItem = { id: string; cityKey: string; cityLabel: string; title: string; date: string; row: Record<string, unknown> };
 
 type Result = { index: number; title: string; status: "created" | "duplicate" | "updated" | "invalid" | "error"; eventId?: string; error?: string };
 
@@ -72,9 +75,83 @@ export default function AdminEventImportPage() {
   const [collectReports, setCollectReports] = useState<Array<{ url: string; ok: boolean; found: number; error?: string }>>([]);
   const [collectUrl, setCollectUrl] = useState("");
   const [chatFile, setChatFile] = useState<{ name: string; text: string } | null>(null);
+  // Weekly collector: events waiting for review, and the batch currently open in the editor.
+  const [queue, setQueue] = useState<QueueItem[] | null>(null);
+  const [queueError, setQueueError] = useState<string | null>(null);
+  const [queueInfo, setQueueInfo] = useState<string | null>(null);
+  const [reviewCity, setReviewCity] = useState<string | null>(null);
+  const [loadedQueueIds, setLoadedQueueIds] = useState<string[]>([]);
+  const [queueBusy, setQueueBusy] = useState(false);
+
+  async function authHeader() {
+    const session = await supabase.auth.getSession();
+    return { authorization: `Bearer ${session.data.session?.access_token ?? ""}` };
+  }
+
+  async function loadQueue() {
+    try {
+      const res = await fetch("/api/admin/events/queue", { headers: await authHeader() });
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; items?: QueueItem[] } | null;
+      if (!json?.ok) throw new Error(json?.error ?? "Couldn't load the review list.");
+      setQueueError(null);
+      setQueue(json.items ?? []);
+    } catch (e) {
+      setQueueError(e instanceof Error ? e.message : "Couldn't load the review list.");
+      setQueue([]);
+    }
+  }
+
+  async function decideQueue(imported: string[], skipped: string[]) {
+    if (imported.length === 0 && skipped.length === 0) return;
+    await fetch("/api/admin/events/queue", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(await authHeader()) },
+      body: JSON.stringify({ imported, skipped }),
+    }).catch(() => null);
+  }
+
+  function openReviewCity(key: string) {
+    const items = (queue ?? []).filter((q) => q.cityKey === key).slice(0, 100);
+    setText(JSON.stringify(items.map((q) => ({ ...q.row, queue_id: q.id })), null, 2));
+    setLoadedQueueIds(items.map((q) => q.id));
+    setReviewCity(key);
+    setResults(null);
+    setRepeatInfo(null);
+    setCollectInfo(null);
+    setCollectReports([]);
+    setQueueInfo(null);
+    setError(null);
+    window.setTimeout(() => document.getElementById("import-preview")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+  }
+
+  async function skipAllLoaded() {
+    setQueueBusy(true);
+    await decideQueue([], loadedQueueIds);
+    setQueueInfo(`Skipped ${loadedQueueIds.length}.`);
+    setText("");
+    setLoadedQueueIds([]);
+    setReviewCity(null);
+    await loadQueue();
+    setQueueBusy(false);
+  }
+
+  /** Drop one event from the JSON in the editor (phones can't edit JSON comfortably). */
+  function skipRow(index: number) {
+    try {
+      const arr = JSON.parse(text) as unknown;
+      if (!Array.isArray(arr)) return;
+      arr.splice(index, 1);
+      setText(arr.length ? JSON.stringify(arr, null, 2) : "");
+      setResults(null);
+    } catch {
+      /* not JSON: edit by hand */
+    }
+  }
 
   async function runCollect() {
     setCollecting(true);
+    setLoadedQueueIds([]);
+    setReviewCity(null);
     setCollectInfo(null);
     setCollectReports([]);
     setError(null);
@@ -130,7 +207,23 @@ export default function AdminEventImportPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (isAdmin) void loadQueue();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin]);
+
+  const queueCities = useMemo(() => {
+    const byCity = new Map<string, { key: string; label: string; count: number }>();
+    for (const q of queue ?? []) {
+      const entry = byCity.get(q.cityKey) ?? { key: q.cityKey, label: q.cityLabel, count: 0 };
+      entry.count += 1;
+      byCity.set(q.cityKey, entry);
+    }
+    return [...byCity.values()].sort((a, b) => b.count - a.count);
+  }, [queue]);
+
   const parsed = useMemo(() => parseImportText(text), [text]);
+  const canSkipRows = !results && text.trim().startsWith("[");
   const valid = parsed.rows.filter((r) => r.row);
   const photoByName = useMemo(() => {
     const map = new Map<string, File>();
@@ -153,10 +246,13 @@ export default function AdminEventImportPage() {
       const session = await supabase.auth.getSession();
       const token = session.data.session?.access_token ?? "";
       const payload = [];
+      const payloadQueueIds: Array<string | undefined> = [];
       let n = 0;
       for (const r of valid) {
         n += 1;
         const source = { ...r.source };
+        payloadQueueIds.push(source.queue_id);
+        delete source.queue_id;
         let file = imageState(source.image) === "file" ? photoByName.get(baseName(source.image ?? "")) : undefined;
         if (!file && imageState(source.image) === "url") {
           // A flyer found on the web: download our own copy (never hotlink), then make the cover from it.
@@ -202,6 +298,20 @@ export default function AdminEventImportPage() {
       if (!res.ok || !json?.ok) throw new Error(json?.error ?? "Import failed.");
       setResults(json.results ?? []);
       setRepeatInfo(json.repeating ? { series: json.repeating, dates: json.repeatDatesAdded ?? 0 } : null);
+      // Review list: published (or already on ConXion) → imported; removed from the editor → skipped.
+      const stillHere = new Set(parsed.rows.map((r) => r.source?.queue_id).filter(Boolean));
+      if (loadedQueueIds.some((id) => stillHere.has(id))) {
+        const imported = (json.results ?? [])
+          .filter((x) => x.status === "created" || x.status === "updated" || x.status === "duplicate")
+          .map((x) => payloadQueueIds[x.index])
+          .filter((id): id is string => Boolean(id));
+        const skipped = loadedQueueIds.filter((id) => !stillHere.has(id));
+        await decideQueue(imported, skipped);
+        setQueueInfo(`${imported.length} published${skipped.length ? `, ${skipped.length} skipped` : ""}. Pick the next city above.`);
+        setLoadedQueueIds([]);
+        setReviewCity(null);
+        void loadQueue();
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Import failed.");
     } finally {
@@ -229,6 +339,45 @@ export default function AdminEventImportPage() {
           start) are skipped. Each event gets a note with the source link and &quot;Organizer? Message us to manage or remove&quot;.
         </p>
 
+        {queue !== null ? (
+          <section className="mt-5 rounded-2xl border border-fuchsia-300/25 bg-fuchsia-300/[0.04] p-4">
+            <p className="text-sm font-bold text-white">
+              {queue.length > 0 ? `Waiting for review · ${queue.length} new event${queue.length === 1 ? "" : "s"}` : "Nothing waiting for review"}
+            </p>
+            <p className="mt-1 text-xs text-white/55">
+              {queue.length > 0
+                ? "Found by the weekly collector. Pick a city: its events open below. Skip anything wrong, then import."
+                : "The weekly collector reads each city once a week and puts new events here."}
+            </p>
+            {queueError ? <p className="mt-2 text-xs text-rose-300">{queueError}</p> : null}
+            {queueInfo ? <p className="mt-2 text-xs text-emerald-300">{queueInfo}</p> : null}
+            {queueCities.length > 0 ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {queueCities.map((c) => (
+                  <button
+                    key={c.key}
+                    type="button"
+                    onClick={() => openReviewCity(c.key)}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                      reviewCity === c.key ? "border-fuchsia-300 bg-fuchsia-300/15 text-white" : "border-white/15 text-white/75 hover:border-white/30"
+                    }`}
+                  >
+                    {c.label} · {c.count}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {reviewCity && loadedQueueIds.length > 0 ? (
+              <p className="mt-3 text-xs text-white/60">
+                {queueCities.find((c) => c.key === reviewCity)?.label ?? reviewCity}: {loadedQueueIds.length} open below.{" "}
+                <button type="button" disabled={queueBusy} onClick={() => void skipAllLoaded()} className="font-semibold text-rose-200 underline disabled:opacity-50">
+                  Skip all {loadedQueueIds.length}
+                </button>
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+
         <section className="mt-5 rounded-2xl border border-cyan-300/25 bg-cyan-300/[0.04] p-4">
           <p className="text-sm font-bold text-white">Collect from the web</p>
           <p className="mt-1 text-xs text-white/55">
@@ -241,9 +390,9 @@ export default function AdminEventImportPage() {
               onChange={(e) => setCollectCity(e.target.value)}
               className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white"
             >
-              {["tallinn", "riga", "vilnius", "helsinki", "stockholm", "madrid", "barcelona", "valencia"].map((c) => (
-                <option key={c} value={c}>
-                  {c[0].toUpperCase() + c.slice(1)}
+              {COLLECTOR_CITIES.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.city}
                 </option>
               ))}
             </select>
@@ -340,7 +489,7 @@ export default function AdminEventImportPage() {
         </label>
 
         {parsed.rows.length > 0 ? (
-          <div className="mt-6">
+          <div id="import-preview" className="mt-6 scroll-mt-20">
             {/* Phones: one card per event (no sideways-scrolling table that traps the page scroll) */}
             <div className="space-y-2 md:hidden">
               {parsed.rows.map((r) => {
@@ -370,7 +519,16 @@ export default function AdminEventImportPage() {
                             <span className="text-rose-300">{r.errors.join(", ")}</span>
                           ) : (
                             <span className="text-white/50">{r.source?.update_id ? "add flyer to existing" : "ready"}</span>
-                          )}</span>
+                          )}
+                          {canSkipRows ? (
+                            <button
+                              type="button"
+                              onClick={() => skipRow(r.index)}
+                              className="ml-2 rounded-full border border-white/15 px-2 py-0.5 text-[11px] font-semibold text-white/70 hover:border-rose-300/60 hover:text-rose-200"
+                            >
+                              Skip
+                            </button>
+                          ) : null}</span>
                     </div>
                     {r.row ? (
                       <>
@@ -459,6 +617,15 @@ export default function AdminEventImportPage() {
                           ) : (
                             <span className="text-white/50">{r.source?.update_id ? "add flyer to existing" : "ready"}</span>
                           )}
+                          {canSkipRows ? (
+                            <button
+                              type="button"
+                              onClick={() => skipRow(r.index)}
+                              className="ml-2 rounded-full border border-white/15 px-2 py-0.5 text-[11px] font-semibold text-white/70 hover:border-rose-300/60 hover:text-rose-200"
+                            >
+                              Skip
+                            </button>
+                          ) : null}
                         </td>
                       </tr>
                     );

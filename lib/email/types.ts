@@ -10,7 +10,8 @@ export type AppEmailKind =
   | "support_case_updated"
   | "pro_upgrade"
   | "photo_reminder"
-  | "weekly_digest";
+  | "weekly_digest"
+  | "events_review";
 
 export type AppEmailParams = {
   kind: AppEmailKind;
@@ -38,7 +39,7 @@ export type AppEmailParams = {
   supportSubject?: string | null;
   supportStatus?: string | null;
   idempotencySeed?: string | null;
-  /** weekly_digest: one line per event, and the member's city. */
+  /** weekly_digest: one line per event, and the member's city. events_review: one line per city. */
   digestLines?: string[] | null;
   digestCity?: string | null;
   /** Path of a one-click unsubscribe link, shown in the footer. */

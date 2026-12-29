@@ -158,6 +158,8 @@ export function buildCtaPath(params: AppEmailParams) {
       return "/me/edit?need=photo";
     case "weekly_digest":
       return "/events";
+    case "events_review":
+      return "/admin/events/import?review=1";
   }
 }
 
@@ -341,6 +343,20 @@ export function buildEmailCopy(params: {
         details: lines,
         detailStyle: "list",
         ctaLabel: "See all events",
+        footerNote: "",
+      };
+    }
+    case "events_review": {
+      const lines = params.digestLines ?? [];
+      const total = params.unreadCount ?? lines.length;
+      return {
+        eyebrow: "Events to review",
+        subject: `${total} new event${total === 1 ? "" : "s"} to review on ConXion`,
+        title: `${total} new event${total === 1 ? "" : "s"} found this week`,
+        intro: "The weekly collector found these. Nothing is live until you import it. Open a city, skip anything wrong, then import.",
+        details: lines,
+        detailStyle: "list",
+        ctaLabel: "Review events",
         footerNote: "",
       };
     }

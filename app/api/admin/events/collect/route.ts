@@ -2,13 +2,12 @@ import { NextResponse } from "next/server";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
 import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-server-client";
 import { COLLECTOR_CITIES, findCollectorCity } from "@/lib/events/collector/sources";
-import { collectCity, normalizeSourceUrl, similarTitles } from "@/lib/events/collector/collect";
+import { collectCity, normalizeSourceUrl } from "@/lib/events/collector/collect";
+import { findMatch, loadKnownEvents } from "@/lib/events/collector/dedupe";
+import { COLLECTOR_DAILY_PAGES } from "@/lib/events/collector/scheduled";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-
-/** Max pages read by the collector per day (each page = one Claude call, ~1–2 cents). */
-const COLLECTOR_DAILY_PAGES = Number(process.env.COLLECTOR_DAILY_PAGES ?? 60);
 
 export async function GET() {
   return NextResponse.json({ ok: true, cities: COLLECTOR_CITIES.map((c) => ({ key: c.key, city: c.city, country: c.country, sources: c.sources.length })) });
@@ -64,32 +63,14 @@ export async function POST(req: Request) {
   }
 
   // Drop events already on ConXion (same city, same date or same weekly weekday, similar title).
-  const today = new Date().toISOString().slice(0, 10);
-  const { data: existing } = await service
-    .from("events")
-    .select("id,title,starts_at,cover_url,host_user_id")
-    .ilike("city", city.city)
-    .gte("starts_at", `${today}T00:00:00Z`)
-    .limit(2000);
-  const known = ((existing ?? []) as Array<{ id: string; title: string | null; starts_at: string | null; cover_url: string | null; host_user_id: string | null }>).map((e) => {
-    const d = (e.starts_at ?? "").slice(0, 10);
-    return {
-      id: e.id,
-      title: e.title ?? "",
-      date: d,
-      weekday: d ? new Date(`${d}T12:00:00Z`).getUTCDay() : -1,
-      hasCover: Boolean(e.cover_url),
-      mine: e.host_user_id === authData.user!.id,
-    };
-  });
+  const known = await loadKnownEvents(service, rows.map((r) => r.city ?? city.city));
   const fresh: typeof rows = [];
   let flyerUpdates = 0;
   for (const r of rows) {
-    const wd = new Date(`${r.date}T12:00:00Z`).getUTCDay();
-    const match = known.find((k) => (k.date === r.date || (r.repeat && k.weekday === wd)) && similarTitles(k.title, r.title));
+    const match = findMatch(r, known);
     if (!match) {
       fresh.push(r);
-    } else if (r.image && !match.hasCover && match.mine) {
+    } else if (r.image && !match.hasCover && match.hostUserId === authData.user.id) {
       // Already on ConXion without a flyer: offer just the flyer (matched by id, no duplicate is created).
       fresh.push({ ...r, update_id: match.id });
       flyerUpdates += 1;

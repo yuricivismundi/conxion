@@ -2,6 +2,7 @@
 // 1. Touches the database so the free Supabase project never pauses.
 // 2. Day-2 photo reminder: one email to members who signed up 2–3 days ago without a photo.
 // 3. Mondays: "This week in <city>" email listing that city's public events for the next 7 days.
+// 4. Mondays: tells admins how many collected events wait for review (see /api/cron/collect).
 // Also tops up repeating (weekly) socials. Emails and the top-up only run when the request carries the CRON_SECRET (Vercel adds it automatically once
 // the CRON_SECRET env var is set). Members can opt out via the link in every email.
 
@@ -9,6 +10,7 @@ import { NextResponse } from "next/server";
 import { sendAppEmail } from "@/lib/email/app-events";
 import { EMAIL_OPT_OUT_KEY, unsubscribePath } from "@/lib/email/unsubscribe";
 import { isEventDiscoverable } from "@/lib/events/access";
+import { pendingReviewCounts } from "@/lib/events/collector/scheduled";
 import { mapEventRows } from "@/lib/events/model";
 import { isPlaceholderAvatarUrl } from "@/lib/profile/photo-nudge";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
@@ -149,6 +151,24 @@ async function weeklyDigest(service: Service, budget: { left: number }, onlyUser
   return sent;
 }
 
+/** Mondays: one email to each admin when the weekly collector left events to review. */
+async function eventsReviewEmail(service: Service) {
+  const counts = await pendingReviewCounts(service);
+  if (!counts) return "review list not set up";
+  const total = counts.reduce((s, c) => s + c.count, 0);
+  if (total === 0) return "nothing to review";
+  const { data: admins } = await db(service).from("admins").select("user_id").limit(10);
+  const lines = counts.map((c) => `${c.city}: ${c.count} new`);
+  const weekSeed = new Date().toISOString().slice(0, 10);
+  let sent = 0;
+  for (const a of (admins ?? []) as Array<{ user_id: string }>) {
+    const res = await sendAppEmail({ kind: "events_review", recipientUserId: a.user_id, digestLines: lines, unreadCount: total, idempotencySeed: weekSeed });
+    if (res.ok) sent += 1;
+    await sleep(SEND_GAP_MS);
+  }
+  return `${total} to review, ${sent} admin email(s) sent`;
+}
+
 export async function GET(req: Request) {
   const service = getSupabaseServiceClient();
   const started = Date.now();
@@ -206,6 +226,7 @@ export async function GET(req: Request) {
   try {
     result.photoReminders = await photoReminders(service, budget, onlyUser);
     result.weeklyDigest = isMondayInTallinn || forceDigest ? await weeklyDigest(service, budget, onlyUser) : "not Monday";
+    if ((isMondayInTallinn || forceDigest) && !onlyUser) result.eventsReview = await eventsReviewEmail(service);
   } catch (e) {
     result.error = e instanceof Error ? e.message : String(e);
   }

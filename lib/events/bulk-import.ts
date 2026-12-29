@@ -41,6 +41,8 @@ export type ImportEventInput = {
   cover_url?: string;
   /** Set by the collector: this event is already on ConXion; importing only gives it this flyer. */
   update_id?: string;
+  /** Set by the admin review list (weekly collector); never sent to the server. */
+  queue_id?: string;
 };
 
 export type ImportEventRow = {
