@@ -274,7 +274,7 @@ export function similarTitles(a: string, b: string) {
 }
 
 const TBA_VENUE = "Venue to be announced";
-const MAX_VENUE_LOOKUPS = 15;
+const MAX_VENUE_LOOKUPS = 30;
 
 const VENUE_TOOL = {
   name: "venue",
@@ -295,7 +295,7 @@ function venueWindow(text: string) {
   return m >= 0 ? text.slice(Math.max(0, m - 300), m + 1500) : text.slice(0, 5000);
 }
 
-const MAX_EVENT_PAGES = 25;
+const MAX_EVENT_PAGES = 40;
 
 /** The page's share image (og:image / twitter:image), absolute. That's the event flyer on most listing sites. */
 export function shareImage(html: string, baseUrl: string) {

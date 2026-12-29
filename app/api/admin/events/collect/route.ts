@@ -19,6 +19,7 @@ export async function GET() {
  * Returns rows in the importer's JSON format for review. Nothing is published here.
  */
 export async function POST(req: Request) {
+  const started = Date.now();
   const token = getBearerToken(req);
   if (!token) return NextResponse.json({ ok: false, error: "Missing auth token." }, { status: 401 });
   const { data: authData } = await getSupabaseUserClient(token).auth.getUser(token);
@@ -49,6 +50,7 @@ export async function POST(req: Request) {
   }
 
   const { rows, reports } = await collectCity(city, apiKey, {
+    deadline: started + 50_000,
     urls: extraUrl ? [extraUrl] : undefined,
     chatText: chatText || undefined,
     chatLabel: chatLabel || undefined,
