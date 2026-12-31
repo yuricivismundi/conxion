@@ -242,21 +242,11 @@ export default function DarkConnectModal({
             "radial-gradient(circle at 15% 0%, rgba(13,204,242,0.08), transparent 45%), radial-gradient(circle at 85% 100%, rgba(217,59,255,0.08), transparent 45%), #080e14",
         }}
       >
-        {/* Top-right cluster: close + counter on same row */}
-        <div className="absolute top-3 right-3 z-10 flex flex-col items-end gap-1.5">
-          <div className="flex items-center gap-1.5">
-            {requestsLimit !== null && requestsUsed !== null && (
-              <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
-                <span className={atLimit ? "font-bold text-rose-400" : requestsUsed >= requestsLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
-                  {Math.max(0, requestsLimit - requestsUsed)}
-                </span>
-                <span className="text-white/30">left this month</span>
-              </div>
-            )}
-            <button type="button" onClick={handleClose} className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/40 hover:text-white transition-colors" aria-label="Close">
-              <span className="material-symbols-outlined text-[16px]">close</span>
-            </button>
-          </div>
+        {/* Close button only: the monthly counter sits in the header, where it can't cover the title on phones. */}
+        <div className="absolute top-3 right-3 z-10">
+          <button type="button" onClick={handleClose} className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/40 hover:text-white transition-colors" aria-label="Close">
+            <span className="material-symbols-outlined text-[16px]">close</span>
+          </button>
         </div>
 
         {/* Header */}
@@ -269,14 +259,24 @@ export default function DarkConnectModal({
                 : "linear-gradient(135deg, rgba(13,204,242,0.25), rgba(217,59,255,0.25))",
             }}
           />
-          <div className="min-w-0 pr-20">
+          <div className="min-w-0 flex-1 pr-8">
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">
               Start a ConXion with
             </p>
             <h3 className="truncate text-xl font-extrabold tracking-tight text-white leading-tight">
               {targetName}
             </h3>
-            <p className="text-[11px] text-white/35 mt-0.5">What&apos;s your intention?</p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="text-[11px] text-white/35">What&apos;s your intention?</p>
+              {requestsLimit !== null && requestsUsed !== null && (
+                <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2 py-0.5 text-[10px]">
+                  <span className={atLimit ? "font-bold text-rose-400" : requestsUsed >= requestsLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
+                    {Math.max(0, requestsLimit - requestsUsed)}
+                  </span>
+                  <span className="text-white/30">left this month</span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

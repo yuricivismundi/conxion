@@ -255,22 +255,6 @@ export default function ActivityComposerModal({
         {/* Top-right cluster */}
         <div className="absolute top-3 right-3 z-10 flex flex-col items-end gap-1.5">
           <div className="flex items-center gap-1.5">
-            {requestsLimit !== null && requestsUsed !== null && (
-              <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
-                <span
-                  className={
-                    requestsUsed >= requestsLimit
-                      ? "font-bold text-rose-400"
-                      : requestsUsed >= requestsLimit * 0.8
-                      ? "font-bold text-amber-400"
-                      : "font-semibold text-[#0df2f2]"
-                  }
-                >
-                  {Math.max(0, requestsLimit - requestsUsed)}
-                </span>
-                <span className="text-white/30">left this month</span>
-              </div>
-            )}
             <button
               type="button"
               disabled={busy}
@@ -306,7 +290,25 @@ export default function ActivityComposerModal({
           <div className="min-w-0 pr-20 sm:pr-24">
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">Invite to Activity</p>
             <h3 className="truncate text-lg font-extrabold tracking-tight text-white leading-tight sm:text-xl">{recipientName}</h3>
-            <p className="text-[11px] text-white/35 mt-0.5">What would you like to do?</p>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="text-[11px] text-white/35">What would you like to do?</p>
+              {requestsLimit !== null && requestsUsed !== null && (
+                <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
+                  <span
+                    className={
+                      requestsUsed >= requestsLimit
+                        ? "font-bold text-rose-400"
+                        : requestsUsed >= requestsLimit * 0.8
+                        ? "font-bold text-amber-400"
+                        : "font-semibold text-[#0df2f2]"
+                    }
+                  >
+                    {Math.max(0, requestsLimit - requestsUsed)}
+                  </span>
+                  <span className="text-white/30">left this month</span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

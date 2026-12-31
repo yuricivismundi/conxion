@@ -255,6 +255,27 @@ body.modal-open {
   color: #fff;
 }
 
+/* iPhone Safari gives date and time inputs a native minimum width and ignores width:100%,
+   so they ran past the right edge of forms (Create trip, event forms). */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Without these an empty date field shrinks on iPhone, and the value is centred. */
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value,
+input[type="datetime-local"]::-webkit-date-and-time-value,
+input[type="month"]::-webkit-date-and-time-value {
+  min-height: 1.5em;
+  text-align: left;
+}
+
 /* Branding range slider */
 .brand-range {
   -webkit-appearance: none;

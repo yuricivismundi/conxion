@@ -12463,14 +12463,6 @@ function MessagesPageContent() {
             {/* Top-right cluster: [counter | close] then add member below */}
             <div className="absolute top-3 right-3 z-10 flex flex-col items-end gap-1.5">
               <div className="flex items-center gap-1.5">
-                {activityRequestsLimit !== null && activityRequestsUsed !== null && (
-                  <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
-                    <span className={activityRequestsUsed >= activityRequestsLimit ? "font-bold text-rose-400" : activityRequestsUsed >= activityRequestsLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
-                      {Math.max(0, activityRequestsLimit - activityRequestsUsed)}
-                    </span>
-                    <span className="text-white/30">left this month</span>
-                  </div>
-                )}
                 <button type="button" disabled={activityBusy} onClick={() => { setActivityComposerOpen(false); setActivityNoteOpen(false); }}
                   className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/40 hover:text-white transition-colors disabled:opacity-40" aria-label="Close">
                   <span className="material-symbols-outlined text-[16px]">close</span>
@@ -12492,7 +12484,17 @@ function MessagesPageContent() {
               <div className="min-w-0 pr-24">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">Invite to Activity</p>
                 <h3 className="truncate text-xl font-extrabold tracking-tight text-white leading-tight">{activeMeta.title}</h3>
-                <p className="text-[11px] text-white/35 mt-0.5">What would you like to do?</p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <p className="text-[11px] text-white/35">What would you like to do?</p>
+                  {activityRequestsLimit !== null && activityRequestsUsed !== null && (
+                    <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
+                      <span className={activityRequestsUsed >= activityRequestsLimit ? "font-bold text-rose-400" : activityRequestsUsed >= activityRequestsLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
+                        {Math.max(0, activityRequestsLimit - activityRequestsUsed)}
+                      </span>
+                      <span className="text-white/30">left this month</span>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 

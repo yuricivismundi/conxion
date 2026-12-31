@@ -4993,14 +4993,6 @@ function ConnectionsPageContent() {
           >
             {/* Top-right cluster */}
             <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
-                {tripRequestsLimit !== null && tripRequestsUsed !== null && (
-                  <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
-                    <span className={tripRequestsUsed >= tripRequestsLimit ? "font-bold text-rose-400" : tripRequestsUsed >= tripRequestsLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
-                      {Math.max(0, tripRequestsLimit - tripRequestsUsed)}
-                    </span>
-                    <span className="text-white/30">left this month</span>
-                  </div>
-                )}
                 <button type="button" onClick={closeTripJoinModal} className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/40 hover:text-white transition-colors" aria-label="Close">
                   <span className="material-symbols-outlined text-[16px]">close</span>
                 </button>
@@ -5016,12 +5008,22 @@ function ConnectionsPageContent() {
                     : "linear-gradient(135deg, rgba(13,204,242,0.25), rgba(217,59,255,0.25))",
                 }}
               />
-              <div className="min-w-0 pr-24">
+              <div className="min-w-0 pr-10">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">Join trip with</p>
                 <h3 className="truncate text-xl font-extrabold tracking-tight text-white leading-tight">
                   {tripJoinModal.targetName}
                 </h3>
-                <p className="text-[11px] text-white/35 mt-0.5">Why do you want to join?</p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <p className="text-[11px] text-white/35">Why do you want to join?</p>
+                  {tripRequestsLimit !== null && tripRequestsUsed !== null && (
+                    <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
+                      <span className={tripRequestsUsed >= tripRequestsLimit ? "font-bold text-rose-400" : tripRequestsUsed >= tripRequestsLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
+                        {Math.max(0, tripRequestsLimit - tripRequestsUsed)}
+                      </span>
+                      <span className="text-white/30">left this month</span>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -5216,24 +5218,6 @@ function ConnectionsPageContent() {
             {/* Top-right cluster: [counter | close] */}
             <div className="absolute top-3 right-3 z-10 flex flex-col items-end gap-1.5">
               <div className="flex items-center gap-1.5">
-                {hostingModal.requestType === "offer_to_host"
-                  ? hostingOffersLimit !== null && hostingOffersUsed !== null && (
-                      <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
-                        <span className={hostingOffersUsed >= hostingOffersLimit ? "font-bold text-rose-400" : hostingOffersUsed >= hostingOffersLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
-                          {Math.max(0, hostingOffersLimit - hostingOffersUsed)}
-                        </span>
-                        <span className="text-white/30">left this month</span>
-                      </div>
-                    )
-                  : hostingRequestsLimit !== null && hostingRequestsUsed !== null && (
-                      <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
-                        <span className={hostingRequestsUsed >= hostingRequestsLimit ? "font-bold text-rose-400" : hostingRequestsUsed >= hostingRequestsLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
-                          {Math.max(0, hostingRequestsLimit - hostingRequestsUsed)}
-                        </span>
-                        <span className="text-white/30">left this month</span>
-                      </div>
-                    )
-                }
                 <button type="button" onClick={closeHostingModal} className="flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/40 hover:text-white transition-colors" aria-label="Close">
                   <span className="material-symbols-outlined text-[16px]">close</span>
                 </button>
@@ -5250,16 +5234,36 @@ function ConnectionsPageContent() {
                     : "linear-gradient(135deg, rgba(13,204,242,0.25), rgba(217,59,255,0.25))",
                 }}
               />
-              <div className="min-w-0 pr-24">
+              <div className="min-w-0 pr-10">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/35">
                   {hostingModal.requestType === "offer_to_host" ? "Offer hosting to" : "Request hosting from"}
                 </p>
                 <h3 className="truncate text-xl font-extrabold tracking-tight text-white leading-tight">
                   {hostingModal.targetName}
                 </h3>
-                <p className="text-[11px] text-white/35 mt-0.5">
-                  {hostingModal.requestType === "offer_to_host" ? "Share your space for their trip" : "Find a place to stay"}
-                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <p className="text-[11px] text-white/35">
+                    {hostingModal.requestType === "offer_to_host" ? "Share your space for their trip" : "Find a place to stay"}
+                  </p>
+                  {hostingModal.requestType === "offer_to_host"
+                    ? hostingOffersLimit !== null && hostingOffersUsed !== null && (
+                        <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
+                          <span className={hostingOffersUsed >= hostingOffersLimit ? "font-bold text-rose-400" : hostingOffersUsed >= hostingOffersLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
+                            {Math.max(0, hostingOffersLimit - hostingOffersUsed)}
+                          </span>
+                          <span className="text-white/30">left this month</span>
+                        </div>
+                      )
+                    : hostingRequestsLimit !== null && hostingRequestsUsed !== null && (
+                        <div className="flex items-center gap-1 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1 text-[10px]">
+                          <span className={hostingRequestsUsed >= hostingRequestsLimit ? "font-bold text-rose-400" : hostingRequestsUsed >= hostingRequestsLimit * 0.8 ? "font-bold text-amber-400" : "font-semibold text-[#0df2f2]"}>
+                            {Math.max(0, hostingRequestsLimit - hostingRequestsUsed)}
+                          </span>
+                          <span className="text-white/30">left this month</span>
+                        </div>
+                      )
+                  }
+                </div>
               </div>
             </div>
 

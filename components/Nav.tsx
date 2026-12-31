@@ -644,7 +644,8 @@ export default function Nav({ title }: NavProps) {
           </>
         ) : null}
 
-        <nav className="fixed inset-x-0 bottom-0 z-[60] border-t border-white/10 bg-[#0A0A0A]/96 px-2 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2 backdrop-blur-md md:hidden">
+        {/* Same font on every page: inside Messages (font-sans) the labels came out wider and were cut ("Messag..."). */}
+        <nav className="fixed inset-x-0 bottom-0 z-[60] border-t border-white/10 bg-[#0A0A0A]/96 px-2 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2 backdrop-blur-md md:hidden" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
           <div className="mx-auto grid max-w-[520px] grid-cols-6 gap-0.5 min-[400px]:gap-1">
             {tabs.map((tab) => {
               const active = activeTab === tab.href;
