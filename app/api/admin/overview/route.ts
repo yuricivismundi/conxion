@@ -247,7 +247,11 @@ async function listAllAuthUsers(service: ServiceClient) {
 
   while (page <= 50) {
     const res = await service.auth.admin.listUsers({ page, perPage });
-    if (res.error) break;
+    if (res.error) {
+      // Seen on staging: the console said 0 members. Log it so the cause shows in Vercel logs.
+      console.error("[admin/overview] auth listUsers failed", { page, message: res.error.message });
+      break;
+    }
 
     const batch = Array.isArray(res.data.users)
       ? (res.data.users as unknown as Array<Record<string, unknown>>)
@@ -341,7 +345,8 @@ export async function GET(req: Request) {
       eventsHealth,
     ] = await Promise.all([
       listAllAuthUsers(service),
-      safeCount(service, "profiles"),
+      // profiles has no "id" column (its key is user_id): counting "id" failed and the console showed 0 profiles.
+      safeCount(service, "profiles", undefined, "user_id"),
       safeCount(service, "profiles", (query) => query.eq("verified", true), "user_id"),
       safeCount(service, "profiles", (query) => query.eq("can_host", true), "user_id"),
       safeCount(service, "reports", (query) => query.eq("status", "open")),
@@ -840,7 +845,8 @@ export async function GET(req: Request) {
     const response: AdminOverviewResponse = {
       generatedAt,
       stats: {
-        totalMembers: authUsers.length,
+        // If the auth user list can't be read, show the profile count instead of 0.
+        totalMembers: authUsers.length || totalProfiles,
         totalProfiles,
         verifiedMembers,
         plusMembers,
