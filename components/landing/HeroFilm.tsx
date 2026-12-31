@@ -6,8 +6,9 @@ import styles from "./TonightHero.module.css";
 /**
  * The dancing clip behind the first screen. The still picture is always there; the video is added after the page
  * has loaded, and not at all for people with reduced motion or data saver on. It stops when it's off screen.
- * To change the clip: replace public/video/hero-dance.mp4 (720x1280, no sound, under 2 MB, ends where it starts)
- * and public/images/landing/hero-dance.webp (its first frame).
+ * To change the clip: replace public/video/hero-dance.mp4 (720x1126, no sound, under 2 MB, ends where it starts)
+ * and public/images/landing/hero-dance.webp (its first frame). Everyone in it who didn't agree to be on this page
+ * must stay blurred beyond recognition.
  */
 export default function HeroFilm() {
   const video = useRef<HTMLVideoElement>(null);
@@ -41,7 +42,7 @@ export default function HeroFilm() {
   return (
     <div className={styles.film}>
       {/* eslint-disable-next-line @next/next/no-img-element -- first thing on screen, already the right size */}
-      <img src="/images/landing/hero-dance.webp" alt="" width={720} height={1280} fetchPriority="high" />
+      <img src="/images/landing/hero-dance.webp" alt="" width={720} height={1126} fetchPriority="high" />
       {load ? (
         <video
           ref={video}

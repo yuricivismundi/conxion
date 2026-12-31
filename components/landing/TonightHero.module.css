@@ -18,7 +18,7 @@
 .film {
   position: absolute;
   inset: 0 0 auto;
-  aspect-ratio: 9 / 16;
+  aspect-ratio: 16 / 25; /* the clip's own shape */
   max-height: 100%;
   width: 100%;
   overflow: clip;
