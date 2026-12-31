@@ -39,22 +39,24 @@ describe("hosting trust gate", () => {
     expect(evaluateHostingTrust(APPROVED, NEW_ACCOUNT, NOW)).toEqual({ allowed: true, missing: [] });
   });
 
-  it("blocks while the photo is waiting for admin review", () => {
-    expect(evaluateHostingTrust({ ...APPROVED, avatar_status: "pending" }, OLD_ACCOUNT, NOW).missing).toEqual(["photo_pending"]);
+  it("doesn't wait for the photo to be reviewed", () => {
+    expect(evaluateHostingTrust({ ...APPROVED, avatar_status: "pending" }, OLD_ACCOUNT, NOW)).toEqual({ allowed: true, missing: [] });
   });
 
-  it("blocks when the photo was rejected", () => {
+  // Rejecting deletes the photo (app/api/admin/photo-review/route.ts), so this is what the profile looks like after.
+  it("blocks after an admin rejected the photo, until a new one is uploaded", () => {
     expect(evaluateHostingTrust({ ...APPROVED, avatar_status: "rejected", avatar_path: null, avatar_url: "/no-avatar-photo" }, OLD_ACCOUNT, NOW).missing).toEqual(["photo_rejected"]);
   });
 
-  it("treats the default pravatar avatar as no photo and lists everything missing", () => {
+  it("lists everything missing, but not the photo (it's optional)", () => {
     const result = evaluateHostingTrust({ avatar_url: "https://i.pravatar.cc/300", avatar_status: "pending", bio: "hi" }, OLD_ACCOUNT, NOW);
     expect(result.allowed).toBe(false);
-    expect(result.missing).toEqual(["display_name", "photo", "bio", "city", "country", "dance_styles", "roles"]);
+    expect(result.missing).toEqual(["display_name", "bio", "city", "country", "dance_styles", "roles"]);
   });
 
   it("applies to Verified members too", () => {
-    expect(evaluateHostingTrust({ ...APPROVED, verified: true, avatar_status: "pending" }, OLD_ACCOUNT, NOW).allowed).toBe(false);
+    expect(evaluateHostingTrust({ ...APPROVED, verified: true, avatar_status: "rejected" }, OLD_ACCOUNT, NOW).missing).toEqual(["photo_rejected"]);
+    expect(evaluateHostingTrust({ ...APPROVED, verified: true, bio: "" }, OLD_ACCOUNT, NOW).missing).toEqual(["bio"]);
   });
 
   it("can be switched to login-only", () => {

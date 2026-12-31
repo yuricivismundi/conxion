@@ -1,0 +1,363 @@
+/*
+ * An example Dance Page that fills in with the scroll.
+ *
+ * Everything is sized in em from --w (the width of the screen), and --w is limited by the height that is left,
+ * so the whole page always fits next to the heading and the button, also on small phones.
+ *
+ * The finished page is the default. The movement is only added at the bottom, for browsers that support
+ * scroll-driven animations and people who haven't asked for reduced motion.
+ */
+
+.stage {
+  background: #0a0a0a;
+}
+
+.pin {
+  --w: min(82vw, 21.5rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 3.5rem 1rem;
+  text-align: center;
+}
+
+.copy {
+  max-width: 26rem;
+}
+
+.title {
+  font-size: clamp(1.75rem, 8vw, 2.25rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: #fff;
+}
+
+.body {
+  margin-top: 0.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-wrap: balance;
+  color: rgb(255 255 255 / 0.65);
+}
+
+.cta {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #fff;
+  padding: 0.75rem 1.75rem;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #000;
+  transition: background-color 200ms;
+}
+
+.cta:hover {
+  background: rgb(255 255 255 / 0.88);
+}
+
+/* ── The screen ─────────────────────────────────────────────────────────── */
+
+.screen {
+  width: var(--w);
+  font-size: calc(var(--w) / 20);
+  text-align: left;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8em;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 1.9em;
+  background: #0e0e0e;
+  padding: 0.9em;
+  box-shadow: 0 1.5em 4em rgb(0 0 0 / 0.6);
+}
+
+.url {
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.06);
+  padding: 0.5em 1em;
+  font-size: 0.8em;
+  line-height: 1.2;
+  text-align: center;
+  color: rgb(255 255 255 / 0.7);
+}
+
+/* A slot is the empty place on the page; .fill is what lands in it. */
+.slot {
+  position: relative;
+  border-radius: 1em;
+  background: rgb(255 255 255 / 0.05);
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+}
+
+.photo {
+  width: 4.6em;
+  height: 4.6em;
+  flex: none;
+  border-radius: 50%;
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  box-shadow: 0 0 0 0.13em #ff51fa;
+}
+
+.who {
+  height: 3.7em;
+  flex: 1;
+}
+
+.whoText {
+  inset: -1px; /* covers the edge of the empty slot */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.35em;
+  border-radius: 0;
+  background: #0e0e0e;
+}
+
+.label {
+  border: 1px solid rgb(255 81 250 / 0.3);
+  border-radius: 999px;
+  background: rgb(255 81 250 / 0.1);
+  padding: 0.25em 0.8em;
+  font-size: 0.62em;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffb3fb;
+}
+
+.name {
+  font-size: 1.6em;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.videos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6em;
+}
+
+.video {
+  aspect-ratio: 4 / 3;
+}
+
+.video img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.3em;
+  height: 2.3em;
+  margin: -1.15em 0 0 -1.15em;
+}
+
+.event {
+  height: 5em;
+}
+
+.eventText {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25em;
+  border: 1px solid rgb(255 255 255 / 0.06);
+  background: #1b1b1d;
+  padding: 0 1em;
+}
+
+.eventDate {
+  font-size: 0.68em;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ff51fa;
+}
+
+.eventTitle {
+  overflow: hidden;
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.eventPlace {
+  overflow: hidden;
+  font-size: 0.78em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #a1a1aa;
+}
+
+.bar {
+  height: 2.9em;
+  border-radius: 999px;
+}
+
+.barButtons {
+  inset: -1px;
+  border-radius: 0;
+  display: flex;
+  gap: 0.5em;
+  background: #0e0e0e;
+}
+
+.book,
+.ask {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: 900;
+}
+
+.book {
+  flex: 1;
+  background: linear-gradient(90deg, #c1fffe, #ff51fa);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #18181b;
+}
+
+.ask {
+  border: 1px solid rgb(255 255 255 / 0.15);
+  padding: 0 1.4em;
+  color: #fff;
+}
+
+/* ── Desktop: words left, page right ────────────────────────────────────── */
+
+@media (min-width: 900px) {
+  .pin {
+    --w: 25rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 1fr auto auto 1fr;
+    justify-items: start;
+    column-gap: 5rem;
+    row-gap: 2rem;
+    max-width: 66rem;
+    margin: 0 auto;
+    padding: 6rem 1.5rem;
+    text-align: left;
+  }
+
+  .copy {
+    grid-area: 2 / 1;
+    max-width: 30rem;
+  }
+
+  .title {
+    font-size: 3.75rem;
+  }
+
+  .body {
+    margin-top: 1.25rem;
+    font-size: 1.25rem;
+  }
+
+  .cta {
+    grid-area: 3 / 1;
+    padding: 1rem 2.25rem;
+    font-size: 1.125rem;
+  }
+
+  .screen {
+    grid-area: 1 / 2 / 5 / 3;
+    align-self: center;
+  }
+}
+
+/* ── The movement ───────────────────────────────────────────────────────── */
+
+@supports (animation-timeline: view()) and (animation-range: contain 0% contain 100%) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 500px) {
+    /* 160svh: the section holds still for 60svh of scrolling (a swipe or two), then the page moves on. */
+    .stage {
+      height: 160svh;
+      view-timeline-name: --dance-page;
+      view-timeline-axis: block;
+    }
+
+    .pin {
+      --w: min(82vw, 21.5rem, calc((100svh - 17.5rem) * 0.86));
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      justify-content: center;
+      padding-block: 1rem;
+    }
+
+    @media (min-width: 900px) {
+      .pin {
+        --w: min(25rem, calc((100svh - 8rem) * 0.86));
+      }
+    }
+
+    .beatPhoto,
+    .beatName,
+    .beatVideo1,
+    .beatVideo2,
+    .beatEvent,
+    .beatBook {
+      animation-name: land;
+      animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+      animation-fill-mode: both;
+      animation-timeline: --dance-page;
+    }
+
+    /* Beats, as parts of the time the section holds still. Photo and name start on the way in,
+       so the page is never empty once it stops. The last 15% is a rest on the finished page. */
+    .beatPhoto { animation-range: entry 70% contain 6%; }
+    .beatName { animation-range: entry 85% contain 14%; }
+    .beatVideo1 { animation-range: contain 14% contain 34%; }
+    .beatVideo2 { animation-range: contain 22% contain 42%; }
+    .beatEvent { animation-range: contain 42% contain 62%; }
+    .beatBook { animation-range: contain 64% contain 85%; }
+
+    @keyframes land {
+      from {
+        opacity: 0;
+        transform: translateY(1.2em) scale(0.94);
+      }
+    }
+  }
+}

@@ -10,6 +10,7 @@ import { absolutePublicAppUrl, readPublicAppUrl } from "@/lib/public-app-url";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
 import { getT, isSupportedLocale, resolveLocale, type Locale } from "@/lib/i18n/landing";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import DancePageShowcase from "@/components/landing/DancePageShowcase";
 import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
 
 export const dynamic = "force-dynamic";
@@ -343,11 +344,27 @@ export default async function LandingPage(props: PageProps) {
           </div>
         </section>
 
-        {/* ── Three reasons, nothing more ───────────────────────────────── */}
+        {/* ── The product: a Dance Page that fills in as you scroll ─────── */}
+        <DancePageShowcase
+          title={t.why_page_t}
+          body={t.why_page_d}
+          cta={t.why_page_cta}
+          name={t.why_page_name}
+          event={
+            landingEvents[0]
+              ? {
+                  title: landingEvents[0].title,
+                  date: formatLandingEventDate(landingEvents[0].startsAt, landingEvents[0].country),
+                  place: [landingEvents[0].city, landingEvents[0].country].filter(Boolean).join(", "),
+                }
+              : null
+          }
+        />
+
+        {/* ── Two more reasons, nothing more ────────────────────────────── */}
         <section className="bg-[#0A0A0A] px-4 py-20 sm:px-6" id="why">
-          <div className="mx-auto grid w-full max-w-6xl gap-5 md:grid-cols-3">
+          <div className="mx-auto grid w-full max-w-6xl gap-5 md:grid-cols-2">
             {[
-              { icon: "auto_awesome", title: t.why_page_t, body: t.why_page_d, color: "text-[#ff51fa]" },
               { icon: "flight_takeoff", title: t.why_travel_t, body: t.why_travel_d, color: "text-[#00F5FF]" },
               { icon: "home", title: t.why_host_t, body: t.why_host_d, color: "text-[#c1fffe]" },
             ].map((item) => (
