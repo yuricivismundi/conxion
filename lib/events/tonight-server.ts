@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { isEventDiscoverable } from "@/lib/events/access";
+import { isPlaceholderText, VENUE_TBA } from "@/lib/events/bulk-import";
 import { mapEventRows } from "@/lib/events/model";
 import { TONIGHT_WINDOW_DAYS, type TonightSource } from "@/lib/events/tonight";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
@@ -25,7 +26,8 @@ const readUpcoming = unstable_cache(
         title: event.title,
         city: event.city,
         country: event.country,
-        venue: event.venueName,
+        // "Venue to be announced" or a model's "<UNKNOWN>": the landing shows the city instead.
+        venue: event.venueName && event.venueName !== VENUE_TBA && !isPlaceholderText(event.venueName) ? event.venueName : null,
         startsAt: event.startsAt,
         endsAt: event.endsAt,
       }));

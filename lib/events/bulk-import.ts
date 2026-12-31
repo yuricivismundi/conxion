@@ -102,6 +102,15 @@ function normalizeType(raw: string | undefined): ImportEventType {
   return "Social";
 }
 
+/** Text a model or a source writes instead of leaving a field empty: "<UNKNOWN>", "N/A", "TBA", "-"... */
+export function isPlaceholderText(value: unknown): boolean {
+  const t = typeof value === "string" ? value.trim() : "";
+  return /^<?\s*(unknown|n\/?a|tba|tbd|none|null|undefined|-+|\?+)\s*>?$/i.test(t);
+}
+
+/** Shown when the venue isn't known yet (same text the collector uses). */
+export const VENUE_TBA = "Venue to be announced";
+
 function normalizeRepeat(raw: string | undefined): "weekly" | "biweekly" | null {
   const v = (raw ?? "").trim().toLowerCase();
   if (["weekly", "every week", "week"].includes(v)) return "weekly";
@@ -128,7 +137,9 @@ function safeUrl(raw: string | undefined): string | null {
 export function normalizeImportRow(input: ImportEventInput, index: number): ParsedImportRow {
   const errors: string[] = [];
   const title = (input.title ?? "").trim().slice(0, 120);
-  const venueName = (input.venue ?? "").trim();
+  // A placeholder venue ("<UNKNOWN>") showed as-is on the landing page; say it plainly instead.
+  const rawVenue = (input.venue ?? "").trim();
+  const venueName = isPlaceholderText(rawVenue) ? VENUE_TBA : rawVenue;
   const date = (input.date ?? "").trim();
   const start = (input.start ?? "").trim();
   const eventType = normalizeType(input.type);
@@ -185,14 +196,14 @@ export function normalizeImportRow(input: ImportEventInput, index: number): Pars
       startsAt,
       endsAt,
       venueName,
-      venueAddress: (input.address ?? "").trim(),
+      venueAddress: isPlaceholderText(input.address) ? "" : (input.address ?? "").trim(),
       city: (input.city ?? "").trim() || IMPORT_DEFAULTS.city,
       country,
       eventType,
       styles: normalizeStyles(input.styles),
       description,
       link,
-      organizerName: (input.organizer ?? "").trim().slice(0, 80) || null,
+      organizerName: isPlaceholderText(input.organizer) ? null : (input.organizer ?? "").trim().slice(0, 80) || null,
       repeat: normalizeRepeat(input.repeat),
       timeZone,
       coverUrl: safeUrl(input.cover_url) ?? (/^https?:\/\//i.test((input.image ?? "").trim()) ? safeUrl(input.image) : null),

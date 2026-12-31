@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { flyerToCover } from "@/lib/events/flyer-cover";
+import { isPlaceholderText } from "@/lib/events/bulk-import";
 import { DismissibleBanner } from "@/components/DismissibleBanner";
 import SearchableMobileSelect from "@/components/SearchableMobileSelect";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -488,10 +489,7 @@ function CreateEventForm() {
       }
       const f = json.fields;
       // Models sometimes write "UNKNOWN", "N/A" or "TBA" instead of leaving a field empty.
-      const str = (v: unknown) => {
-        const t = typeof v === "string" ? v.trim() : "";
-        return /^<?\s*(unknown|n\/?a|tba|tbd|none|null|-)\s*>?$/i.test(t) ? "" : t;
-      };
+      const str = (v: unknown) => (isPlaceholderText(v) ? "" : typeof v === "string" ? v.trim() : "");
       const filled: string[] = [];
       const missing: string[] = [];
       const notes: string[] = [];
