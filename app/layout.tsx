@@ -125,6 +125,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </TourShellLoader>
           </ToastProvider>
         </AppLanguageProvider>
+        {/* The app renders in the browser, so the raw page had no name or legal links. Visitors and checkers
+            without JavaScript (Google's brand verification reads the home page for a privacy link) get these. */}
+        <noscript>
+          <footer style={{ padding: "24px 16px", color: "#a1a1aa", fontSize: 14 }}>
+            <p>ConXion: dance networking, events, trips and hosting.</p>
+            <p>
+              <a href="/privacy" style={{ color: "#67e8f9" }}>Privacy policy</a>
+              {" · "}
+              <a href="/terms" style={{ color: "#67e8f9" }}>Terms of service</a>
+              {" · "}
+              <a href="/events" style={{ color: "#67e8f9" }}>Events</a>
+            </p>
+          </footer>
+        </noscript>
       </body>
     </html>
   );
