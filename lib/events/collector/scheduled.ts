@@ -1,3 +1,4 @@
+import { normalizeImportRow, type ImportEventInput } from "@/lib/events/bulk-import";
 import { collectCity } from "@/lib/events/collector/collect";
 import { findMatch, loadKnownEvents, loadQueuedItems } from "@/lib/events/collector/dedupe";
 import { COLLECTOR_CITIES, findCollectorCity, type CollectorCity } from "@/lib/events/collector/sources";
@@ -98,16 +99,57 @@ export async function pendingReviewCounts(service: Service) {
   const today = new Date().toISOString().slice(0, 10);
   const { data, error } = await db(service)
     .from("event_collector_queue")
-    .select("city_key,event_date,repeat:payload->>repeat")
+    .select("city_key,event_date,payload")
     .eq("status", "pending")
     .limit(5000);
   if (error) return null;
   const byCity = new Map<string, number>();
-  for (const q of (data ?? []) as Array<{ city_key: string; event_date: string; repeat: string | null }>) {
-    if (q.event_date < today && !q.repeat) continue;
+  for (const q of (data ?? []) as Array<{ city_key: string; event_date: string; payload: Record<string, unknown> | null }>) {
+    if (!reviewableQueueDate(q.event_date, q.payload, today)) continue;
     byCity.set(q.city_key, (byCity.get(q.city_key) ?? 0) + 1);
   }
   return [...byCity.entries()]
     .map(([key, count]) => ({ key, city: findCollectorCity(key)?.city ?? key, count }))
     .sort((a, b) => b.count - a.count);
+}
+
+/** Next date on or after today for a weekly/biweekly social found some time ago. */
+export function rollQueueDateForward(date: string, repeat: string | null, today: string) {
+  if (!repeat || date >= today) return date;
+  const step = repeat === "biweekly" ? 14 : 7;
+  const d = new Date(`${date}T12:00:00Z`);
+  while (d.toISOString().slice(0, 10) < today) d.setUTCDate(d.getUTCDate() + step);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * The date a pending item would be imported for, or null when it can't be imported any more.
+ * Weekly socials roll forward to their next date. One-off events drop out once they have ended, checked
+ * with the importer's own rules (the city's local time, end time or a default length), so the review list
+ * and the Monday email never offer something the importer would refuse as "already in the past".
+ */
+export function reviewableQueueDate(eventDate: string, payload: Record<string, unknown> | null, today: string): string | null {
+  const repeat = typeof payload?.repeat === "string" ? payload.repeat : null;
+  const date = rollQueueDateForward(eventDate, repeat, today);
+  if (date < today) return null;
+  const parsed = normalizeImportRow({ ...(payload ?? {}), date } as ImportEventInput, 0);
+  if (parsed.errors.includes("already in the past")) return null;
+  return date;
+}
+
+/**
+ * Housekeeping (daily cron): one-off events that ended before yesterday leave the queue for good,
+ * marked skipped (so the collector doesn't add them again). Weekly socials stay: they roll forward.
+ */
+export async function expireEndedQueueItems(service: Service) {
+  const cutoff = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  const { data, error } = await db(service)
+    .from("event_collector_queue")
+    .update({ status: "skipped", decided_at: new Date().toISOString() })
+    .eq("status", "pending")
+    .lt("event_date", cutoff)
+    .is("payload->>repeat", null)
+    .select("id");
+  if (error) return { ok: false as const, error: error.message as string };
+  return { ok: true as const, expired: ((data ?? []) as unknown[]).length };
 }

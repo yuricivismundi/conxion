@@ -10,7 +10,7 @@ import { NextResponse } from "next/server";
 import { sendAppEmail } from "@/lib/email/app-events";
 import { EMAIL_OPT_OUT_KEY, unsubscribePath } from "@/lib/email/unsubscribe";
 import { isEventDiscoverable } from "@/lib/events/access";
-import { pendingReviewCounts } from "@/lib/events/collector/scheduled";
+import { expireEndedQueueItems, pendingReviewCounts } from "@/lib/events/collector/scheduled";
 import { mapEventRows } from "@/lib/events/model";
 import { isPlaceholderAvatarUrl } from "@/lib/profile/photo-nudge";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
@@ -226,6 +226,8 @@ export async function GET(req: Request) {
   try {
     result.photoReminders = await photoReminders(service, budget, onlyUser);
     result.weeklyDigest = isMondayInTallinn || forceDigest ? await weeklyDigest(service, budget, onlyUser) : "not Monday";
+    // Collector queue housekeeping first, so Monday's review email counts only events that can still be imported.
+    if (!onlyUser) result.queueExpired = await expireEndedQueueItems(service);
     if ((isMondayInTallinn || forceDigest) && !onlyUser) result.eventsReview = await eventsReviewEmail(service);
   } catch (e) {
     result.error = e instanceof Error ? e.message : String(e);

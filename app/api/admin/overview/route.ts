@@ -240,29 +240,58 @@ async function safeRows(
   }
 }
 
-async function listAllAuthUsers(service: ServiceClient) {
-  const users: Array<Record<string, unknown>> = [];
-  let page = 1;
-  const perPage = 200;
+type AuthUserStats = { total: number; plusMembers: number; createdAts: string[] };
 
-  while (page <= 50) {
-    const res = await service.auth.admin.listUsers({ page, perPage });
-    if (res.error) {
-      // Seen on staging: the console said 0 members. Log it so the cause shows in Vercel logs.
-      console.error("[admin/overview] auth listUsers failed", { page, message: res.error.message });
-      break;
+/**
+ * Members (sign-ups) for the console. Best source: one SQL function over auth.users
+ * (scripts/sql/2026-12-31_admin_auth_user_stats.sql): no paging, and it doesn't break on odd auth rows.
+ * Fallback: the auth admin API, page by page (it failed on staging: "Database error finding users").
+ * Returns null when neither works; the caller then shows the profile count.
+ */
+async function loadAuthUserStats(service: ServiceClient, sinceIso: string): Promise<AuthUserStats | null> {
+  try {
+    const { data, error } = (await service.rpc("admin_auth_user_stats" as never, { p_since: sinceIso } as never)) as {
+      data: unknown;
+      error: { message?: string } | null;
+    };
+    if (!error && data && typeof data === "object") {
+      const row = data as { total?: unknown; billing_statuses?: unknown; recent_created_at?: unknown };
+      const statuses = row.billing_statuses && typeof row.billing_statuses === "object" ? (row.billing_statuses as Record<string, unknown>) : {};
+      const plusMembers = Object.entries(statuses).reduce(
+        (sum, [status, count]) => (isProPlanActive(status) ? sum + (Number(count) || 0) : sum),
+        0
+      );
+      const createdAts = Array.isArray(row.recent_created_at)
+        ? row.recent_created_at.filter((v): v is string => typeof v === "string")
+        : [];
+      return { total: Number(row.total) || 0, plusMembers, createdAts };
     }
-
-    const batch = Array.isArray(res.data.users)
-      ? (res.data.users as unknown as Array<Record<string, unknown>>)
-      : [];
-    users.push(...batch);
-
-    if (batch.length < perPage) break;
-    page += 1;
+    if (error) console.warn("[admin/overview] admin_auth_user_stats unavailable, using the auth API", { message: error.message });
+  } catch {
+    // fall through to the auth API
   }
 
-  return users;
+  const users: Array<Record<string, unknown>> = [];
+  const perPage = 1000;
+  for (let page = 1; page <= 50; page += 1) {
+    const res = await service.auth.admin.listUsers({ page, perPage });
+    if (res.error) {
+      console.error("[admin/overview] auth listUsers failed", { page, message: res.error.message });
+      if (users.length === 0) return null;
+      break;
+    }
+    const batch = Array.isArray(res.data.users) ? (res.data.users as unknown as Array<Record<string, unknown>>) : [];
+    users.push(...batch);
+    if (batch.length < perPage) break;
+  }
+  return {
+    total: users.length,
+    plusMembers: users.reduce((count, user) => {
+      const status = pickNullableString(asRecord(user.user_metadata), ["billing_pro_status"]);
+      return isProPlanActive(status) ? count + 1 : count;
+    }, 0),
+    createdAts: users.map((row) => pickString(row, ["created_at"])).filter(Boolean),
+  };
 }
 
 async function loadEventsHealth(service: ServiceClient): Promise<AdminEventsHealth | null> {
@@ -320,7 +349,7 @@ export async function GET(req: Request) {
     const generatedAt = now.toISOString();
 
     const [
-      authUsers,
+      authStats,
       totalProfiles,
       verifiedMembers,
       activeHosts,
@@ -344,7 +373,8 @@ export async function GET(req: Request) {
       pendingAvatarRows,
       eventsHealth,
     ] = await Promise.all([
-      listAllAuthUsers(service),
+      // Sign-ups for the last 8 weeks (trend) and 30 days, plus totals.
+      loadAuthUserStats(service, addUtcDays(startOfUtcDay(now), -63).toISOString()),
       // profiles has no "id" column (its key is user_id): counting "id" failed and the console showed 0 profiles.
       safeCount(service, "profiles", undefined, "user_id"),
       safeCount(service, "profiles", (query) => query.eq("verified", true), "user_id"),
@@ -488,14 +518,8 @@ export async function GET(req: Request) {
         : [];
     const profileMap = buildProfileMap(profileRows);
 
-    const authCreatedAts = authUsers
-      .map((row) => pickString(row, ["created_at"]))
-      .filter(Boolean);
-    const plusMembers = authUsers.reduce((count, user) => {
-      const metadata = asRecord(user.user_metadata);
-      const status = pickNullableString(metadata, ["billing_pro_status"]);
-      return isProPlanActive(status) ? count + 1 : count;
-    }, 0);
+    const authCreatedAts = authStats?.createdAts ?? [];
+    const plusMembers = authStats?.plusMembers ?? 0;
 
     const reportStatusById = new Map<string, string>();
     recentReports.forEach((row) => {
@@ -845,8 +869,8 @@ export async function GET(req: Request) {
     const response: AdminOverviewResponse = {
       generatedAt,
       stats: {
-        // If the auth user list can't be read, show the profile count instead of 0.
-        totalMembers: authUsers.length || totalProfiles,
+        // If sign-ups can't be read at all, show the profile count instead of 0.
+        totalMembers: authStats ? authStats.total : totalProfiles,
         totalProfiles,
         verifiedMembers,
         plusMembers,

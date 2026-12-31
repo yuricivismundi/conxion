@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { QUEUE_SQL_HINT } from "@/lib/events/collector/scheduled";
+import { QUEUE_SQL_HINT, reviewableQueueDate } from "@/lib/events/collector/scheduled";
 import { findCollectorCity } from "@/lib/events/collector/sources";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
 import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-server-client";
@@ -18,15 +18,6 @@ async function requireAdmin(req: Request) {
   return { service, userId: data.user.id };
 }
 
-/** Next date on or after today for a weekly/biweekly social found some time ago. */
-function rollForward(date: string, repeat: string | null, today: string) {
-  if (!repeat || date >= today) return date;
-  const step = repeat === "biweekly" ? 14 : 7;
-  const d = new Date(`${date}T12:00:00Z`);
-  while (d.toISOString().slice(0, 10) < today) d.setUTCDate(d.getUTCDate() + step);
-  return d.toISOString().slice(0, 10);
-}
-
 /** Admin: events the weekly job found that wait for review, plus when each city was last read. */
 export async function GET(req: Request) {
   const auth = await requireAdmin(req);
@@ -40,19 +31,19 @@ export async function GET(req: Request) {
   ]);
   if (error) return NextResponse.json({ ok: false, error: QUEUE_SQL_HINT }, { status: 503 });
   const items = ((data ?? []) as Array<{ id: string; city_key: string; city: string; event_date: string; title: string; payload: Record<string, unknown>; found_at: string }>)
-    .map((q) => {
-      const repeat = typeof q.payload?.repeat === "string" ? (q.payload.repeat as string) : null;
-      const date = rollForward(q.event_date, repeat, today);
-      return {
+    .flatMap((q) => {
+      // Weekly socials move to their next date; events that are already over are left out.
+      const date = reviewableQueueDate(q.event_date, q.payload, today);
+      if (!date) return [];
+      return [{
         id: q.id,
         cityKey: q.city_key,
         cityLabel: findCollectorCity(q.city_key)?.city ?? q.city_key,
         title: q.title,
         date,
         row: { ...q.payload, date },
-      };
-    })
-    .filter((q) => q.date >= today);
+      }];
+    });
   return NextResponse.json({ ok: true, items, runs: runs.data ?? [] });
 }
 
