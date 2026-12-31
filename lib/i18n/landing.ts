@@ -37,6 +37,8 @@ type Dict = {
   hero_micro: string;
   why_page_t: string;
   why_page_d: string;
+  why_page_cta: string;
+  why_page_name: string;
   why_travel_t: string;
   why_travel_d: string;
   why_host_t: string;
@@ -108,6 +110,8 @@ const en: Dict = {
   hero_micro: "Free · Takes 2 minutes · No card",
   why_page_t: "Your Dance Page",
   why_page_d: "One link for your dancing: bio, videos, upcoming events and competitions. Put it in your Instagram bio.",
+  why_page_cta: "Build my Dance Page",
+  why_page_name: "Your name",
   why_travel_t: "Dance when you travel",
   why_travel_d: "Socials, festivals and local dancers in any city, before you land. Only dancers, no noise.",
   why_host_t: "Get hosted, safely",
@@ -178,6 +182,8 @@ const es: Dict = {
   hero_micro: "Gratis · 2 minutos · Sin tarjeta",
   why_page_t: "Tu Dance Page",
   why_page_d: "Un enlace para tu baile: bio, videos, próximos eventos y competencias. Ponlo en tu bio de Instagram.",
+  why_page_cta: "Crear mi Dance Page",
+  why_page_name: "Tu nombre",
   why_travel_t: "Baila cuando viajas",
   why_travel_d: "Sociales, festivales y bailarines locales en cualquier ciudad, antes de llegar. Solo bailarines, sin ruido.",
   why_host_t: "Hospédate con confianza",
@@ -248,6 +254,8 @@ const pt: Dict = {
   hero_micro: "Grátis · 2 minutos · Sem cartão",
   why_page_t: "Sua Dance Page",
   why_page_d: "Um link para a sua dança: bio, vídeos, próximos eventos e competições. Coloque na bio do Instagram.",
+  why_page_cta: "Criar minha Dance Page",
+  why_page_name: "Seu nome",
   why_travel_t: "Dance quando viajar",
   why_travel_d: "Sociais, festivais e dançarinos locais em qualquer cidade, antes de chegar. Só dançarinos, sem ruído.",
   why_host_t: "Hospede-se com segurança",
@@ -318,6 +326,8 @@ const fr: Dict = {
   hero_micro: "Gratuit · 2 minutes · Sans carte",
   why_page_t: "Ta Dance Page",
   why_page_d: "Un lien pour ta danse : bio, vidéos, prochains événements et compétitions. À mettre dans ta bio Instagram.",
+  why_page_cta: "Créer ma Dance Page",
+  why_page_name: "Ton nom",
   why_travel_t: "Danse en voyage",
   why_travel_d: "Soirées, festivals et danseurs locaux dans n'importe quelle ville, avant d'arriver. Que des danseurs, sans bruit.",
   why_host_t: "Sois hébergé en confiance",
@@ -388,6 +398,8 @@ const de: Dict = {
   hero_micro: "Kostenlos · 2 Minuten · Keine Karte",
   why_page_t: "Deine Dance Page",
   why_page_d: "Ein Link für dein Tanzen: Bio, Videos, kommende Events und Wettbewerbe. Perfekt für deine Instagram-Bio.",
+  why_page_cta: "Meine Dance Page erstellen",
+  why_page_name: "Dein Name",
   why_travel_t: "Tanzen auf Reisen",
   why_travel_d: "Socials, Festivals und lokale Tänzer in jeder Stadt, bevor du ankommst. Nur Tänzer, kein Lärm.",
   why_host_t: "Sicher übernachten",
@@ -458,6 +470,8 @@ const it: Dict = {
   hero_micro: "Gratis · 2 minuti · Nessuna carta",
   why_page_t: "La tua Dance Page",
   why_page_d: "Un link per il tuo ballo: bio, video, prossimi eventi e competizioni. Mettilo nella bio di Instagram.",
+  why_page_cta: "Crea la mia Dance Page",
+  why_page_name: "Il tuo nome",
   why_travel_t: "Balla quando viaggi",
   why_travel_d: "Serate, festival e ballerini locali in ogni città, prima di arrivare. Solo ballerini, niente rumore.",
   why_host_t: "Ospitalità sicura",
@@ -528,6 +542,8 @@ const nl: Dict = {
   hero_micro: "Gratis · 2 minuten · Geen kaart",
   why_page_t: "Jouw Dance Page",
   why_page_d: "Eén link voor je dansen: bio, video's, komende events en wedstrijden. Zet hem in je Instagram-bio.",
+  why_page_cta: "Maak mijn Dance Page",
+  why_page_name: "Jouw naam",
   why_travel_t: "Dansen op reis",
   why_travel_d: "Socials, festivals en lokale dansers in elke stad, voordat je landt. Alleen dansers, geen ruis.",
   why_host_t: "Veilig logeren",
@@ -598,6 +614,8 @@ const pl: Dict = {
   hero_micro: "Za darmo · 2 minuty · Bez karty",
   why_page_t: "Twoja Dance Page",
   why_page_d: "Jeden link dla Twojego tańca: bio, filmy, nadchodzące wydarzenia i zawody. Wstaw go do bio na Instagramie.",
+  why_page_cta: "Stwórz moją Dance Page",
+  why_page_name: "Twoje imię",
   why_travel_t: "Tańcz w podróży",
   why_travel_d: "Imprezy, festiwale i lokalni tancerze w każdym mieście, zanim przylecisz. Tylko tancerze, bez szumu.",
   why_host_t: "Bezpieczny nocleg",
