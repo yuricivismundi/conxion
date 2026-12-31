@@ -1,4 +1,5 @@
 // app/layout.tsx
+import Link from "next/link";
 import BetaFeedbackButton from "@/components/feedback/BetaFeedbackButton";
 import KeyboardViewportWatcher from "@/components/KeyboardViewportWatcher";
 import type { Metadata, Viewport } from "next";
@@ -131,11 +132,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <footer style={{ padding: "24px 16px", color: "#a1a1aa", fontSize: 14 }}>
             <p>ConXion: dance networking, events, trips and hosting.</p>
             <p>
-              <a href="/privacy" style={{ color: "#67e8f9" }}>Privacy policy</a>
+              <Link href="/privacy" style={{ color: "#67e8f9" }}>Privacy policy</Link>
               {" · "}
-              <a href="/terms" style={{ color: "#67e8f9" }}>Terms of service</a>
+              <Link href="/terms" style={{ color: "#67e8f9" }}>Terms of service</Link>
               {" · "}
-              <a href="/events" style={{ color: "#67e8f9" }}>Events</a>
+              <Link href="/events" style={{ color: "#67e8f9" }}>Events</Link>
             </p>
           </footer>
         </noscript>
