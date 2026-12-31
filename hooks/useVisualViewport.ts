@@ -32,22 +32,23 @@ function isTextField(el: Element | null): boolean {
 }
 
 /**
- * Sets `data-keyboard-open` on <html> while someone types on a phone (touch screen + text field focused +
- * visible area shrunk). CSS in globals.css hides the bottom nav and floating buttons then.
+ * Sets `data-keyboard-open` on <html> while an on-screen keyboard is up (text field focused + visible area at
+ * least 100px shorter than the page). CSS in globals.css hides the bottom nav and floating buttons then.
+ * No touch-screen check: the iPhone simulator reports a fine pointer, and desktops never shrink the visible
+ * area when a field is focused.
  * Mount once (KeyboardViewportWatcher in the root layout).
  */
 export function useKeyboardOpenAttribute() {
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const coarse = window.matchMedia("(pointer: coarse)");
     const vv = window.visualViewport;
     const root = document.documentElement;
     let raf = 0;
 
     const apply = () => {
       raf = 0;
-      const shrunk = vv ? root.clientHeight - vv.height > 40 : true;
-      const open = coarse.matches && isTextField(document.activeElement) && shrunk;
+      const shrunk = vv ? root.clientHeight - vv.height > 100 : false;
+      const open = isTextField(document.activeElement) && shrunk;
       if (open !== root.hasAttribute("data-keyboard-open")) root.toggleAttribute("data-keyboard-open", open);
     };
     const schedule = () => {
