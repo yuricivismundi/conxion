@@ -547,7 +547,12 @@ function EventsExplorePageContent() {
         setLoading(false);
         return;
       }
-      eventRows = mapEventRows((eventsRes.data ?? []) as unknown[]);
+      // Visitors only see what's still to come (the list used to open on events that ended months ago).
+      const now = Date.now();
+      eventRows = mapEventRows((eventsRes.data ?? []) as unknown[]).filter((event) => {
+        const end = new Date(event.endsAt).getTime();
+        return Number.isNaN(end) || end >= now;
+      });
     }
 
     setEvents(eventRows);
