@@ -10384,9 +10384,14 @@ function MessagesPageContent() {
                                           }
                                         }}
                                         disabled={Boolean(requestActionBusyId)}
+                                        // Real buttons (36px tall): as bare words "Accept" / "Decline" were hard to hit on a phone.
                                         className={[
-                                          "text-xs font-semibold transition-opacity disabled:opacity-50 hover:opacity-80",
-                                          isAccept ? "text-emerald-300" : isDecline ? "text-rose-300" : "text-slate-300",
+                                          "inline-flex min-h-[36px] items-center rounded-full border px-3 text-xs font-semibold transition disabled:opacity-50",
+                                          isAccept
+                                            ? "border-emerald-300/40 bg-emerald-300/15 text-emerald-200 hover:bg-emerald-300/25"
+                                            : isDecline
+                                            ? "border-rose-300/30 bg-rose-300/10 text-rose-200 hover:bg-rose-300/20"
+                                            : "border-white/15 bg-white/[0.06] text-slate-200 hover:bg-white/[0.1]",
                                         ].join(" ")}
                                       >
                                         {busy ? "…" : action.label}

@@ -1007,6 +1007,14 @@ export default function AdminSpacePage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-[11px] uppercase tracking-[0.28em] text-emerald-300">Admin Console</p>
             <div className="flex flex-wrap gap-2">
+              {/* The importer and its weekly "Waiting for review" list had no link here; the home-screen app has no
+                  address bar, so on a phone it was unreachable. */}
+              <Link
+                href="/admin/events/import?review=1"
+                className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-4 py-2 text-sm font-semibold text-cyan-100 hover:bg-cyan-300/15"
+              >
+                Import events
+              </Link>
               <button
                 type="button"
                 onClick={() => {
