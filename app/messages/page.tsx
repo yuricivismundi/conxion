@@ -10853,6 +10853,25 @@ function MessagesPageContent() {
                               </div>
                             );
                           }
+                          // "Accepted" update: one line too (plus Cancel session on the newest one). As a full card it
+                          // repeated the request card above it, which already says Accepted, and read like a double booking.
+                          if (messageStatusTag === "accepted" && bBodyText) {
+                            return (
+                              <div key={row.key} ref={(node) => { messageRefs.current[message.id] = node; }} className="flex flex-col items-center gap-2 px-2">
+                                <p className="rounded-full bg-emerald-400/[0.08] px-3 py-1.5 text-center text-[11px] leading-snug text-emerald-100/75">
+                                  {bBodyText} <span className="text-white/30">· {formatTime(message.createdAt)}</span>
+                                </p>
+                                {!bIsPast && (isTeacher || isStudent) && bBookingId && isLatestCard ? (
+                                  <button type="button"
+                                    disabled={bookingCardBusyId === bBookingId}
+                                    onClick={() => void runBookingCardAction(bBookingId, "cancel")}
+                                    className="inline-flex min-h-[36px] items-center rounded-full border border-rose-400/30 bg-rose-400/[0.07] px-4 text-xs font-semibold text-rose-300 hover:bg-rose-400/15 disabled:opacity-60">
+                                    {bookingCancelConfirmId === bBookingId ? "Tap again to cancel the session" : "Cancel session"}
+                                  </button>
+                                ) : null}
+                              </div>
+                            );
+                          }
                           return (
                             <div key={row.key} ref={(node) => { messageRefs.current[message.id] = node; }} className="mx-auto w-full max-w-lg">
                               <div className="relative overflow-hidden rounded-2xl border border-violet-400/20 bg-[#1a1025] p-4">
