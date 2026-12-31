@@ -12,6 +12,7 @@ type Props = {
 const LABELS: Record<Locale, string> = {
   en: "EN",
   es: "ES",
+  pt: "PT",
   fr: "FR",
   de: "DE",
   it: "IT",
@@ -22,6 +23,7 @@ const LABELS: Record<Locale, string> = {
 const FULL_LABELS: Record<Locale, string> = {
   en: "English",
   es: "Español",
+  pt: "Português",
   fr: "Français",
   de: "Deutsch",
   it: "Italiano",

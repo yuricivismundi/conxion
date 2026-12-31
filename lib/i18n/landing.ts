@@ -1,12 +1,12 @@
-// Quick i18n for the landing page + onboarding welcome.
-// Supports en (default), es, pt. Add more by extending the dictionaries.
+// Quick i18n for the landing page + onboarding welcome. English is the default.
+// To add a language: add it to SUPPORTED_LOCALES and write its dictionary. TypeScript asks for the rest.
 
-export type Locale = "en" | "es" | "fr" | "de" | "it" | "nl" | "pl";
+export const SUPPORTED_LOCALES = ["en", "es", "pt", "fr", "de", "it", "nl", "pl"] as const;
 
-export const SUPPORTED_LOCALES: Locale[] = ["en", "es", "fr", "de", "it", "nl", "pl"];
+export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 export function isSupportedLocale(value: string | null | undefined): value is Locale {
-  return value === "en" || value === "es" || value === "pt";
+  return (SUPPORTED_LOCALES as readonly string[]).includes(value ?? "");
 }
 
 // Resolve a locale from a URL search param or an Accept-Language header.
@@ -671,7 +671,7 @@ const pl: Dict = {
   welcome_already: "Masz już konto? Zaloguj się",
 };
 
-const DICTS: Record<Locale, Dict> = { en, es, fr, de, it, nl, pl };
+const DICTS: Record<Locale, Dict> = { en, es, pt, fr, de, it, nl, pl };
 
 export function getT(locale: Locale): Dict {
   return DICTS[locale];
