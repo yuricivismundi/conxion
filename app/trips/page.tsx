@@ -756,6 +756,20 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
                   <p className="mt-2 max-w-xl text-sm leading-6 text-white/60">
                     Going somewhere to dance? Add your trip so dancers and hosts there can find you.
                   </p>
+                  {/* The only other way in was a small + at the top, easy to miss on a phone. */}
+                  <button
+                    type="button"
+                    onClick={() => openCreateModal()}
+                    disabled={!canCreate}
+                    className="mt-5 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-6 text-sm font-black text-[#0A0A0A] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 sm:w-auto"
+                    style={canCreate ? { backgroundImage: "linear-gradient(90deg,#00F5FF 0%, #FF00FF 100%)" } : undefined}
+                  >
+                    <span className="material-symbols-outlined text-[18px]">flight_takeoff</span>
+                    Add a trip
+                  </button>
+                  {!canCreate && tripLimit !== null ? (
+                    <p className="mt-2 text-xs text-white/45">You&apos;ve used your {tripLimit} trips for this month.</p>
+                  ) : null}
                 </div>
               ) : (
                 <div className="animate-fade-in-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

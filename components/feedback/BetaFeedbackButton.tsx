@@ -10,6 +10,9 @@ import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 // In Messages, members can reply to the founder's welcome chat instead.
 const HIDDEN_PREFIXES = ["/auth", "/onboarding", "/admin", "/messages"];
 
+/** Dispatch on window to open the feedback form from anywhere (e.g. the phone menu). */
+export const OPEN_BETA_FEEDBACK_EVENT = "cx:open-beta-feedback";
+
 type Kind = "bug" | "idea" | "other";
 
 const KIND_OPTIONS: Array<{ value: Kind; label: string; icon: string }> = [
@@ -40,9 +43,19 @@ export default function BetaFeedbackButton() {
     };
   }, []);
 
+  // The My Profile menu (phones) opens this form with a window event; see OPEN_BETA_FEEDBACK_EVENT.
+  useEffect(() => {
+    const openForm = () => {
+      setStatus(null);
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_BETA_FEEDBACK_EVENT, openForm);
+    return () => window.removeEventListener(OPEN_BETA_FEEDBACK_EVENT, openForm);
+  }, []);
+
   const hidden =
     pathname === "/" || pathname.endsWith("/inbox") || HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-  if (!signedIn || hidden) return null;
+  if (!signedIn) return null;
 
   async function submit() {
     if (sending || message.trim().length < 3) return;
@@ -72,19 +85,22 @@ export default function BetaFeedbackButton() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          setStatus(null);
-          setOpen(true);
-        }}
-        className="fixed bottom-24 right-3 z-[55] inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-full border border-fuchsia-300/30 bg-[#12101a]/90 text-[11px] font-black uppercase tracking-[0.12em] text-fuchsia-100 shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition hover:bg-[#1c1628] md:bottom-5 md:right-5 md:h-auto md:w-auto md:px-3 md:py-2"
-        aria-label="Send beta feedback"
-      >
-        <span className="material-symbols-outlined text-[18px] md:text-[15px]">campaign</span>
-        {/* Phones: icon only, so it doesn't cover page content */}
-        <span className="hidden md:inline">Beta · Feedback</span>
-      </button>
+      {/* Desktop only. On phones a floating button covered card corners and share buttons, so feedback lives
+          in the My Profile menu instead (first row). */}
+      {hidden ? null : (
+        <button
+          type="button"
+          onClick={() => {
+            setStatus(null);
+            setOpen(true);
+          }}
+          className="fixed bottom-5 right-5 z-[55] hidden items-center justify-center gap-1.5 rounded-full border border-fuchsia-300/30 bg-[#12101a]/90 px-3 py-2 text-[11px] font-black uppercase tracking-[0.12em] text-fuchsia-100 shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md transition hover:bg-[#1c1628] md:inline-flex"
+          aria-label="Send beta feedback"
+        >
+          <span className="material-symbols-outlined text-[15px]">campaign</span>
+          <span>Beta · Feedback</span>
+        </button>
+      )}
 
       {open ? (
         <div

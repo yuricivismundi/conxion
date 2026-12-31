@@ -1,5 +1,6 @@
 // app/layout.tsx
 import BetaFeedbackButton from "@/components/feedback/BetaFeedbackButton";
+import KeyboardViewportWatcher from "@/components/KeyboardViewportWatcher";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import AppFooter from "@/components/AppFooter";
@@ -15,6 +16,22 @@ import TourShellLoader from "@/components/tour/TourShellLoader";
 import { landingRedirectScript } from "@/lib/landing-redirect";
 
 const appUrl = readPublicAppUrl();
+
+// iPhone screens in CSS points: [width, height, pixel ratio]. Newest first.
+const IOS_SPLASH_SCREENS: Array<[number, number, number]> = [
+  [440, 956, 3], // 16 Pro Max, 17 Pro Max
+  [402, 874, 3], // 16 Pro, 17, 17 Pro
+  [420, 912, 3], // Air
+  [430, 932, 3], // 14 Pro Max, 15 Plus / Pro Max, 16 Plus
+  [393, 852, 3], // 14 Pro, 15, 15 Pro, 16
+  [428, 926, 3], // 12 / 13 Pro Max, 14 Plus
+  [390, 844, 3], // 12, 13, 14, 16e
+  [375, 812, 3], // X, XS, 11 Pro, 12 / 13 mini
+  [414, 896, 3], // XS Max, 11 Pro Max
+  [414, 896, 2], // XR, 11
+  [414, 736, 3], // 8 Plus
+  [375, 667, 2], // 8, SE
+];
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -35,6 +52,16 @@ export const metadata: Metadata = {
     apple: "/branding/CONXION-2-favicon.png?v=17",
   },
   manifest: "/manifest.json",
+  // Home-screen app on iPhone: a dark ConXion launch screen instead of a white flash while the page loads.
+  // iOS only uses an image whose size matches the phone exactly (public/splash, one per screen size).
+  appleWebApp: {
+    capable: true,
+    title: "ConXion",
+    startupImage: IOS_SPLASH_SCREENS.map(([width, height, ratio]) => ({
+      url: `/splash/apple-splash-${width * ratio}x${height * ratio}.png`,
+      media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait)`,
+    })),
+  },
   openGraph: {
     siteName: "ConXion",
     title: "ConXion — Dance Networking",
@@ -93,6 +120,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <IosInstallBanner />
                 <BetaFeedbackButton />
                 <ServiceWorkerRegistrar />
+                <KeyboardViewportWatcher />
               </ErrorBoundary>
             </TourShellLoader>
           </ToastProvider>

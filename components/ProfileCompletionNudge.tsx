@@ -61,11 +61,15 @@ export default function ProfileCompletionNudge() {
   if (dismissed || pct === null || pct >= 100) return null;
 
   return (
-    <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-cyan-300/15 bg-[#0c1118] px-4 py-3">
+    // Phones: one slim row (the step is on the button), so it doesn't push the page down.
+    <div className="mb-3 flex items-center justify-between gap-2.5 rounded-2xl border border-cyan-300/15 bg-[#0c1118] px-3 py-2 sm:mb-4 sm:gap-3 sm:px-4 sm:py-3">
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-white">Your profile is {pct}% complete</p>
-        {next ? <p className="mt-0.5 text-xs text-white/55">Next: {next.label.toLowerCase()}</p> : null}
-        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+        <p className="truncate text-[13px] font-semibold text-white sm:text-sm">
+          <span className="sm:hidden">Profile {pct}% complete</span>
+          <span className="hidden sm:inline">Your profile is {pct}% complete</span>
+        </p>
+        {next ? <p className="mt-0.5 hidden text-xs text-white/55 sm:block">Next: {next.label.toLowerCase()}</p> : null}
+        <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/10 sm:h-1.5">
           <div
             className="h-full rounded-full transition-all duration-500"
             style={{ width: `${pct}%`, backgroundImage: "linear-gradient(90deg,#00F5FF,#FF00FF)" }}

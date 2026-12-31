@@ -707,6 +707,8 @@ function ConnectionsPageContent() {
   const [countryQuery, setCountryQuery] = useState("");
   const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
   const [headerCitySearch, setHeaderCitySearch] = useState("");
+  const [mobileCitySearchOpen, setMobileCitySearchOpen] = useState(false);
+  const headerCitySearchInputRef = useRef<HTMLInputElement | null>(null);
   const [showHeaderCitySuggestions, setShowHeaderCitySuggestions] = useState(false);
   const [headerSelectedCountry, setHeaderSelectedCountry] = useState<string>("");
   const [mapboxSuggestions, setMapboxSuggestions] = useState<Array<{ mapboxId: string; name: string; placeFormatted: string; featureType: string }>>([]);
@@ -2986,11 +2988,15 @@ function ConnectionsPageContent() {
       <Nav />
 
       {/* ── DISCOVER HEADER ────────────────────────────────────────────────── */}
-      <div className="relative mx-auto w-full max-w-[1200px] px-4 pt-6 pb-2 sm:px-6">
-        <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
+      {/* Phones: one compact row (city left, search icon right) so dancer cards show on the first screen.
+          sm+: the centred city hero with the search field. */}
+      <div className="relative mx-auto w-full max-w-[1200px] px-4 pt-3 pb-1 sm:px-6 sm:pt-6 sm:pb-2">
+        <div className="mx-auto flex max-w-2xl flex-col items-stretch text-left sm:items-center sm:text-center">
+          <div className="flex items-end justify-between gap-3 sm:flex-col sm:items-center sm:justify-start sm:gap-0">
+          <div className="min-w-0 sm:flex sm:flex-col sm:items-center">
           {/* country + Your city */}
           {headerDisplayCountry && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 sm:justify-center">
               <p className="text-[11px] font-bold uppercase tracking-[0.32em] text-[#00F5FF]">{headerDisplayCountry}</p>
               {!headerCitySearch && myCity && (
                 <span className="rounded-full border border-[#00F5FF]/20 bg-[#00F5FF]/[0.06] px-2 py-0.5 text-[8px] font-bold uppercase tracking-widest text-[#00F5FF]/70">
@@ -3007,10 +3013,10 @@ function ConnectionsPageContent() {
             style={{
               fontSize: (() => {
                 const len = (headerDisplayCity || "—").length;
-                if (len <= 8) return "clamp(36px, 4.5vw, 56px)";
-                if (len <= 12) return "clamp(32px, 4vw, 48px)";
-                if (len <= 18) return "clamp(28px, 3.2vw, 40px)";
-                if (len <= 26) return "clamp(24px, 2.6vw, 32px)";
+                if (len <= 8) return "clamp(30px, 4.5vw, 56px)";
+                if (len <= 12) return "clamp(28px, 4vw, 48px)";
+                if (len <= 18) return "clamp(24px, 3.2vw, 40px)";
+                if (len <= 26) return "clamp(22px, 2.6vw, 32px)";
                 return "clamp(20px, 2.2vw, 26px)";
               })(),
             }}
@@ -3019,16 +3025,40 @@ function ConnectionsPageContent() {
           </h1>
           {/* No city picked: the list isn't limited to this city, so say so (it showed people from Mexico under "Barcelona"). */}
           {!headerSelectedCity && myCity ? (
-            <p className="mt-1.5 text-xs text-white/45">People here first, then everywhere</p>
+            <p className="mt-1 text-[11px] text-white/45 sm:mt-1.5 sm:text-xs">People here first, then everywhere</p>
           ) : null}
+          </div>
+          {/* Phones: search opens from this button. The field is focused in the same tap so the keyboard opens. */}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileCitySearchOpen(true);
+              headerCitySearchInputRef.current?.focus();
+            }}
+            className={[
+              "mb-1 h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 transition active:scale-95 sm:hidden",
+              mobileCitySearchOpen || headerCitySearch ? "hidden" : "inline-flex",
+            ].join(" ")}
+            aria-label="Search a city"
+          >
+            <span className="material-symbols-outlined text-[20px]">search</span>
+          </button>
+          </div>
 
           {/* Search bar */}
-          <div className="relative mt-5 w-full max-w-md">
+          <div
+            className={[
+              "relative w-full max-w-md sm:mt-5 sm:h-auto sm:overflow-visible sm:opacity-100 sm:pointer-events-auto",
+              mobileCitySearchOpen || headerCitySearch ? "mt-3" : "pointer-events-none h-0 overflow-hidden opacity-0",
+            ].join(" ")}
+          >
             <span className="material-symbols-outlined pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[18px] text-white/25">
               search
             </span>
             <input
+              ref={headerCitySearchInputRef}
               type="search"
+              enterKeyHint="search"
               value={headerCitySearch}
               onChange={(e) => {
                 setHeaderCitySearch(e.target.value);
@@ -3039,9 +3069,15 @@ function ConnectionsPageContent() {
                 }
               }}
               onFocus={() => setShowHeaderCitySuggestions(true)}
-              onBlur={() => setTimeout(() => setShowHeaderCitySuggestions(false), 150)}
+              onBlur={(e) => {
+                const leftEmpty = !e.currentTarget.value.trim();
+                setTimeout(() => {
+                  setShowHeaderCitySuggestions(false);
+                  if (leftEmpty) setMobileCitySearchOpen(false);
+                }, 150);
+              }}
               placeholder={myCity ? `Search a city… (${myCity})` : "Search a city…"}
-              className="cx-no-native-clear h-12 w-full rounded-full border border-white/[0.07] bg-white/[0.03] pl-11 pr-10 text-center text-[14px] text-white outline-none placeholder:text-white/25 transition focus:border-[#00F5FF]/25 focus:bg-white/[0.05] focus:shadow-[0_0_0_1px_rgba(0,245,255,0.1)]"
+              className="cx-no-native-clear h-11 w-full rounded-full border border-white/[0.07] bg-white/[0.03] pl-11 pr-10 text-left text-[14px] sm:h-12 sm:text-center text-white outline-none placeholder:text-white/25 transition focus:border-[#00F5FF]/25 focus:bg-white/[0.05] focus:shadow-[0_0_0_1px_rgba(0,245,255,0.1)]"
             />
             {mapboxLoading && (
               <span className="material-symbols-outlined absolute right-10 top-1/2 -translate-y-1/2 animate-spin text-[16px] text-white/30">progress_activity</span>
@@ -3117,7 +3153,7 @@ function ConnectionsPageContent() {
         ) : null}
 
 
-        <section className="border-b border-white/6 pb-3 sm:pb-4">
+        <section className="border-b border-white/6 pb-2 sm:pb-4">
           <div
             className="mx-auto grid w-full max-w-none grid-cols-3 gap-1.5 px-0 pb-1 sm:flex sm:max-w-[560px] sm:items-center sm:justify-center sm:gap-8 sm:overflow-visible sm:px-0 sm:pb-0"
             style={{ scrollbarWidth: "none" }}
@@ -3130,7 +3166,7 @@ function ConnectionsPageContent() {
                 router.replace("/connections?mode=dancers", { scroll: false });
               }}
             className={[
-                "group inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full px-2 text-[11px] sm:shrink-0 sm:w-auto sm:gap-2.5 sm:px-5 sm:text-[16px] font-semibold tracking-tight transition-all duration-200 hover:-translate-y-px",
+                "group inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full px-2 text-[11px] sm:h-11 sm:shrink-0 sm:w-auto sm:gap-2.5 sm:px-5 sm:text-[16px] font-semibold tracking-tight transition-all duration-200 hover:-translate-y-px",
                 tab === "members" && discoverMode === "dancers"
                   ? "border border-[#00F5FF]/40 bg-[linear-gradient(135deg,rgba(0,255,255,0.14),rgba(255,255,255,0.06))] text-[#00F5FF] shadow-[0_0_16px_rgba(0,255,255,0.28)]"
                   : "text-white/70 hover:text-white/95",
@@ -3153,7 +3189,7 @@ function ConnectionsPageContent() {
                 router.replace("/connections?mode=travelers", { scroll: false });
               }}
               className={[
-                "group inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full px-2 text-[11px] sm:shrink-0 sm:w-auto sm:gap-2.5 sm:px-5 sm:text-[16px] font-semibold tracking-tight transition-all duration-200 hover:-translate-y-px",
+                "group inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full px-2 text-[11px] sm:h-11 sm:shrink-0 sm:w-auto sm:gap-2.5 sm:px-5 sm:text-[16px] font-semibold tracking-tight transition-all duration-200 hover:-translate-y-px",
                 tab === "travellers"
                   ? "border border-[#00F5FF]/40 bg-[linear-gradient(135deg,rgba(0,255,255,0.14),rgba(255,255,255,0.06))] text-[#00F5FF] shadow-[0_0_16px_rgba(0,255,255,0.28)]"
                   : "text-white/70 hover:text-white/95",
@@ -3176,7 +3212,7 @@ function ConnectionsPageContent() {
                 router.replace("/connections?mode=teachers", { scroll: false });
               }}
               className={[
-                "group inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full px-2 text-[11px] sm:shrink-0 sm:w-auto sm:gap-2.5 sm:px-5 sm:text-[16px] font-semibold tracking-tight transition-all duration-200 hover:-translate-y-px",
+                "group inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full px-2 text-[11px] sm:h-11 sm:shrink-0 sm:w-auto sm:gap-2.5 sm:px-5 sm:text-[16px] font-semibold tracking-tight transition-all duration-200 hover:-translate-y-px",
                 tab === "teachers"
                   ? "border border-[#00F5FF]/40 bg-[linear-gradient(135deg,rgba(0,255,255,0.14),rgba(255,255,255,0.06))] text-[#00F5FF] shadow-[0_0_16px_rgba(0,255,255,0.28)]"
                   : "text-white/70 hover:text-white/95",
@@ -3209,7 +3245,7 @@ function ConnectionsPageContent() {
         ) : null}
 
         {/* Mobile: single row — label + search + filter icon. Desktop: two-column layout */}
-        <div className="mt-6 md:mt-8">
+        <div className="mt-3 md:mt-8">
           {/* Desktop layout */}
           <div className="hidden md:flex md:flex-row md:items-center md:justify-between md:gap-4">
             <div className="flex flex-row items-center gap-6">

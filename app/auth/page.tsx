@@ -149,6 +149,19 @@ function AuthPageContent() {
 
   const modeLabel = useMemo(() => (mode === "signup" ? "Sign up" : "Log in"), [mode]);
 
+  // Home-screen app (iPhone "Add to Home Screen"): iOS gives it its own storage, so people who are signed in
+  // in Safari are signed out here once. Most of them already have an account: open on Log in, and use the
+  // email code (an email link would open in Safari, not in the app).
+  const [homeScreenApp, setHomeScreenApp] = useState(false);
+  useEffect(() => {
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (!standalone) return;
+    setHomeScreenApp(true);
+    if (!searchParams.get("mode") && !searchParams.get("intent")) setMode("login");
+  }, [searchParams]);
+
   useEffect(() => {
     if (!sentState || resendIn <= 0) return;
     const timeout = window.setTimeout(() => setResendIn((prev) => Math.max(prev - 1, 0)), 1000);
@@ -276,6 +289,10 @@ function AuthPageContent() {
       await runEmailPreflight(normalized);
 
       await requestMagicLink(normalized, mode);
+      if (homeScreenApp) {
+        router.push(`/auth/code?${new URLSearchParams({ email: normalized, mode }).toString()}`);
+        return;
+      }
       setSentState({ email: normalized, mode });
       setResendIn(30);
     } catch (err: unknown) {
@@ -431,6 +448,14 @@ function AuthPageContent() {
                   {(() => {
                     const intent = searchParams.get("intent");
                     const fromNext = Boolean(searchParams.get("next"));
+                    if (homeScreenApp && !intent) {
+                      return (
+                        <p className="mx-auto mt-3 max-w-[340px] rounded-xl border border-cyan-300/20 bg-cyan-300/[0.06] px-3 py-2.5 text-[13px] leading-5 text-cyan-50/85">
+                          Log in once in the ConXion app. iPhone keeps it separate from Safari, so it asks one time.{" "}
+                          <span className="text-white/55">We email you a code, no password.</span>
+                        </p>
+                      );
+                    }
                     if (!intent && !fromNext) return null;
                     const text =
                       intent === "ask"

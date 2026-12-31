@@ -10,11 +10,13 @@ import { supabase } from "@/lib/supabase/client";
 import { useAppLanguage, type AppLanguage } from "@/components/AppLanguageProvider";
 import { BLOG_ENABLED } from "@/content/blog/posts";
 import NotificationsBell from "@/components/NotificationsBell";
+import { OPEN_BETA_FEEDBACK_EVENT } from "@/components/feedback/BetaFeedbackButton";
 import { fetchUnreadThreadTokens } from "@/lib/messages/unread";
 import { cx } from "@/lib/cx";
 import { useTour } from "@/components/tour/TourContext";
 
-type NavProps = { title?: string };
+// hideMobileTabBar: full-screen views with their own back button (a chat thread on a phone) hide the bottom nav.
+type NavProps = { title?: string; hideMobileTabBar?: boolean };
 
 
 const LOCAL_MANUAL_UNREAD_STORAGE_KEY = "cx_messages_manual_unread_v1";
@@ -51,7 +53,7 @@ function writeManualUnreadThreadTokensToStorage(tokens: Set<string>): void {
   }
 }
 
-export default function Nav({ title }: NavProps) {
+export default function Nav({ title, hideMobileTabBar = false }: NavProps) {
   const pathname = usePathname();
   const { t, language, setLanguage, options: languageOptions } = useAppLanguage();
   const { openWelcome } = useTour();
@@ -521,6 +523,21 @@ export default function Nav({ title }: NavProps) {
             />
             <div className="fixed inset-x-0 bottom-0 z-[80] max-h-[85vh] overflow-y-auto rounded-t-2xl border-t border-white/10 bg-[#111318] px-4 pt-5 pb-[calc(env(safe-area-inset-bottom)+24px)] md:hidden">
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20" />
+              {/* Beta feedback lives here on phones (a floating button covered page content). */}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  window.dispatchEvent(new Event(OPEN_BETA_FEEDBACK_EVENT));
+                }}
+                className="mb-2 flex w-full items-center gap-3 rounded-xl border border-fuchsia-300/20 bg-fuchsia-400/[0.06] px-3 py-3 text-left text-fuchsia-100 hover:bg-fuchsia-400/[0.1]"
+              >
+                <span className="material-symbols-outlined text-[20px]">campaign</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">Beta feedback</span>
+                  <span className="block text-[11px] text-fuchsia-100/55">Something broken or an idea? Yuri reads every message.</span>
+                </span>
+              </button>
               <Link
                 href={accountHref}
                 onClick={() => setMobileMenuOpen(false)}
@@ -645,7 +662,8 @@ export default function Nav({ title }: NavProps) {
         ) : null}
 
         {/* Same font on every page: inside Messages (font-sans) the labels came out wider and were cut ("Messag..."). */}
-        <nav className="fixed inset-x-0 bottom-0 z-[60] border-t border-white/10 bg-[#0A0A0A]/96 px-2 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2 backdrop-blur-md md:hidden" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
+        {hideMobileTabBar ? null : (
+        <nav data-mobile-tabbar className="fixed inset-x-0 bottom-0 z-[60] border-t border-white/10 bg-[#0A0A0A]/96 px-2 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2 backdrop-blur-md md:hidden" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
           <div className="mx-auto grid max-w-[520px] grid-cols-6 gap-0.5 min-[400px]:gap-1">
             {tabs.map((tab) => {
               const active = activeTab === tab.href;
@@ -690,6 +708,7 @@ export default function Nav({ title }: NavProps) {
             </button>
           </div>
         </nav>
+        )}
       </>
     ) : null}
     </>

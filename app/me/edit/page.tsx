@@ -4,7 +4,7 @@ import HostingPhotoField from "@/components/hosting/HostingPhotoField";
 import { HOSTING_TRUST_MIN_BIO_CHARS } from "@/lib/hosting/trust-gate";
 import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
 import dynamic from "next/dynamic";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import {
   getCachedCitiesOfCountry,
@@ -578,6 +578,16 @@ function EditMePage() {
   const [cropPanY, setCropPanY] = useState(0);
   const [cropNaturalSize, setCropNaturalSize] = useState<{ width: number; height: number } | null>(null);
   const [cropError, setCropError] = useState<string | null>(null);
+  // Drag to move / pinch to zoom on the crop frame (pointer events: finger or mouse).
+  const cropPointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const cropGestureStartRef = useRef<{
+    centerX: number;
+    centerY: number;
+    distance: number;
+    zoom: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
   useBodyScrollLock(Boolean(photoOpen || cropSource || saveStage !== "idle"));
 
   const [initialSnapshot, setInitialSnapshot] = useState("");
@@ -803,6 +813,41 @@ function EditMePage() {
     };
   }, [cropNaturalSize, cropPanX, cropPanY, cropSource, cropZoom]);
   const displayAvatarUrl = localAvatarPreviewUrl ?? avatarUrl;
+
+  // A finger went down or up: measure from here, so the photo doesn't jump.
+  function restartCropGesture() {
+    const points = [...cropPointersRef.current.values()];
+    if (points.length === 0 || !cropPreview) {
+      cropGestureStartRef.current = null;
+      return;
+    }
+    const centerX = points.reduce((sum, point) => sum + point.x, 0) / points.length;
+    const centerY = points.reduce((sum, point) => sum + point.y, 0) / points.length;
+    const distance = points.length >= 2 ? Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) : 0;
+    cropGestureStartRef.current = {
+      centerX,
+      centerY,
+      distance,
+      zoom: cropZoom,
+      offsetX: cropPreview.offsetX,
+      offsetY: cropPreview.offsetY,
+    };
+  }
+
+  function moveCropGesture() {
+    const start = cropGestureStartRef.current;
+    const points = [...cropPointersRef.current.values()];
+    if (!start || points.length === 0 || !cropPreview) return;
+    const centerX = points.reduce((sum, point) => sum + point.x, 0) / points.length;
+    const centerY = points.reduce((sum, point) => sum + point.y, 0) / points.length;
+    if (points.length >= 2 && start.distance > 0) {
+      const distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+      setCropZoom(Math.min(4, Math.max(1, start.zoom * (distance / start.distance))));
+    }
+    const clampUnit = (value: number) => Math.min(1, Math.max(-1, value));
+    if (cropPreview.maxOffsetX > 0) setCropPanX(clampUnit((start.offsetX + centerX - start.centerX) / cropPreview.maxOffsetX));
+    if (cropPreview.maxOffsetY > 0) setCropPanY(clampUnit((start.offsetY + centerY - start.centerY) / cropPreview.maxOffsetY));
+  }
 
   function clearBrokenAvatarPreview() {
     setAvatarUrl(null);
@@ -2681,14 +2726,14 @@ function EditMePage() {
       ) : null}
 
       {cropSource ? (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/88 px-4 py-4 sm:items-center" onClick={() => setCropSource(null)}>
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/88 px-2 py-2 sm:items-center sm:px-4 sm:py-4" onClick={() => setCropSource(null)}>
           <div
             className="flex max-h-[calc(100dvh-1rem)] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-white/15 bg-[#0b1418] shadow-[0_20px_50px_rgba(0,0,0,0.55)] sm:max-h-[min(92dvh,860px)] sm:rounded-3xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="min-h-0 overflow-y-auto overscroll-contain p-5">
+            <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">
             <h3 className="text-lg font-bold text-white">Crop avatar</h3>
-            <p className="mt-1 text-sm text-slate-300">Adjust zoom and position, then confirm your square profile image.</p>
+            <p className="mt-1 text-sm text-slate-300">Drag the photo to move it, pinch to zoom, then use this crop.</p>
 
             {cropError ? (
               <div className="mt-4 rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
@@ -2697,7 +2742,27 @@ function EditMePage() {
             ) : null}
 
             <div className="mt-4 flex justify-center">
-              <div className="relative h-[320px] w-[320px] overflow-hidden rounded-2xl border border-white/15 bg-black">
+              <div
+                className="relative h-[320px] w-[320px] shrink-0 cursor-grab touch-none overflow-hidden rounded-2xl border border-white/15 bg-black active:cursor-grabbing"
+                onPointerDown={(event) => {
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  cropPointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                  restartCropGesture();
+                }}
+                onPointerMove={(event) => {
+                  if (!cropPointersRef.current.has(event.pointerId)) return;
+                  cropPointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                  moveCropGesture();
+                }}
+                onPointerUp={(event) => {
+                  cropPointersRef.current.delete(event.pointerId);
+                  restartCropGesture();
+                }}
+                onPointerCancel={(event) => {
+                  cropPointersRef.current.delete(event.pointerId);
+                  restartCropGesture();
+                }}
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={cropSource}
@@ -2725,6 +2790,8 @@ function EditMePage() {
                 onChange={(event) => setCropZoom(Number(event.target.value))}
                 className="mt-2 w-full"
               />
+              {/* Phones drag the photo instead; the position sliders stay for mouse and keyboard users. */}
+              <div className="hidden space-y-3 sm:block">
               <label className="block text-sm font-medium text-slate-300">Horizontal position</label>
               <input
                 type="range"
@@ -2747,6 +2814,7 @@ function EditMePage() {
                 className="w-full"
                 disabled={!cropPreview || cropPreview.maxOffsetY === 0}
               />
+              </div>
             </div>
 
             <div className="mt-5 flex justify-end gap-3">

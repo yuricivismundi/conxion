@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { Suspense, type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { usePinToVisualViewport } from "@/hooks/useVisualViewport";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image, { type ImageLoaderProps } from "next/image";
 import Link from "next/link";
@@ -1681,6 +1682,10 @@ function MessagesPageContent() {
   const [activeFallbackContext, setActiveFallbackContext] = useState<ThreadContextItem | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
   const { pullY, refreshing: ptrRefreshing } = usePullToRefresh(() => setReloadTick((t) => t + 1));
+  // Phones: the page follows the visible area, so with the keyboard open the chat header stays at the top
+  // and the message box sits right above the keyboard.
+  const pageRootRef = useRef<HTMLDivElement | null>(null);
+  usePinToVisualViewport(pageRootRef);
   const [meId, setMeId] = useState<string | null>(null);
   const [viewerBookingEnabled, setViewerBookingEnabled] = useState<boolean | null>(null);
   const [viewerServiceEnabled, setViewerServiceEnabled] = useState<boolean | null>(null);
@@ -9414,11 +9419,18 @@ function MessagesPageContent() {
   );
 
   return (
-    <div className="font-sans flex h-[100dvh] max-h-[100svh] min-h-[100svh] flex-col overflow-hidden overscroll-none bg-[#08090c] text-white">
+    <div ref={pageRootRef} className="font-sans flex h-[100dvh] max-h-[100svh] min-h-[100svh] flex-col overflow-hidden overscroll-none bg-[#08090c] text-white">
       <PullToRefreshIndicator pullY={pullY} refreshing={ptrRefreshing} />
-      <Nav />
+      {/* In an open chat on a phone the bottom nav goes away (the chat has its own back button), like other chat apps. */}
+      <Nav hideMobileTabBar={mobileThreadOpen} />
 
-      <main className="flex min-h-0 flex-1 overflow-hidden overscroll-none pb-[calc(env(safe-area-inset-bottom)+56px)] md:pb-0">
+      <main
+        data-kb-pad
+        className={[
+          "flex min-h-0 flex-1 overflow-hidden overscroll-none md:pb-0",
+          mobileThreadOpen ? "pb-[env(safe-area-inset-bottom)]" : "pb-[calc(env(safe-area-inset-bottom)+56px)]",
+        ].join(" ")}
+      >
         <aside
           className={[
             "z-10 w-full min-h-0 flex-col overflow-hidden border-r border-white/10 bg-[linear-gradient(180deg,rgba(11,12,16,0.98),rgba(8,9,12,0.99))] md:w-[420px] lg:w-[440px] md:flex",
@@ -11499,6 +11511,7 @@ function MessagesPageContent() {
                           }
                           rows={1}
                           maxLength={2000}
+                          enterKeyHint="send"
                           disabled={composerDisabled}
                           defaultValue={threadBody}
                           onChange={(e) => {

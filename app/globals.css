@@ -276,6 +276,18 @@ input[type="month"]::-webkit-date-and-time-value {
   text-align: left;
 }
 
+/* Phones, while typing (hooks/useVisualViewport.ts sets the attribute): the bottom nav and floating buttons
+   would sit on top of the keyboard, so they step aside, and space kept for the nav goes back to the page. */
+@media (max-width: 767px) {
+  html[data-keyboard-open] [data-mobile-tabbar],
+  html[data-keyboard-open] [data-hide-on-keyboard] {
+    display: none;
+  }
+  html[data-keyboard-open] [data-kb-pad] {
+    padding-bottom: 0;
+  }
+}
+
 /* Branding range slider */
 .brand-range {
   -webkit-appearance: none;
