@@ -708,6 +708,7 @@ function ConnectionsPageContent() {
   const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
   const [headerCitySearch, setHeaderCitySearch] = useState("");
   const [mobileCitySearchOpen, setMobileCitySearchOpen] = useState(false);
+  const [redirectingToAuth, setRedirectingToAuth] = useState(false);
   const headerCitySearchInputRef = useRef<HTMLInputElement | null>(null);
   const [showHeaderCitySuggestions, setShowHeaderCitySuggestions] = useState(false);
   const [headerSelectedCountry, setHeaderSelectedCountry] = useState<string>("");
@@ -1505,11 +1506,9 @@ function ConnectionsPageContent() {
         const { data: authData } = await supabase.auth.getUser();
         const user = authData?.user;
         if (!user) {
+          // Signed out (e.g. the home-screen app's first open): go to Log in without flashing "0 dancers / No matches".
+          if (canCommit()) setRedirectingToAuth(true);
           router.replace("/auth?next=%2Fdiscover%2Fdancers");
-          if (canCommit()) {
-            setLoadingMembers(false);
-            setLoadingTrips(false);
-          }
           return;
         }
         if (user) {
@@ -2982,6 +2981,8 @@ function ConnectionsPageContent() {
     const parts = s.placeFormatted.split(",").map((p) => p.trim()).filter(Boolean);
     return parts[parts.length - 1] ?? "";
   }
+
+  if (redirectingToAuth) return <div className="min-h-screen bg-[#0A0A0A]" aria-busy="true" />;
 
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-white">
