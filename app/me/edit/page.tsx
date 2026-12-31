@@ -2116,6 +2116,11 @@ function EditMePage() {
                     <span>{bio.length}/{MAX_BIO_LENGTH}</span>
                   </div>
                 </label>
+                {/* On phones the Save at the top of the card is off screen by the time you finish "About you". */}
+                <div className="flex justify-end gap-2 lg:hidden">
+                  <button type="button" onClick={() => cancelSection("info")} className="rounded-xl px-4 py-2.5 text-sm font-semibold text-white/55 transition hover:bg-white/[0.05]">Cancel</button>
+                  <button type="button" onClick={() => void saveProfile("info")} disabled={saving || !isSectionDirty("info", { displayName, username, country, city, bio })} className="rounded-xl border border-[#0df2f2]/30 bg-[#0df2f2]/10 px-5 py-2.5 text-sm font-semibold text-[#0df2f2] transition hover:bg-[#0df2f2]/15 disabled:cursor-not-allowed disabled:opacity-35">Save</button>
+                </div>
               </div>
               )}
               </>
