@@ -90,12 +90,6 @@ function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function hasUploadedPhoto(profile: HostingTrustProfile) {
-  if (text(profile.avatar_path)) return true;
-  const url = text(profile.avatar_url);
-  return url.startsWith("http") && !url.includes("pravatar.cc");
-}
-
 function countDanceStyles(value: unknown) {
   if (Array.isArray(value)) return value.length;
   if (value && typeof value === "object") return Object.keys(value as Record<string, unknown>).length;
@@ -118,9 +112,9 @@ export function evaluateHostingTrust(
   const missing: HostingTrustRequirement[] = [];
   if (!text(profile.display_name)) missing.push("display_name");
 
-  // Photo: optional and reviewed after the fact; only an admin-rejected photo blocks.
-  const avatarStatus = text(profile.avatar_status).toLowerCase();
-  if (avatarStatus === "rejected" && hasUploadedPhoto(profile)) missing.push("photo_rejected");
+  // Photo: optional and reviewed after the fact; only an admin-rejected photo blocks. Rejecting deletes the
+  // photo, so don't look for one here: the status alone says it. A new upload sets it back to "pending".
+  if (text(profile.avatar_status).toLowerCase() === "rejected") missing.push("photo_rejected");
 
   if (text(profile.bio).length < HOSTING_TRUST_MIN_BIO_CHARS) missing.push("bio");
   if (!text(profile.city)) missing.push("city");
