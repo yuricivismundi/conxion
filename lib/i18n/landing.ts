@@ -28,6 +28,8 @@ type Dict = {
   nav_join: string;
   nav_join_short: string;
 
+  tonight_h1: string;
+  tonight_choose: string;
   hero_h1_top: string;
   hero_h1_accent: string;
   hero_sub: string;
@@ -101,6 +103,8 @@ const en: Dict = {
   nav_join: "Join ConXion",
   nav_join_short: "Join",
 
+  tonight_h1: "Where are you dancing tonight?",
+  tonight_choose: "Choose a city",
   hero_h1_top: "Dance anywhere.",
   hero_h1_accent: "Belong everywhere.",
   hero_sub: "Your dance profile, events, trips and hosting, in one app.",
@@ -173,6 +177,8 @@ const es: Dict = {
   nav_join: "Únete a ConXion",
   nav_join_short: "Únete",
 
+  tonight_h1: "¿Dónde bailas esta noche?",
+  tonight_choose: "Elige una ciudad",
   hero_h1_top: "Baila en cualquier lugar.",
   hero_h1_accent: "Siéntete en casa.",
   hero_sub: "Tu perfil de baile, eventos, viajes y hospedaje, en una sola app.",
@@ -245,6 +251,8 @@ const pt: Dict = {
   nav_join: "Entrar na ConXion",
   nav_join_short: "Entrar",
 
+  tonight_h1: "Onde você dança hoje à noite?",
+  tonight_choose: "Escolha uma cidade",
   hero_h1_top: "Dance em qualquer lugar.",
   hero_h1_accent: "Sinta-se em casa.",
   hero_sub: "Seu perfil de dança, eventos, viagens e hospedagem, em um só app.",
@@ -317,6 +325,8 @@ const fr: Dict = {
   nav_join: "Rejoindre ConXion",
   nav_join_short: "Rejoindre",
 
+  tonight_h1: "Tu danses où ce soir ?",
+  tonight_choose: "Choisis une ville",
   hero_h1_top: "Danse partout.",
   hero_h1_accent: "Sens-toi chez toi.",
   hero_sub: "Ton profil de danse, événements, voyages et hébergement, dans une seule app.",
@@ -389,6 +399,8 @@ const de: Dict = {
   nav_join: "ConXion beitreten",
   nav_join_short: "Beitreten",
 
+  tonight_h1: "Wo tanzt du heute Abend?",
+  tonight_choose: "Wähle eine Stadt",
   hero_h1_top: "Tanz überall.",
   hero_h1_accent: "Fühl dich zuhause.",
   hero_sub: "Dein Tanzprofil, Events, Reisen und Unterkünfte, in einer App.",
@@ -461,6 +473,8 @@ const it: Dict = {
   nav_join: "Unisciti a ConXion",
   nav_join_short: "Unisciti",
 
+  tonight_h1: "Dove balli stasera?",
+  tonight_choose: "Scegli una città",
   hero_h1_top: "Balla ovunque.",
   hero_h1_accent: "Sentiti a casa.",
   hero_sub: "Il tuo profilo di ballo, eventi, viaggi e ospitalità, in un'unica app.",
@@ -533,6 +547,8 @@ const nl: Dict = {
   nav_join: "Meedoen met ConXion",
   nav_join_short: "Meedoen",
 
+  tonight_h1: "Waar dans je vanavond?",
+  tonight_choose: "Kies een stad",
   hero_h1_top: "Dans overal.",
   hero_h1_accent: "Voel je thuis.",
   hero_sub: "Je dansprofiel, events, reizen en logeren, in één app.",
@@ -605,6 +621,8 @@ const pl: Dict = {
   nav_join: "Dołącz do ConXion",
   nav_join_short: "Dołącz",
 
+  tonight_h1: "Gdzie dziś tańczysz?",
+  tonight_choose: "Wybierz miasto",
   hero_h1_top: "Tańcz wszędzie.",
   hero_h1_accent: "Czuj się jak w domu.",
   hero_sub: "Twój taneczny profil, wydarzenia, podróże i nocleg, w jednej aplikacji.",

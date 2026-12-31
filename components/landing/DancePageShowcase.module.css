@@ -27,6 +27,7 @@
 }
 
 .title {
+  font-family: var(--font-landing-display), system-ui, sans-serif;
   font-size: clamp(1.75rem, 8vw, 2.25rem);
   font-weight: 800;
   line-height: 1.05;
@@ -64,6 +65,7 @@
 
 .screen {
   width: var(--w);
+  font-family: Arial, Helvetica, sans-serif; /* the app's own font, so the example looks like the real page */
   font-size: calc(var(--w) / 20);
   text-align: left;
 }
