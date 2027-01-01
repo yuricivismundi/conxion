@@ -2562,7 +2562,7 @@ function MessagesPageContent() {
     []
   );
 
-  const loadThreadByToken = useCallback(async (token: string, userId: string, options?: { keepNotice?: boolean }) => {
+  const loadThreadByToken = useCallback(async (token: string, userId: string, options?: { keepNotice?: boolean; background?: boolean }) => {
     const requestId = ++threadLoadRequestIdRef.current;
     const isStale = () => threadLoadRequestIdRef.current !== requestId;
     let parsed = parseThreadToken(token);
@@ -2575,7 +2575,9 @@ function MessagesPageContent() {
     const alreadyLoaded = activeMeta?.threadId === token ||
       (activeMeta?.connectionId && token === `conn:${activeMeta.connectionId}`) ||
       (activeMeta?.kind === "direct" && token === activeMeta.threadId);
-    if (!skipSkeleton && !alreadyLoaded) setThreadLoading(true);
+    // background: refresh after an action in this thread. No skeleton, so the chat keeps its scroll position
+    // (the skeleton swap left it at the top of the thread after Accept).
+    if (!skipSkeleton && !alreadyLoaded && !options?.background) setThreadLoading(true);
     // A background refresh right after an action keeps its "Request cancelled." line on screen.
     if (!options?.keepNotice) {
       setThreadError(null);
@@ -3665,15 +3667,53 @@ function MessagesPageContent() {
       setError(null);
       setThreadPrefsInLocalMode(false);
 
-      const { data: authData } = await supabase.auth.getUser();
-      const user = authData.user;
+      // Speed: the inbox used to wait for ~9 database round trips one after the other (about 4 s on a
+      // phone). The session comes from the device, and independent reads now run together.
+      const sessionRes = await supabase.auth.getSession();
+      let user = sessionRes.data.session?.user ?? null;
+      if (!user) {
+        const { data: authData } = await supabase.auth.getUser();
+        user = authData.user;
+      }
       if (!user) {
         router.replace("/auth");
         return;
       }
+      const userId = user.id;
+
+      const tripRequestColumnsPrimary = "id,trip_id,requester_id,status,updated_at,created_at";
+      const tripRequestColumnsFallback = "id,trip_id,requester_id,status,updated_at,created_at";
+      const runThreadsQuery = () =>
+        supabase
+          .from("threads")
+          .select("id,thread_type,connection_id,trip_id,event_id,group_id,direct_user_low,direct_user_high,last_message_at,created_at")
+          .in("thread_type", ["connection", "trip", "direct", "event", "group"])
+          .order("last_message_at", { ascending: false, nullsFirst: false })
+          .limit(500);
+
+      const [
+        profileCheck,
+        visibleRowsFirst,
+        ownedTripsFirst,
+        acceptedOutgoingFirst,
+        eventMembershipsFirst,
+        groupMembershipsFirst,
+        hostedEventsFirst,
+        hostedGroupsFirst,
+        threadsFirst,
+      ] = await Promise.all([
+        supabase.from("profiles").select("user_id").eq("user_id", userId).maybeSingle(),
+        fetchVisibleConnections(supabase, userId).catch(() => null),
+        supabase.from("trips").select("id").eq("user_id", userId).limit(500),
+        supabase.from("trip_requests").select(tripRequestColumnsPrimary).eq("requester_id", userId).eq("status", "accepted").limit(500),
+        supabase.from("event_members").select("event_id,status").eq("user_id", userId).in("status", ["host", "going", "waitlist"]),
+        supabase.from("group_members").select("group_id").eq("user_id", userId).limit(300),
+        supabase.from("events").select("id").eq("host_user_id", userId).limit(300),
+        supabase.from("groups").select("id").eq("host_user_id", userId).limit(300),
+        runThreadsQuery(),
+      ]);
 
       // Verify profile exists — stale session without a profile redirects to onboarding
-      const profileCheck = await supabase.from("profiles").select("user_id").eq("user_id", user.id).maybeSingle();
       if (!profileCheck.error && !profileCheck.data) {
         router.replace("/onboarding/start");
         return;
@@ -3710,11 +3750,17 @@ function MessagesPageContent() {
       setMeAvatarUrl(authAvatar);
 
       if (!authAvatar) {
-        const meProfileRes = await supabase.from("profiles").select("avatar_url").eq("user_id", user.id).maybeSingle();
-        if (!cancelled && !meProfileRes.error) {
-          const meProfile = meProfileRes.data as { avatar_url?: string | null } | null;
-          setMeAvatarUrl(meProfile?.avatar_url ?? null);
-        }
+        void supabase
+          .from("profiles")
+          .select("avatar_url")
+          .eq("user_id", userId)
+          .maybeSingle()
+          .then((meProfileRes) => {
+            if (!cancelled && !meProfileRes.error) {
+              const meProfile = meProfileRes.data as { avatar_url?: string | null } | null;
+              setMeAvatarUrl(meProfile?.avatar_url ?? null);
+            }
+          });
       }
 
       try {
@@ -3722,7 +3768,7 @@ function MessagesPageContent() {
         let mutedFromDb: Record<string, string> = {};
         let pinnedFromDb: Record<string, true> = {};
         let localContextsByThreadId: Record<string, ThreadContextItem[]> = {};
-        const visibleRows = await fetchVisibleConnections(supabase, user.id);
+        const visibleRows = visibleRowsFirst ?? (await fetchVisibleConnections(supabase, userId));
         const allConnections = visibleRows;
         const visibleConnections = visibleRows.filter((row) => row.is_visible_in_messages);
         const otherUserIds = Array.from(new Set(allConnections.map((row) => row.other_user_id).filter(Boolean)));
@@ -3731,18 +3777,8 @@ function MessagesPageContent() {
           allConnections.map((row) => [row.id, row])
         );
 
-        const tripRequestColumnsPrimary = "id,trip_id,requester_id,status,updated_at,created_at";
-        const tripRequestColumnsFallback = "id,trip_id,requester_id,status,updated_at,created_at";
-
-        const [ownedTripsRes, acceptedOutgoingPrimaryRes] = await Promise.all([
-          supabase.from("trips").select("id").eq("user_id", user.id).limit(500),
-          supabase
-            .from("trip_requests")
-            .select(tripRequestColumnsPrimary)
-            .eq("requester_id", user.id)
-            .eq("status", "accepted")
-            .limit(500),
-        ]);
+        const ownedTripsRes = ownedTripsFirst;
+        const acceptedOutgoingPrimaryRes = acceptedOutgoingFirst;
 
         let acceptedOutgoingRows = (acceptedOutgoingPrimaryRes.data ?? []) as TripRequestRow[];
         if (acceptedOutgoingPrimaryRes.error) {
@@ -3810,28 +3846,10 @@ function MessagesPageContent() {
           if (!prev || toTime(candidate) > toTime(prev)) acceptedTripUpdatedAtById[id] = candidate;
         });
 
-        const [eventMembershipsRes, groupMembershipsRes, hostedEventsRes, hostedGroupsRes] = await Promise.all([
-          supabase
-            .from("event_members")
-            .select("event_id,status")
-            .eq("user_id", user.id)
-            .in("status", ["host", "going", "waitlist"]),
-          supabase
-            .from("group_members")
-            .select("group_id")
-            .eq("user_id", user.id)
-            .limit(300),
-          supabase
-            .from("events")
-            .select("id")
-            .eq("host_user_id", user.id)
-            .limit(300),
-          supabase
-            .from("groups")
-            .select("id")
-            .eq("host_user_id", user.id)
-            .limit(300),
-        ]);
+        const eventMembershipsRes = eventMembershipsFirst;
+        const groupMembershipsRes = groupMembershipsFirst;
+        const hostedEventsRes = hostedEventsFirst;
+        const hostedGroupsRes = hostedGroupsFirst;
 
         const joinedEventIds = Array.from(
           new Set(
@@ -3869,14 +3887,20 @@ function MessagesPageContent() {
           groupJoined: joinedGroupIds.length,
         }));
 
-        if (joinedEventIds.length || joinedGroupIds.length) {
+        const firstThreadRows = (threadsFirst.error ? [] : threadsFirst.data ?? []) as Array<{ event_id?: string | null; group_id?: string | null }>;
+        const eventIdsWithThread = new Set(firstThreadRows.map((row) => row.event_id ?? "").filter(Boolean));
+        const groupIdsWithThread = new Set(firstThreadRows.map((row) => row.group_id ?? "").filter(Boolean));
+        const missingEventThreadIds = threadsFirst.error ? joinedEventIds : joinedEventIds.filter((id) => !eventIdsWithThread.has(id));
+        const missingGroupThreadIds = threadsFirst.error ? joinedGroupIds : joinedGroupIds.filter((id) => !groupIdsWithThread.has(id));
+
+        if (missingEventThreadIds.length || missingGroupThreadIds.length) {
           await Promise.all([
-            ...joinedEventIds.slice(0, 50).map((eventId) =>
+            ...missingEventThreadIds.slice(0, 50).map((eventId) =>
               supabase
                 .rpc("cx_ensure_event_thread", { p_event_id: eventId, p_actor: user.id, p_requester: user.id })
                 .then(() => null, () => null)
             ),
-            ...joinedGroupIds.slice(0, 50).map((groupId) =>
+            ...missingGroupThreadIds.slice(0, 50).map((groupId) =>
               supabase
                 .rpc("cx_ensure_group_thread", { p_group_id: groupId, p_actor: user.id })
                 .then(() => null, () => null)
@@ -3884,12 +3908,9 @@ function MessagesPageContent() {
           ]);
         }
 
-        const threadsRes = await supabase
-          .from("threads")
-          .select("id,thread_type,connection_id,trip_id,event_id,group_id,direct_user_low,direct_user_high,last_message_at,created_at")
-          .in("thread_type", ["connection", "trip", "direct", "event", "group"])
-          .order("last_message_at", { ascending: false, nullsFirst: false })
-          .limit(500);
+        // Re-read the threads only when new event/group threads were just created.
+        const threadsRes =
+          missingEventThreadIds.length || missingGroupThreadIds.length ? await runThreadsQuery() : threadsFirst;
 
         const threadsRelationMissing =
           Boolean(threadsRes.error) &&
@@ -6234,7 +6255,7 @@ function MessagesPageContent() {
       const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!response.ok || !result?.ok) throw new Error(result?.error ?? "Could not update the booking.");
       setThreadInfo(action === "accept" ? "Booking accepted." : action === "decline" ? "Booking declined." : "Booking cancelled.");
-      if (meId && activeThreadToken) void loadThreadByToken(activeThreadToken, meId, { keepNotice: true });
+      if (meId && activeThreadToken) void loadThreadByToken(activeThreadToken, meId, { keepNotice: true, background: true });
     } catch (actionError) {
       // Before, the reload right after wiped this message, so a failed cancel looked like nothing happened.
       setThreadError(actionError instanceof Error ? actionError.message : "Could not update the booking.");
@@ -6490,7 +6511,7 @@ function MessagesPageContent() {
         // "accepted / declined / cancelled" line) behind the confirmation instead of before it.
         void refreshMessagingSummary();
         if (context.contextTag === "teacher_booking" && activeThreadToken) {
-          void loadThreadByToken(activeThreadToken, meId, { keepNotice: true });
+          void loadThreadByToken(activeThreadToken, meId, { keepNotice: true, background: true });
         }
 
         setThreadInfo(

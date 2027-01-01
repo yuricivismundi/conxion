@@ -976,9 +976,13 @@ function ConnectionsPageContent() {
     };
   }, []);
 
+  // Discover reopens on the last tab, but never on an empty one: if the remembered tab is Travelers and
+  // nobody is travelling to this city, it switches to Dancers once the trips have loaded.
+  const restoredTabRef = useRef<Tab | null>(null);
   useEffect(() => {
     const stored = typeof window !== "undefined" ? window.localStorage.getItem("connections-tab") : null;
     if (stored === "members" || stored === "travellers") {
+      restoredTabRef.current = stored;
       setTab(stored);
     }
   }, []);
@@ -2427,6 +2431,20 @@ function ConnectionsPageContent() {
   }, [filters, tripCards, sortMode, getTripRecommendationMeta, myCityOnly, myCity, myCountry]);
 
   const totalTravellersPages = Math.max(1, Math.ceil(filteredTrips.length / DISCOVER_PAGE_SIZE));
+
+  useEffect(() => {
+    if (restoredTabRef.current !== "travellers") return;
+    if (tab !== "travellers") {
+      restoredTabRef.current = null;
+      return;
+    }
+    if (loadingTrips) return;
+    restoredTabRef.current = null; // decided once, right after the first load
+    if (filteredTrips.length === 0) {
+      setDiscoverMode("dancers");
+      setTab("members");
+    }
+  }, [tab, loadingTrips, filteredTrips.length]);
 
   const displayedMembers = useMemo(
     () => hostsOnlyQuick ? members.filter((m) => isHostingListingOpen(m.canHost === true, m.hostingStatus) && hostPlaces[m.id]?.listed !== false) : members,

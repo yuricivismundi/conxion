@@ -226,6 +226,32 @@ async function fetchDancePageActivity(userId: string): Promise<{ upcoming: Upcom
   }
 }
 
+/** "Request info" shows only when the teacher has info requests switched on (no row yet = on). Never throws. */
+async function loadInfoRequestsEnabled(userId: string): Promise<boolean> {
+  try {
+    const { data: infoProfile } = await (getSupabaseServiceClient() as unknown as {
+      from: (t: string) => { select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: { is_enabled?: boolean | null } | null }> } } };
+    })
+      .from("teacher_info_profiles")
+      .select("is_enabled")
+      .eq("user_id", userId)
+      .maybeSingle();
+    return !infoProfile || infoProfile.is_enabled !== false;
+  } catch {
+    return true;
+  }
+}
+
+/** The member's teacher_profiles row, or null (table may not exist yet). Never throws. */
+async function loadTeacherProfileRow(client: ReturnType<typeof getSupabasePublicClient>, userId: string): Promise<TeacherProfile | null> {
+  try {
+    const { data, error } = await client.from("teacher_profiles").select("*").eq("user_id", userId).maybeSingle();
+    return !error && data ? (data as TeacherProfile) : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
@@ -277,6 +303,11 @@ export default async function TeacherProfilePage({
     redirect(`/profile/${id}`);
   }
 
+  // Speed: reads that don't depend on each other start together (the page used to wait for ~6 in a row).
+  const teacherProfilePromise = loadTeacherProfileRow(supabase, id);
+  const activityPromise = fetchDancePageActivity(id);
+  const infoRequestsEnabledPromise = loadInfoRequestsEnabled(id);
+
   // ── 1. Fetch profile row ────────────────────────────────────────────────
   const { data: profileRow, error: profileError } = await supabase
     .from("profiles")
@@ -295,20 +326,7 @@ export default async function TeacherProfilePage({
   }
 
   // ── 2. Fetch teacher_profiles row ───────────────────────────────────────
-  let teacherProfile: TeacherProfile | null = null;
-  try {
-    const { data, error } = await supabase
-      .from("teacher_profiles")
-      .select("*")
-      .eq("user_id", id)
-      .maybeSingle();
-
-    if (!error && data) {
-      teacherProfile = data as TeacherProfile;
-    }
-  } catch {
-    // Table may not exist yet — treat as no teacher profile
-  }
+  const teacherProfile: TeacherProfile | null = await teacherProfilePromise;
 
   const isVerified = isPaymentVerified(profileRow as Record<string, unknown>);
   if (
@@ -436,23 +454,10 @@ export default async function TeacherProfilePage({
 
   const teacherReferences: TeacherReference[] = [...verifiedRefs, ...manualRefs];
 
-  const { upcoming: upcomingEvents, competitions } = await fetchDancePageActivity(id);
-
-  // "Request info" only when the teacher has info requests switched on (no row yet = on). Without this the
-  // button showed and the request then failed with "not accepting inquiries right now".
-  let infoRequestsEnabled = true;
-  try {
-    const { data: infoProfile } = await (getSupabaseServiceClient() as unknown as {
-      from: (t: string) => { select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => Promise<{ data: { is_enabled?: boolean | null } | null }> } } };
-    })
-      .from("teacher_info_profiles")
-      .select("is_enabled")
-      .eq("user_id", id)
-      .maybeSingle();
-    infoRequestsEnabled = !infoProfile || infoProfile.is_enabled !== false;
-  } catch {
-    infoRequestsEnabled = true;
-  }
+  const [{ upcoming: upcomingEvents, competitions }, infoRequestsEnabled] = await Promise.all([
+    activityPromise,
+    infoRequestsEnabledPromise,
+  ]);
   const pageLabel = resolveDancePageLabel(teacherProfile.page_label, roles);
   const showTeaching = showsTeachingSections(pageLabel, roles);
   // Public page shows only what's filled in: no empty "No events listed yet" boxes.
