@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
 import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-server-client";
 import { isResendConfigured, sendResendEmail } from "@/lib/email/resend";
+import { alignYearWithWeekday, shiftYear } from "@/lib/events/flyer-date";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -30,12 +31,14 @@ const TOOL = {
       styles: { type: "array", items: { type: "string" }, description: "Dance styles, lowercase: salsa, bachata, kizomba, zouk, tango, west coast swing…" },
       date: { type: "string", description: "First date, YYYY-MM-DD. If the year is missing, the next upcoming one." },
       end_date: { type: "string", description: "Last date for multi-day events (festivals), YYYY-MM-DD, else empty" },
+      year_printed: { type: "boolean", description: "true only if the year is printed on the flyer" },
+      weekday: { type: "string", description: "Weekday printed next to the first date, in English (e.g. Sunday), else empty" },
       start_time: { type: "string", description: "HH:MM 24h, empty if not printed" },
       end_time: { type: "string", description: "HH:MM 24h, empty if not printed (can be after midnight)" },
       repeat: { type: "string", enum: ["none", "weekly", "biweekly"], description: "weekly if it says every Friday / weekly / each Thursday etc." },
       venue_name: { type: "string" },
       venue_address: { type: "string", description: "Street address if printed" },
-      city: { type: "string" },
+      city: { type: "string", description: "The city or town, not a neighbourhood or district: 'Providencia · Guadalajara' → Guadalajara" },
       country: { type: "string", description: "English country name, e.g. Estonia" },
       price_text: { type: "string", description: "Entry prices as printed, e.g. '10€ / 8€ students'" },
       description: {
@@ -181,6 +184,14 @@ export async function POST(req: Request) {
     }
     const fields = aiJson?.content?.find((c) => c.type === "tool_use")?.input ?? null;
     if (!fields) return NextResponse.json({ ok: false, error: "Couldn't read this flyer. Fill the form by hand." }, { status: 502 });
+    // No year on the flyer: the printed weekday tells which year ("Domingo 27 de diciembre" is 2026, not 2027).
+    if (fields.year_printed !== true && typeof fields.date === "string" && typeof fields.weekday === "string") {
+      const aligned = alignYearWithWeekday(fields.date, fields.weekday);
+      if (aligned !== fields.date) {
+        if (typeof fields.end_date === "string" && fields.end_date) fields.end_date = shiftYear(fields.end_date, fields.date, aligned);
+        fields.date = aligned;
+      }
+    }
     if (fields.is_event_flyer === false) {
       return NextResponse.json({ ok: false, error: "This doesn't look like an event flyer." }, { status: 422 });
     }
