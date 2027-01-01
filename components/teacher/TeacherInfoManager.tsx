@@ -591,6 +591,7 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
               type="button"
               role="switch"
               aria-checked={Boolean(profileConfig?.isEnabled)}
+              aria-label="Info requests"
               onClick={() => void toggleEnabled()}
               disabled={savingProfile}
               className={[

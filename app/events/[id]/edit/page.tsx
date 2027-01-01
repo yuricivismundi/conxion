@@ -1035,6 +1035,7 @@ export default function EditEventPage() {
                   <button
                     type="button"
                     role="switch"
+                    aria-label="Only hosts can message"
                     aria-checked={hostOnlyMessages}
                     onClick={() => setChatMode((mode) => mode === "discussion" ? "broadcast" : "discussion")}
                     className={["relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none",
@@ -1056,6 +1057,7 @@ export default function EditEventPage() {
                     <button
                       type="button"
                       role="switch"
+                      aria-label="Approve attendee messages"
                       aria-checked={approveMessages}
                       onClick={() => setApproveMessages((value) => !value)}
                       className={["relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none",
@@ -1077,6 +1079,7 @@ export default function EditEventPage() {
                   <button
                     type="button"
                     role="switch"
+                    aria-label="Show guest list"
                     aria-checked={showGuestList}
                     onClick={() => setShowGuestList((value) => !value)}
                     className={["relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none",
@@ -1097,6 +1100,7 @@ export default function EditEventPage() {
                   <button
                     type="button"
                     role="switch"
+                    aria-label="Guests can invite friends"
                     aria-checked={guestsCanInvite}
                     onClick={() => setGuestsCanInvite((value) => !value)}
                     className={["relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none",

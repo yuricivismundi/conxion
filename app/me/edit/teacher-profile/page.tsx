@@ -241,16 +241,19 @@ function Toggle({
   checked,
   onChange,
   disabled,
+  label,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   disabled?: boolean;
+  label?: string;
 }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={[
@@ -1107,7 +1110,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
         {/* ── Enable / disable + the shareable link ──────────────────────── */}
         <div data-tour="tour-teacher-enable" className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-4">
           <div className="flex items-center gap-3">
-            <Toggle checked={isEnabled} onChange={handleToggleEnabled} disabled={autoSaving} />
+            <Toggle checked={isEnabled} onChange={handleToggleEnabled} disabled={autoSaving} label="Dance Page" />
             <p className="text-sm font-semibold text-white">Dance Page {isEnabled ? "on" : "off"}</p>
           </div>
 
@@ -2255,7 +2258,11 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                 {/* Public toggle */}
                 <div className="flex items-center justify-between">
                   <label className="text-xs text-slate-400">Show on public profile</label>
-                  <Toggle checked={refDraft.is_public} onChange={(v) => setRefDraft((d) => ({ ...d, is_public: v }))} />
+                  <Toggle
+                    checked={refDraft.is_public}
+                    onChange={(v) => setRefDraft((d) => ({ ...d, is_public: v }))}
+                    label="Show on public profile"
+                  />
                 </div>
 
                 <div className="flex gap-2 pt-1">

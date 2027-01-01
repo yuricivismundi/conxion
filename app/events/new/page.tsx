@@ -1517,6 +1517,7 @@ function CreateEventForm() {
                   <button
                     type="button"
                     role="switch"
+                    aria-label="Allow attendee messages"
                     aria-checked={chatMode === "discussion"}
                     onClick={() => setChatMode((mode) => mode === "discussion" ? "broadcast" : "discussion")}
                     className={["relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none",
@@ -1538,6 +1539,7 @@ function CreateEventForm() {
                     <button
                       type="button"
                       role="switch"
+                      aria-label="Approve attendee messages"
                       aria-checked={approveMessages}
                       onClick={() => setApproveMessages((value) => !value)}
                       className={["relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none",
@@ -1559,6 +1561,7 @@ function CreateEventForm() {
                   <button
                     type="button"
                     role="switch"
+                    aria-label="Show guest list"
                     aria-checked={showGuestList}
                     onClick={() => setShowGuestList((value) => !value)}
                     className={["relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none",
@@ -1579,6 +1582,7 @@ function CreateEventForm() {
                   <button
                     type="button"
                     role="switch"
+                    aria-label="Guests can invite friends"
                     aria-checked={guestsCanInvite}
                     onClick={() => setGuestsCanInvite((value) => !value)}
                     className={["relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none",

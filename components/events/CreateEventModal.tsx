@@ -1009,6 +1009,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                         type="button"
                         role="switch"
                         aria-checked={showGuestList}
+                        aria-label="Show guest list"
                         onClick={() => setShowGuestList((v) => !v)}
                         className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${showGuestList ? "bg-[#00f5ff]" : "bg-white/20"}`}
                       >
@@ -1026,6 +1027,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                         type="button"
                         role="switch"
                         aria-checked={guestsCanInvite}
+                        aria-label="Guests can invite friends"
                         onClick={() => setGuestsCanInvite((v) => !v)}
                         className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${guestsCanInvite ? "bg-[#00f5ff]" : "bg-white/20"}`}
                       >

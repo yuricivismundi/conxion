@@ -114,12 +114,23 @@ function SettingRow({
   );
 }
 
-function Toggle({ enabled, onChange, busy }: { enabled: boolean; onChange: (v: boolean) => void; busy?: boolean }) {
+function Toggle({
+  enabled,
+  onChange,
+  busy,
+  label,
+}: {
+  enabled: boolean;
+  onChange: (v: boolean) => void;
+  busy?: boolean;
+  label?: string;
+}) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={enabled}
+      aria-label={label}
       onClick={() => !busy && onChange(!enabled)}
       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors duration-200 ${
         busy ? "opacity-50 cursor-not-allowed" : ""
@@ -581,6 +592,7 @@ export default function AccountSettingsPage() {
                     enabled={me?.teacherProfileEnabled ?? false}
                     onChange={(v) => void handleToggleTeacher(v)}
                     busy={busyVisibility === "teacher"}
+                    label="Dance Page"
                   />
                 )}
               </SettingRow>
@@ -593,6 +605,7 @@ export default function AccountSettingsPage() {
                   enabled={me?.canHost ?? false}
                   onChange={(v) => void handleToggleHosting(v)}
                   busy={busyVisibility === "hosting"}
+                  label="Hosting"
                 />
               </SettingRow>
               {/* Private mode is hidden until it's built (the database has no setting for it yet). */}
@@ -606,6 +619,7 @@ export default function AccountSettingsPage() {
                     enabled={me?.visibility === "private"}
                     onChange={(v) => void handleToggleVisibility(v)}
                     busy={busyVisibility === "visibility"}
+                    label="Private mode"
                   />
                 </SettingRow>
               ) : null}
