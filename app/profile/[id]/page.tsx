@@ -1581,7 +1581,7 @@ function MemberProfilePage() {
 
   async function signOutFromProfile() {
     try {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
     } catch {
       // ignore sign-out network errors and continue with local redirect.
     }

@@ -7,6 +7,10 @@ import { LEGAL_PROFILE } from "@/lib/legal-profile";
 import { resolveClientPublicAppUrl } from "@/lib/public-app-url";
 import { supabase } from "@/lib/supabase/client";
 import { rememberReturnPath, takeReturnPath } from "@/lib/auth/return-path";
+import { isAppleDevice } from "@/lib/native-app";
+
+/** Set NEXT_PUBLIC_APPLE_SIGNIN_ENABLED=true once the Apple provider is configured in Supabase. */
+const APPLE_SIGN_IN_ENABLED = process.env.NEXT_PUBLIC_APPLE_SIGNIN_ENABLED === "true";
 
 type AuthMode = "signup" | "login";
 
@@ -139,6 +143,8 @@ function AuthPageContent() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [appleLoading, setAppleLoading] = useState(false);
+  const [showAppleGlyph, setShowAppleGlyph] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sentState, setSentState] = useState<SentState | null>(null);
   const [suggestedMode, setSuggestedMode] = useState<AuthMode | null>(null);
@@ -242,7 +248,7 @@ function AuthPageContent() {
     setLoading(true);
     setError(null);
     try {
-      const signOut = await supabase.auth.signOut();
+      const signOut = await supabase.auth.signOut({ scope: "local" });
       if (signOut.error) throw signOut.error;
       setExistingSession(null);
       setSentState(null);
@@ -255,6 +261,27 @@ function AuthPageContent() {
     } finally {
       setLoading(false);
     }
+  }
+
+  useEffect(() => {
+    // The Apple logo glyph only exists in Apple system fonts; elsewhere the button is text only.
+    if (APPLE_SIGN_IN_ENABLED) setShowAppleGlyph(isAppleDevice());
+  }, []);
+
+  async function signInWithApple() {
+    if (appleLoading) return;
+    setAppleLoading(true);
+    setError(null);
+    const appUrl = getPublicAppUrl();
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "apple",
+      options: { redirectTo: `${appUrl}/auth/callback` },
+    });
+    if (oauthError) {
+      setError(oauthError.message);
+      setAppleLoading(false);
+    }
+    // On success Supabase redirects the browser to Apple.
   }
 
   async function signInWithGoogle() {
@@ -488,11 +515,30 @@ function AuthPageContent() {
                   })()}
                 </div>
 
+                {/* Sign in with Apple (App Store guideline 4.8: offered next to Google). Off until Apple is set up in Supabase. */}
+                {APPLE_SIGN_IN_ENABLED ? (
+                  <button
+                    type="button"
+                    onClick={() => void signInWithApple()}
+                    disabled={appleLoading || googleLoading || loading || !!existingSession}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-black px-4 py-3 text-sm font-semibold text-white transition hover:bg-black/80 disabled:opacity-60"
+                  >
+                    {appleLoading ? (
+                      <span className="material-symbols-outlined animate-spin text-[18px] text-white">refresh</span>
+                    ) : showAppleGlyph ? (
+                      <span aria-hidden="true" className="text-[19px] leading-none" style={{ fontFamily: "-apple-system, system-ui" }}>
+                        {"\uF8FF"}
+                      </span>
+                    ) : null}
+                    {appleLoading ? "Redirecting…" : "Continue with Apple"}
+                  </button>
+                ) : null}
+
                 {/* Google OAuth */}
                 <button
                   type="button"
                   onClick={() => void signInWithGoogle()}
-                  disabled={googleLoading || loading || !!existingSession}
+                  disabled={googleLoading || appleLoading || loading || !!existingSession}
                   className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/12 bg-white px-4 py-3 text-sm font-semibold text-[#1a1a1a] transition hover:bg-white/90 disabled:opacity-60"
                 >
                   {googleLoading ? (

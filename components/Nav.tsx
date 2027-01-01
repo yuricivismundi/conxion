@@ -278,7 +278,7 @@ export default function Nav({ title, hideMobileTabBar = false }: NavProps) {
 
   async function signOut() {
     try {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
     } catch {
       // ignore sign-out network errors and continue with local redirect.
     }

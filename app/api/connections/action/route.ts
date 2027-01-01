@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { alertModeratorsOfReport } from "@/lib/moderation/report-alert";
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
 
@@ -237,6 +238,12 @@ export async function POST(req: Request) {
     if (error) {
       return NextResponse.json({ ok: false, error: error.message }, { status: mapConnectionActionErrorStatus(error.message) });
     }
+    await alertModeratorsOfReport({
+      kind: context === "message" ? "message" : "member",
+      reason,
+      note: note || null,
+      reportId: typeof data === "string" ? data : null,
+    });
     return NextResponse.json({ ok: true, report_id: data ?? null });
   } catch (e: unknown) {
     return NextResponse.json(

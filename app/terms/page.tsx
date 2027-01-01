@@ -13,7 +13,7 @@ type TermsSection = {
   bullets?: string[];
 };
 
-const LAST_UPDATED = "April 3, 2026";
+const LAST_UPDATED = "January 1, 2027";
 const APP_NAME = LEGAL_PROFILE.brandName;
 const OPERATOR_NAME = LEGAL_PROFILE.operatorName;
 const SUPPORT_EMAIL = LEGAL_PROFILE.supportEmail;
@@ -59,6 +59,7 @@ const TERMS_SECTIONS: TermsSection[] = [
       "Do not publish other people's private information without permission and a lawful basis.",
       `Do not use ${APP_NAME} for spam, mass unsolicited outreach, or commercial use that we have not authorized.`,
       `Do not use ${APP_NAME} to facilitate illegal, deceptive, or unsafe offline conduct.`,
+      `${APP_NAME} has zero tolerance for objectionable content and abusive members. Content with slurs, sexual harassment or threats is blocked automatically, and accounts that post it can be suspended or removed.`,
     ],
   },
   {
@@ -76,6 +77,8 @@ const TERMS_SECTIONS: TermsSection[] = [
     bullets: [
       `We may review content, reports, requests, references, payment status, and account behavior to enforce these Terms, investigate abuse, protect members, and protect ${APP_NAME}.`,
       "We may remove content, restrict features, suspend accounts, or terminate access at our discretion where we believe there is fraud, abuse, impersonation, safety risk, legal exposure, or a violation of these Terms.",
+      "You can report any member, message, event or reference, and block any member. We review reports within 24 hours and remove content or accounts that break these Terms.",
+      "You can delete your account at any time in Account settings. This permanently deletes your profile and the content you posted.",
       `We may preserve and disclose information where reasonably necessary to comply with law, enforce our rights, investigate complaints, respond to legal process, or protect safety.`,
       "You may stop using the service at any time, but provisions that by their nature should survive termination will survive.",
     ],

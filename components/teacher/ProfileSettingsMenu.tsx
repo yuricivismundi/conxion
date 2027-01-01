@@ -52,7 +52,7 @@ export default function ProfileSettingsMenu({ profileUserId, teacherProfileEnabl
 
   async function handleSignOut() {
     try {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
     } catch (err) {
       console.warn("[profile-settings-menu] Sign out failed:", err);
     }

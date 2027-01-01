@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useIsNativeApp } from "@/lib/native-app";
 import { loadStripe, type StripeExpressCheckoutElementConfirmEvent } from "@stripe/stripe-js";
 import { CheckoutElementsProvider, ExpressCheckoutElement, PaymentElement, useCheckout } from "@stripe/react-stripe-js/checkout";
 import { normalizeStripeEnvValue } from "@/lib/billing/stripe-env";
@@ -202,13 +203,15 @@ export default function StripeCheckoutDialog({
   const [stripeClient, setStripeClient] = useState<Awaited<ReturnType<typeof loadStripe>> | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useBodyScrollLock(open);
+  // Inside the iPhone/Android app digital purchases must use in-app purchase (App Store 3.1.1): no Stripe there.
+  const nativeApp = useIsNativeApp();
+  useBodyScrollLock(open && !nativeApp);
 
   useEffect(() => {
     let active = true;
 
     async function run() {
-      if (!open) return;
+      if (!open || nativeApp) return;
 
       setLoading(true);
       setError(null);
@@ -254,9 +257,9 @@ export default function StripeCheckoutDialog({
     return () => {
       active = false;
     };
-  }, [loadSession, onAlreadyResolved, onClose, onError, open]);
+  }, [loadSession, nativeApp, onAlreadyResolved, onClose, onError, open]);
 
-  if (!open) return null;
+  if (!open || nativeApp) return null;
 
   return (
     <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/75 px-0 py-1 backdrop-blur-md sm:items-center sm:px-4 sm:py-4">

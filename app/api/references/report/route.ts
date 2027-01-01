@@ -1,4 +1,5 @@
 import { validateCsrfOrigin, csrfError } from "@/lib/security/csrf";
+import { alertModeratorsOfReport } from "@/lib/moderation/report-alert";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { sendAppEmailBestEffort } from "@/lib/email/app-events";
@@ -190,6 +191,8 @@ export async function POST(req: Request) {
 
     const claimRow = (claimRowRaw ?? null) as { id?: string; ticket_code?: string } | null;
     const ticketCode = typeof claimRow?.ticket_code === "string" ? claimRow.ticket_code : null;
+
+    await alertModeratorsOfReport({ kind: "reference", reason, note: description, reportId, subjectLabel: ticketCode ? `Ticket ${ticketCode}` : null });
 
     await sendAppEmailBestEffort({
       kind: "support_case_received",

@@ -450,7 +450,7 @@ export default function AccountSettingsPage() {
   const handleLogOut = async () => {
     if (loggingOut) return;
     setLoggingOut(true);
-    try { await supabase.auth.signOut(); } catch (err) {
+    try { await supabase.auth.signOut({ scope: "local" }); } catch (err) {
       console.warn('[logout] SignOut failed:', err instanceof Error ? err.message : err);
     }
     window.location.assign("/auth");

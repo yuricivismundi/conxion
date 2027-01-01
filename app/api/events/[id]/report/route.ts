@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { alertModeratorsOfReport } from "@/lib/moderation/report-alert";
 import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-server-client";
 
 function mapReportErrorStatus(message: string) {
@@ -50,6 +51,13 @@ export async function POST(
       return NextResponse.json({ ok: false, error: message }, { status: mapReportErrorStatus(message) });
     }
 
+    await alertModeratorsOfReport({
+      kind: "event",
+      reason,
+      note,
+      reportId: typeof data === "string" ? data : null,
+      subjectLabel: `Event ${eventId}`,
+    });
     return NextResponse.json({ ok: true, report_id: data ?? null });
   } catch (e: unknown) {
     return NextResponse.json(

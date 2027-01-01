@@ -3,6 +3,7 @@
 import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
 import { type ReactNode, useState } from "react";
 import VerificationCheckoutModal from "@/components/verification/VerificationCheckoutModal";
+import { useIsNativeApp } from "@/lib/native-app";
 import { type VerificationResumePayload } from "@/lib/verification-client";
 
 type Props = {
@@ -27,9 +28,10 @@ export default function GetVerifiedButton({
   onError,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const nativeApp = useIsNativeApp();
 
-  // Early access: paid verification is switched off.
-  if (EARLY_ACCESS_ENABLED) return null;
+  // Early access: paid verification is switched off. In the iPhone/Android app it would need in-app purchase.
+  if (EARLY_ACCESS_ENABLED || nativeApp) return null;
 
   return (
     <>

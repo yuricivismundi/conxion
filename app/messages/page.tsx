@@ -5440,7 +5440,10 @@ function MessagesPageContent() {
       setReplyTo(null);
       setThreadInfo(null);
     } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "Failed to send message.";
+      // Supabase errors are plain objects with a message (e.g. the objectionable-language filter).
+      const rawMessage =
+        e instanceof Error ? e.message : typeof (e as { message?: unknown })?.message === "string" ? (e as { message: string }).message : "";
+      const message = rawMessage || "Failed to send message.";
       if (
         message.toLowerCase().includes("monthly_activation_limit_reached") ||
         message.toLowerCase().includes("monthly activation") ||
