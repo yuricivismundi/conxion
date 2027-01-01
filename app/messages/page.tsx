@@ -6486,25 +6486,30 @@ function MessagesPageContent() {
       const nextHasAcceptedInteraction = nextContexts.some(
         (item) => isChatUnlockingContext(item)
       );
-      if (activeThreadId) {
-        setThreadContextsByDbId((prev) => {
-          const current = prev[activeThreadId] ?? [];
-          const next = current.map((item) =>
-            item.id === context.id
-              ? {
-                    ...item,
-                    statusTag: resolvedContextStatus,
-                    updatedAt: nowIso,
-                    metadata: {
-                      ...item.metadata,
-                      accepted_at: action === "accept" ? nowIso : item.metadata.accepted_at ?? null,
-                    },
-                  }
-                : item
-            );
-            return { ...prev, [activeThreadId]: next };
-          });
+      const withNewStatus = (item: ThreadContextItem): ThreadContextItem => ({
+        ...item,
+        statusTag: resolvedContextStatus,
+        updatedAt: nowIso,
+        metadata: {
+          ...item.metadata,
+          accepted_at: action === "accept" ? nowIso : item.metadata.accepted_at ?? null,
+        },
+      });
+      // Every copy of this request: its own thread, a merged sibling thread the chat shows, or the fallback.
+      setThreadContextsByDbId((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        for (const [key, list] of Object.entries(prev)) {
+          if (!list.some((item) => item.id === context.id)) continue;
+          next[key] = list.map((item) => (item.id === context.id ? withNewStatus(item) : item));
+          changed = true;
         }
+        if (activeThreadId && !changed) {
+          next[activeThreadId] = (prev[activeThreadId] ?? []).map((item) => (item.id === context.id ? withNewStatus(item) : item));
+        }
+        return next;
+      });
+      setActiveFallbackContext((prev) => (prev && prev.id === context.id ? withNewStatus(prev) : prev));
 
         setActiveMeta((prev) =>
           prev
@@ -6561,7 +6566,7 @@ function MessagesPageContent() {
         // The screen already shows the new status: refresh counters and the chat (the server's
         // "accepted / declined / cancelled" line) behind the confirmation instead of before it.
         void refreshMessagingSummary();
-        if (context.contextTag === "teacher_booking" && activeThreadToken) {
+        if (activeThreadToken) {
           void loadThreadByToken(activeThreadToken, meId, { keepNotice: true, background: true });
         }
 
