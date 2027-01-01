@@ -3215,8 +3215,8 @@ function NetworkPageContent() {
       ) : null}
       <ConfirmationDialog
         open={Boolean(contactToRemove)}
-        title="Remove contact?"
-        description="This person will be removed from your Network."
+        title={contactToRemove && contactsById[contactToRemove]?.name ? `Remove ${contactsById[contactToRemove].name}?` : "Remove contact?"}
+        description="They'll be removed from your contacts, with your notes about them. This can't be undone."
         confirmLabel="Remove"
         confirmVariant="danger"
         busy={Boolean(contactToRemove && busyContactId === contactToRemove)}
