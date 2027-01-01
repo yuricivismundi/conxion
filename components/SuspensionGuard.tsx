@@ -19,7 +19,7 @@ export default function SuspensionGuard() {
       const suspendedAt = (res.data as { suspended_at?: string | null } | null)?.suspended_at;
       if (cancelled || res.error || !suspendedAt) return;
       await supabase.auth.signOut({ scope: "local" }).catch(() => null);
-      window.location.replace("/auth?suspended=1");
+      window.location.replace("/auth?mode=login&suspended=1");
     }
 
     void supabase.auth.getSession().then(({ data }) => check(data.session?.user?.id));
