@@ -456,7 +456,7 @@ export default function AccountSettingsPage() {
       await supabase.auth.signOut({ scope: "local" }).catch((err) => {
         console.warn('[deactivate-account] SignOut failed:', err instanceof Error ? err.message : err);
       });
-      router.replace("/auth?deactivated=1");
+      router.replace("/auth?deactivated=1&mode=login");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not deactivate your account.");
       setDeactivating(false);
@@ -469,7 +469,7 @@ export default function AccountSettingsPage() {
     try { await supabase.auth.signOut({ scope: "local" }); } catch (err) {
       console.warn('[logout] SignOut failed:', err instanceof Error ? err.message : err);
     }
-    window.location.assign("/auth");
+    window.location.assign("/auth?mode=login");
   };
 
   const loadCheckoutSession = async () => {

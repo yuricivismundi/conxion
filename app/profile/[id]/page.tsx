@@ -1578,7 +1578,7 @@ function MemberProfilePage() {
     } catch {
       // ignore sign-out network errors and continue with local redirect.
     }
-    window.location.assign("/auth");
+    window.location.assign("/auth?mode=login");
   }
 
   function openActionMenu(event: MouseEvent<HTMLButtonElement>, source: "desktop" | "mobile", placement: "above" | "below") {
