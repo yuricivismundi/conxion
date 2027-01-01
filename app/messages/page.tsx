@@ -5437,8 +5437,7 @@ function MessagesPageContent() {
           throw new Error(result?.error ?? "Failed to send follow-up.");
         }
         if (activeThreadToken && meId) {
-          await loadThreadByToken(activeThreadToken, meId);
-          setReloadTick((value) => value + 1);
+          await loadThreadByToken(activeThreadToken, meId, { keepNotice: true, background: true });
         }
         await refreshMessagingSummary();
       } else {
@@ -6606,8 +6605,7 @@ function MessagesPageContent() {
 
   const refreshActiveInquiryThread = useCallback(async () => {
     if (!activeThreadToken || !meId) return;
-    await loadThreadByToken(activeThreadToken, meId);
-    setReloadTick((value) => value + 1);
+    await loadThreadByToken(activeThreadToken, meId, { keepNotice: true, background: true });
   }, [activeThreadToken, loadThreadByToken, meId]);
 
   const acceptServiceInquiryShare = useCallback(
@@ -6908,7 +6906,7 @@ function MessagesPageContent() {
           : prev
       );
       if (activeThreadToken && meId) {
-        void loadThreadByToken(activeThreadToken, meId);
+        void loadThreadByToken(activeThreadToken, meId, { keepNotice: true, background: true });
       }
       setThreadInfo("Conversation activated.");
       window.setTimeout(() => composerTextareaRef.current?.focus(), 20);
@@ -6986,7 +6984,7 @@ function MessagesPageContent() {
       if (msgRpc.error) throw msgRpc.error;
       setFirstMessageBody("");
       setShowFirstMessageModal(false);
-      if (activeThreadToken && meId) void loadThreadByToken(activeThreadToken, meId);
+      if (activeThreadToken && meId) void loadThreadByToken(activeThreadToken, meId, { keepNotice: true, background: true });
     } catch (err) {
       setThreadError(err instanceof Error ? err.message : "Failed to send message.");
     } finally {
