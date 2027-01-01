@@ -1,7 +1,8 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { eventTimeZone, localInputToUtcIso, shiftEndWithStart, utcIsoToLocalInput } from "@/lib/events/zoned-time";
 import CustomEventCalendarModal from "@/components/events/CustomEventCalendarModal";
 import { type EventAccessType } from "@/lib/events/access";
 import {
@@ -31,12 +32,6 @@ type EventOccurrence = {
   startsAt: string;
   endsAt: string;
 };
-
-function toIsoOrNull(localDateTime: string) {
-  if (!localDateTime) return null;
-  const parsed = new Date(localDateTime);
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
-}
 
 function formatLocalDateTimeValue(date: Date) {
   const pad = (v: number) => String(v).padStart(2, "0");
@@ -74,13 +69,14 @@ function buildRecurringOccurrences(params: {
   repeatEndTime: string;
   scheduledDates: ScheduledDateSelection[];
   occurrenceOverrides: Record<string, string | null>;
+  timeZone: string;
 }) {
   const occurrences: EventOccurrence[] = [];
   const seen = new Set<string>();
 
   const pushOccurrence = (startsAtLocal: string, endsAtLocal: string) => {
-    const startsAt = toIsoOrNull(startsAtLocal);
-    const endsAt = toIsoOrNull(endsAtLocal);
+    const startsAt = localInputToUtcIso(startsAtLocal, params.timeZone);
+    const endsAt = localInputToUtcIso(endsAtLocal, params.timeZone);
     if (!startsAt || !endsAt || startsAt >= endsAt) return;
     const key = `${startsAt}|${endsAt}`;
     if (seen.has(key)) return;
@@ -213,6 +209,14 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
 
   const trimmedDescription = description.trim();
   const descriptionLength = trimmedDescription.length;
+  /** Moving the start moves the end too, so the event keeps its length. */
+  const changeStart = useCallback(
+    (nextStart: string) => {
+      setEndsAtLocal((currentEnd) => shiftEndWithStart(startsAtLocal, nextStart, currentEnd));
+      setStartsAtLocal(nextStart);
+    },
+    [startsAtLocal]
+  );
   const recurringOccurrences = useMemo(
     () =>
       buildRecurringOccurrences({
@@ -223,8 +227,9 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
         repeatEndTime,
         scheduledDates,
         occurrenceOverrides,
+        timeZone: timezone,
       }),
-    [endsAtLocal, occurrenceOverrides, recurring, repeatEndDate, repeatEndTime, scheduledDates, startsAtLocal]
+    [endsAtLocal, occurrenceOverrides, recurring, repeatEndDate, repeatEndTime, scheduledDates, startsAtLocal, timezone]
   );
 
   // Bootstrap
@@ -258,8 +263,11 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
             setCountry(ev.country ?? "");
             setVenueName(ev.venue_name ?? "");
             setVenueAddress(ev.venue_address ?? "");
-            setStartsAtLocal(isoToLocal(ev.starts_at));
-            setEndsAtLocal(isoToLocal(ev.ends_at));
+            // Show the times in the event's city time, as the event page does (see lib/events/zoned-time.ts).
+            const zone = eventTimeZone(ev.country ?? "");
+            setTimezone(zone);
+            setStartsAtLocal(utcIsoToLocalInput(ev.starts_at, zone) || isoToLocal(ev.starts_at));
+            setEndsAtLocal(utcIsoToLocalInput(ev.ends_at, zone) || isoToLocal(ev.ends_at));
             setCoverUrl(ev.cover_url ?? "");
             setEditCurrentStatus(ev.status === "draft" ? "draft" : "published");
             const cap = ev.capacity;
@@ -327,11 +335,11 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
 
   // Only validate end time when it's actually set
   const isValidWindow = useMemo(() => {
-    const start = toIsoOrNull(startsAtLocal);
-    const end = toIsoOrNull(endsAtLocal);
+    const start = localInputToUtcIso(startsAtLocal, timezone);
+    const end = localInputToUtcIso(endsAtLocal, timezone);
     if (!end) return true; // end is optional
     return Boolean(start && start < end);
-  }, [endsAtLocal, startsAtLocal]);
+  }, [endsAtLocal, startsAtLocal, timezone]);
 
   const canPublish = useMemo(() => Boolean(
     title.trim() && eventType.trim() && venueName.trim() &&
@@ -381,8 +389,8 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
       }
     }
     if (descriptionLength > MAX_DESCRIPTION_LENGTH) { setError(`Description must be no more than ${MAX_DESCRIPTION_LENGTH} characters.`); return; }
-    const startsAt = toIsoOrNull(startsAtLocal);
-    const endsAt = toIsoOrNull(endsAtLocal);
+    const startsAt = localInputToUtcIso(startsAtLocal, timezone);
+    const endsAt = localInputToUtcIso(endsAtLocal, timezone);
     if (startsAt && endsAt && startsAt >= endsAt) { setError("End time must be after start time."); return; }
     if (recurring !== "none" && recurringOccurrences.length < 2) {
       setError("Add at least two valid repeat occurrences before saving this event series.");
@@ -683,6 +691,8 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                       setVenueAddress(result.address);
                       setCity(result.city);
                       setCountry(result.country);
+                      // Times are entered in the place's local time.
+                      setTimezone(eventTimeZone(result.country));
                       setLocationQuery(result.name);
                       setLocationFullAddress(result.fullAddress || result.name);
                     }}
@@ -780,7 +790,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                     <CalendarPicker
                       label="Start date"
                       value={localDatePart(startsAtLocal)}
-                      onChange={(d) => setStartsAtLocal(mergeLocalDateTime(d, localTimePart(startsAtLocal)))}
+                      onChange={(d) => changeStart(mergeLocalDateTime(d, localTimePart(startsAtLocal)))}
                     />
                     <span className="absolute right-2.5 top-2 text-xs font-bold text-red-400">*</span>
                   </div>
@@ -789,7 +799,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                       label="Start time"
                       value={localTimePart(startsAtLocal)}
                       dateValue={localDatePart(startsAtLocal)}
-                      onChange={(t) => setStartsAtLocal(mergeLocalDateTime(localDatePart(startsAtLocal), t))}
+                      onChange={(t) => changeStart(mergeLocalDateTime(localDatePart(startsAtLocal), t))}
                     />
                     <span className="absolute right-2.5 top-2 text-xs font-bold text-red-400">*</span>
                   </div>

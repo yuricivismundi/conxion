@@ -2,7 +2,8 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { defaultEventStartLocal, eventTimeZone, localInputToUtcIso, shiftEndWithStart } from "@/lib/events/zoned-time";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flyerToCover } from "@/lib/events/flyer-cover";
 import { isPlaceholderText } from "@/lib/events/bulk-import";
 import { DismissibleBanner } from "@/components/DismissibleBanner";
@@ -43,12 +44,6 @@ const MAX_VENUE_NAME_LENGTH = 120;
 const MAX_VENUE_ADDRESS_LENGTH = 180;
 const QUICK_DURATION_HOURS = [2, 3, 4, 6];
 
-function toIsoOrNull(localDateTime: string) {
-  if (!localDateTime) return null;
-  const parsed = new Date(localDateTime);
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
-}
-
 function formatLocalDateTimeValue(date: Date) {
   const pad = (v: number) => String(v).padStart(2, "0");
   const yyyy = date.getFullYear();
@@ -57,15 +52,6 @@ function formatLocalDateTimeValue(date: Date) {
   const hh = pad(date.getHours());
   const min = pad(date.getMinutes());
   return `${yyyy}-${mm}-${dd}T${hh}:${min}`;
-}
-
-function todayLocalDateTimeValue() {
-  return formatLocalDateTimeValue(new Date());
-}
-
-function plusHoursLocalDateTimeValue(hours: number) {
-  const now = new Date();
-  return formatLocalDateTimeValue(new Date(now.getTime() + hours * 60 * 60 * 1000));
 }
 
 function privateGroupWindow() {
@@ -193,8 +179,17 @@ function CreateEventForm() {
   const selectedCountryIso = selectedCountryEntry?.isoCode ?? "";
   const [venueName, setVenueName] = useState("");
   const [venueAddress, setVenueAddress] = useState("");
-  const [startsAtLocal, setStartsAtLocal] = useState(todayLocalDateTimeValue());
-  const [endsAtLocal, setEndsAtLocal] = useState(plusHoursLocalDateTimeValue(3));
+  // New events start at 20:00 (tomorrow after 18:00) instead of "right now", and last 3 hours.
+  const [startsAtLocal, setStartsAtLocal] = useState(() => defaultEventStartLocal());
+  const [endsAtLocal, setEndsAtLocal] = useState(() => shiftLocalDateTimeByHours(defaultEventStartLocal(), 3));
+  /** Moving the start moves the end too, so the event keeps its length (it showed "End must be after start"). */
+  const changeStart = useCallback(
+    (nextStart: string) => {
+      setEndsAtLocal((currentEnd) => shiftEndWithStart(startsAtLocal, nextStart, currentEnd));
+      setStartsAtLocal(nextStart);
+    },
+    [startsAtLocal]
+  );
   const [description, setDescription] = useState("");
   const [coverUrl, setCoverUrl] = useState("");
   const [pendingCoverFile, setPendingCoverFile] = useState<File | null>(null);
@@ -374,11 +369,14 @@ function CreateEventForm() {
   // Remove country normalization effect as it can cause issues
   // when countries are loaded after user has already selected a country
 
+  // Times are typed in the event's city time (see lib/events/zoned-time.ts).
+  const eventTz = useMemo(() => eventTimeZone(country), [country]);
+
   const isValidWindow = useMemo(() => {
-    const start = toIsoOrNull(startsAtLocal);
-    const end = toIsoOrNull(endsAtLocal);
+    const start = localInputToUtcIso(startsAtLocal, eventTz);
+    const end = localInputToUtcIso(endsAtLocal, eventTz);
     return Boolean(start && end && start < end);
-  }, [endsAtLocal, startsAtLocal]);
+  }, [endsAtLocal, eventTz, startsAtLocal]);
 
   const canPublish = useMemo(() => {
     if (isGroupCreate) {
@@ -432,7 +430,17 @@ function CreateEventForm() {
         const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=8&addressdetails=1&accept-language=en`;
         const res = await fetch(url, { signal: controller.signal, headers: { "User-Agent": "ConXion/1.0" } });
         const raw = await res.json() as unknown[];
-        setLocationModalResults(raw.map(normalizeOsmGeocodeResult).filter(Boolean) as OsmGeocodeResult[]);
+        const normalized = raw.map(normalizeOsmGeocodeResult).filter(Boolean) as OsmGeocodeResult[];
+        // OpenStreetMap often returns the same place twice (a square and its bus stop): show each name once.
+        const seenNames = new Set<string>();
+        setLocationModalResults(
+          normalized.filter((result) => {
+            const key = result.displayName.split(",").slice(0, 2).join(",").trim().toLowerCase();
+            if (seenNames.has(key)) return false;
+            seenNames.add(key);
+            return true;
+          })
+        );
       } catch { /* aborted */ } finally {
         setLocationModalSearching(false);
       }
@@ -626,8 +634,8 @@ function CreateEventForm() {
     setError(null);
 
     const groupWindow = isGroupCreate ? privateGroupWindow() : null;
-    const startsAt = groupWindow?.startsAt ?? toIsoOrNull(startsAtLocal);
-    const endsAt = groupWindow?.endsAt ?? toIsoOrNull(endsAtLocal);
+    const startsAt = groupWindow?.startsAt ?? localInputToUtcIso(startsAtLocal, eventTz);
+    const endsAt = groupWindow?.endsAt ?? localInputToUtcIso(endsAtLocal, eventTz);
     const requiresFullPublishFields = nextStatus === "published";
 
     if (isGroupCreate) {
@@ -737,7 +745,7 @@ function CreateEventForm() {
               : cleanedLinks,
           status: nextStatus,
           repeat: isGroupCreate || repeat === "none" ? null : repeat,
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          timeZone: eventTz,
           settings: isGroupCreate
             ? undefined
             : {
@@ -991,14 +999,16 @@ function CreateEventForm() {
                   </label>
 
                   <div className="space-y-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-300">Mode</span>
-                    <div className="grid gap-2">
+                    <span id="event-mode-label" className="text-xs font-semibold uppercase tracking-wide text-slate-300">Mode</span>
+                    <div className="grid gap-2" role="group" aria-labelledby="event-mode-label">
                       {modeOptions.map((option) => {
                         const selected = eventAccessType === option.value;
                         return (
                           <button
                             key={option.value}
                             type="button"
+                            aria-pressed={selected}
+                            aria-label={`${option.label}: ${option.helper}`}
                             onClick={() => {
                               if (!isGroupCreate) setEventAccessType(option.value);
                             }}
@@ -1140,7 +1150,7 @@ function CreateEventForm() {
                 <div className="min-w-0 flex-1">
                   {venueName || city ? (
                     <>
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-300/80">Add location</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-300/80">Location</p>
                       <p className="truncate text-sm font-semibold text-white">
                         {[venueName, city, country].filter(Boolean).join(", ")}
                       </p>
@@ -1251,7 +1261,7 @@ function CreateEventForm() {
                     <input
                       type="date"
                       value={localDatePart(startsAtLocal)}
-                      onChange={(event) => setStartsAtLocal(mergeLocalDateTime(event.target.value, localTimePart(startsAtLocal)))}
+                      onChange={(event) => changeStart(mergeLocalDateTime(event.target.value, localTimePart(startsAtLocal)))}
                       className="dark-calendar-input w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-white focus:border-cyan-300/35 focus:outline-none"
                     />
                   </label>
@@ -1261,7 +1271,7 @@ function CreateEventForm() {
                       type="time"
                       step={900}
                       value={localTimePart(startsAtLocal)}
-                      onChange={(event) => setStartsAtLocal(mergeLocalDateTime(localDatePart(startsAtLocal), event.target.value))}
+                      onChange={(event) => changeStart(mergeLocalDateTime(localDatePart(startsAtLocal), event.target.value))}
                       className="dark-calendar-input w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-white focus:border-cyan-300/35 focus:outline-none"
                     />
                   </label>
