@@ -549,11 +549,20 @@ export default function EventDetailsPage() {
           .select("user_id,display_name,city,country,avatar_url")
           .eq("user_id", loadedEvent.hostUserId)
           .maybeSingle(),
+        // event_members RLS shows guests only their own row; this function returns the guest list
+        // when the host shows it (scripts/sql/2027-01-03_event_guest_list.sql). Until that SQL has run,
+        // fall back to the plain query.
         supabase
-          .from("event_members")
-          .select("*")
-          .eq("event_id", eventId)
-          .in("status", ["host", "going", "waitlist", "interested", "not_interested"]),
+          .rpc("cx_event_members_visible", { p_event_id: eventId })
+          .then((res) =>
+            res.error
+              ? supabase
+                  .from("event_members")
+                  .select("*")
+                  .eq("event_id", eventId)
+                  .in("status", ["host", "going", "waitlist", "interested", "not_interested"])
+              : res
+          ),
         supabase.from("event_members").select("*").eq("event_id", eventId).eq("user_id", userId).maybeSingle(),
         supabase.from("event_requests").select("*").eq("event_id", eventId).eq("requester_id", userId).maybeSingle(),
         supabase.from("event_requests").select("id", { count: "exact", head: true }).eq("event_id", eventId).eq("status", "pending"),
