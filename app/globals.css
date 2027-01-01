@@ -71,7 +71,7 @@ body.modal-open {
   to   { transform: translateY(0);    opacity: 1; }
 }
 .sheet-up {
-  animation: sheet-up 260ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation: sheet-up 260ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 
 /* Reduced motion: disable all animations/transitions */
@@ -169,17 +169,18 @@ body.modal-open {
   justify-content: center;
   vertical-align: middle;
 }
-/* Page content fade-in */
+/* Page content fade-in. "backwards", not "both": a transform left on after the animation would make
+   position:fixed menus inside the page open in the wrong place. */
 @keyframes cx-fade-in {
   from { opacity: 0; transform: translateY(5px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 .animate-fade-in {
-  animation: cx-fade-in 180ms ease-out both;
+  animation: cx-fade-in 180ms ease-out backwards;
 }
 /* Staggered card grid fade-in */
 .animate-fade-in-grid > * {
-  animation: cx-fade-in 220ms ease-out both;
+  animation: cx-fade-in 220ms ease-out backwards;
 }
 .animate-fade-in-grid > *:nth-child(1)  { animation-delay:   0ms; }
 .animate-fade-in-grid > *:nth-child(2)  { animation-delay:  30ms; }

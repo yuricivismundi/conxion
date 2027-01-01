@@ -3,6 +3,7 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -625,11 +626,14 @@ function useFixedDropdown() {
       setOpen(false);
     }
     function handleScroll() { setOpen(false); }
+    function handleKey(e: KeyboardEvent) { if (e.key === "Escape") setOpen(false); }
     document.addEventListener("click", handleClick, true);
     window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("keydown", handleKey);
     return () => {
       document.removeEventListener("click", handleClick, true);
       window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("keydown", handleKey);
     };
   }, [open]);
 
@@ -642,16 +646,28 @@ function useFixedDropdown() {
 }
 
 function FixedDropdown({ rect, dropRef, children }: { rect: DOMRect; dropRef: React.RefObject<HTMLDivElement | null>; children: React.ReactNode }) {
-  const top = rect.bottom + 6;
-  const right = window.innerWidth - rect.right;
-  return (
+  // Placed once it's measured: under the button, or above it when it would hit the bottom tab bar.
+  const place = (node: HTMLDivElement | null) => {
+    dropRef.current = node;
+    if (!node) return;
+    const height = node.offsetHeight;
+    const bottomLimit = window.innerHeight - (window.innerWidth < 768 ? 88 : 12);
+    const below = rect.bottom + 6;
+    const above = rect.top - 6 - height;
+    node.style.top = `${below + height > bottomLimit && above > 8 ? above : below}px`;
+    node.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
+    node.style.visibility = "visible";
+  };
+  // On <body>: inside the list, "fixed" is measured from the list (its fade-in animation), so the menu landed rows lower.
+  return createPortal(
     <div
-      ref={dropRef}
-      style={{ position: "fixed", top, right, zIndex: 9999 }}
+      ref={place}
+      style={{ position: "fixed", top: 0, right: 8, zIndex: 9999, visibility: "hidden" }}
       className="min-w-[180px] overflow-hidden rounded-2xl border border-white/10 bg-[#111] shadow-2xl"
     >
       {children}
-    </div>
+    </div>,
+    document.body
   );
 }
 
