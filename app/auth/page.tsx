@@ -7,7 +7,7 @@ import { LEGAL_PROFILE } from "@/lib/legal-profile";
 import { resolveClientPublicAppUrl } from "@/lib/public-app-url";
 import { supabase } from "@/lib/supabase/client";
 import { rememberReturnPath, takeReturnPath } from "@/lib/auth/return-path";
-import { isAppleDevice } from "@/lib/native-app";
+import { isAppleDevice, useIsNativeApp } from "@/lib/native-app";
 
 /** Set NEXT_PUBLIC_APPLE_SIGNIN_ENABLED=true once the Apple provider is configured in Supabase. */
 const APPLE_SIGN_IN_ENABLED = process.env.NEXT_PUBLIC_APPLE_SIGNIN_ENABLED === "true";
@@ -145,6 +145,7 @@ function AuthPageContent() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [appleLoading, setAppleLoading] = useState(false);
   const [showAppleGlyph, setShowAppleGlyph] = useState(false);
+  const nativeApp = useIsNativeApp();
   const [error, setError] = useState<string | null>(null);
   const [sentState, setSentState] = useState<SentState | null>(null);
   const [suggestedMode, setSuggestedMode] = useState<AuthMode | null>(null);
@@ -631,6 +632,12 @@ function AuthPageContent() {
                 {mode === "login" ? (
                   <Link href="/auth/recovery" className="block text-center text-sm font-semibold hover:underline" style={{ color: BRAND.cyan }}>
                     Can’t access your account? Recover access
+                  </Link>
+                ) : null}
+
+                {mode === "login" && nativeApp ? (
+                  <Link href="/auth/review" className="block text-center text-xs text-white/45 hover:underline">
+                    Demo or review account? Sign in with password
                   </Link>
                 ) : null}
 
