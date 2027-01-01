@@ -2019,6 +2019,12 @@ function MessagesPageContent() {
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
+  // The chat list mounts after the loading skeleton; effects that need it watch this state.
+  const [chatScrollEl, setChatScrollEl] = useState<HTMLDivElement | null>(null);
+  const setChatScrollNode = useCallback((node: HTMLDivElement | null) => {
+    chatScrollRef.current = node;
+    setChatScrollEl(node);
+  }, []);
   const inboxFilterMenuRef = useRef<HTMLDivElement | null>(null);
   const connectionFeedRef = useRef<HTMLDivElement | null>(null);
   const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -9018,7 +9024,7 @@ function MessagesPageContent() {
     stickToBottomRef.current = true;
   }, [activeThreadToken]);
   useEffect(() => {
-    const el = chatScrollRef.current;
+    const el = chatScrollEl;
     if (!el || !chatHasMessages) return;
     const pin = () => {
       if (stickToBottomRef.current) el.scrollTop = el.scrollHeight;
@@ -9045,12 +9051,12 @@ function MessagesPageContent() {
       el.removeEventListener("load", pin, true);
       observer?.disconnect();
     };
-  }, [activeThreadToken, chatHasMessages]);
+  }, [activeThreadToken, chatHasMessages, chatScrollEl]);
 
   // Scroll to bottom when messages first load for a thread, or when near bottom / own message
   const prevThreadTokenRef = useRef<string | null>(null);
   useEffect(() => {
-    const el = chatScrollRef.current;
+    const el = chatScrollEl;
     if (!el || activeMessages.length === 0) return;
     const isNewThread = prevThreadTokenRef.current !== activeThreadToken;
     prevThreadTokenRef.current = activeThreadToken;
@@ -9064,7 +9070,7 @@ function MessagesPageContent() {
     if (distance < 180 || last?.senderId === meId) {
       scrollToLatest(true);
     }
-  }, [activeMessages, activeThreadToken, meId, scrollToLatest]);
+  }, [activeMessages, activeThreadToken, chatScrollEl, meId, scrollToLatest]);
 
   useEffect(() => {
     if (!activeMeta?.threadId || !activeMeta.otherUserId || activeMeta.kind !== "direct") {
@@ -10525,7 +10531,7 @@ function MessagesPageContent() {
                   </div>
                 ) : null}
                 <div
-                  ref={chatScrollRef}
+                  ref={setChatScrollNode}
                   className="cx-scroll h-full overflow-y-auto overscroll-y-contain p-4 space-y-3 sm:p-6 sm:space-y-4"
                   onClick={() => {
                     setOpenMessageMenuId(null);
