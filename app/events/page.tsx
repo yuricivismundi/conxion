@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
+import { copyText } from "@/lib/share/copy-link";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -448,7 +449,8 @@ function EventsExplorePageContent() {
 
   useEffect(() => {
     if (!actionInfo) return;
-    const timer = window.setTimeout(() => setActionInfo(null), ACTION_TOAST_MS);
+    // A message with a link stays up long enough to copy it.
+    const timer = window.setTimeout(() => setActionInfo(null), actionInfo.includes("http") ? 10000 : ACTION_TOAST_MS);
     return () => window.clearTimeout(timer);
   }, [actionInfo]);
 
@@ -965,17 +967,8 @@ function EventsExplorePageContent() {
     const path = `/events/${eventId}`;
     const absolute = typeof window !== "undefined" ? `${window.location.origin}${path}` : path;
 
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(absolute);
-        setActionInfo("Event link copied.");
-        return;
-      }
-
-      setActionError("Clipboard is not available in this browser.");
-    } catch {
-      setActionError("Could not copy link.");
-    }
+    if (await copyText(absolute)) setActionInfo("Event link copied.");
+    else setActionInfo(`Copy this link: ${absolute}`);
   }, []);
 
   const handleResponseAction = useCallback(
@@ -1932,7 +1925,7 @@ function EventsExplorePageContent() {
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-24 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/85 to-transparent" />
       {actionInfo ? (
-        <div className="pointer-events-none fixed bottom-5 right-5 z-[80] max-w-sm rounded-2xl border border-cyan-300/35 bg-[#0f1a1f]/95 px-4 py-3 text-sm text-cyan-50 shadow-[0_14px_40px_rgba(0,0,0,0.42)] backdrop-blur">
+        <div className="fixed bottom-5 right-5 z-[80] max-w-sm rounded-2xl border border-cyan-300/35 bg-[#0f1a1f]/95 px-4 py-3 text-sm text-cyan-50 shadow-[0_14px_40px_rgba(0,0,0,0.42)] backdrop-blur [overflow-wrap:anywhere] select-text max-sm:left-4 max-sm:right-4 max-sm:bottom-[calc(env(safe-area-inset-bottom)+5.5rem)]">
           {actionInfo}
         </div>
       ) : null}

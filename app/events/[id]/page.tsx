@@ -10,6 +10,7 @@ import { normalizePublicAppUrl } from "@/lib/public-app-url";
 import { haptic } from "@/lib/haptic";
 import Nav from "@/components/Nav";
 import { useToast } from "@/components/Toast";
+import { shareOrCopyLink } from "@/lib/share/copy-link";
 import EventHeroImage from "@/components/events/EventHeroImage";
 import ConfirmationDialog from "@/components/ConfirmationDialog";
 import CreateGroupFromEventModal from "@/components/CreateGroupFromEventModal";
@@ -76,7 +77,6 @@ type InviteConnection = {
   avatarUrl: string | null;
 };
 
-const ACTION_TOAST_MS = 3000;
 const POST_TAG_REGEX = /\[\[post_tag:(update|announcement|ticket|reminder)\]\]\n?/;
 
 function parseDiscussionBody(raw: string) {
@@ -257,7 +257,6 @@ export default function EventDetailsPage() {
   const [imageOpen, setImageOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [actionInfo, setActionInfo] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
 
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -403,40 +402,12 @@ export default function EventDetailsPage() {
     return () => window.removeEventListener("scroll", closeMenus, { capture: true });
   }, [shareMenuOpen, moreMenuOpen, responseMenuOpen]);
 
-  useEffect(() => {
-    if (!actionInfo) return;
-    const timer = window.setTimeout(() => setActionInfo(null), ACTION_TOAST_MS);
-    return () => window.clearTimeout(timer);
-  }, [actionInfo]);
-
   async function copyShareLink() {
     haptic(10);
     if (!shareUrl) return;
-    try {
-      if (typeof navigator !== "undefined" && navigator.share) {
-        await navigator.share({ title: event?.title ?? "Event", url: shareUrl });
-        return;
-      }
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setActionInfo("Event link copied.");
-        return;
-      }
-      if (typeof document !== "undefined") {
-        const input = document.createElement("input");
-        input.value = shareUrl;
-        document.body.appendChild(input);
-        input.select();
-        document.execCommand("copy");
-        input.remove();
-        setActionInfo("Event link copied.");
-        return;
-      }
-      setActionError("Copy is not supported on this device.");
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") return;
-      setActionError("Could not copy the event link.");
-    }
+    const outcome = await shareOrCopyLink(shareUrl, event?.title ?? "Event");
+    if (outcome === "copied") toast("Event link copied.", "success");
+    else if (outcome === "manual") toast(`Copy this link: ${shareUrl}`, "info");
   }
 
 
@@ -1061,7 +1032,6 @@ export default function EventDetailsPage() {
     haptic(10);
     setActionBusy(true);
     setActionError(null);
-    setActionInfo(null);
 
     // ── Optimistic update ─────────────────────────────────────────────────────
     // Snapshot current state so we can roll back if the API fails
@@ -1192,7 +1162,6 @@ export default function EventDetailsPage() {
 
     setActionBusy(true);
     setActionError(null);
-    setActionInfo(null);
 
     const response = await fetch(`/api/events/${encodeURIComponent(event.id)}/report`, {
       method: "POST",
@@ -1211,7 +1180,7 @@ export default function EventDetailsPage() {
     }
 
     setActionBusy(false);
-    setActionInfo("Event reported. Our moderation team will review it.");
+    toast("Event reported. Our moderation team will review it.", "success");
   }
 
   async function sendConnectionInvite(connection: InviteConnection) {
@@ -1227,7 +1196,6 @@ export default function EventDetailsPage() {
 
     setInviteBusyUserId(connection.userId);
     setActionError(null);
-    setActionInfo(null);
 
     try {
       const rpc = await supabase.rpc("send_event_invitation", {
@@ -1260,7 +1228,7 @@ export default function EventDetailsPage() {
 
       setSentInviteUserIds((prev) => ({ ...prev, [connection.userId]: true }));
       setInviteMonthlyUsed((n) => n + 1);
-      setActionInfo(`Invite sent to ${connection.displayName}. They'll see it in their Events inbox.`);
+      toast(`Invite sent to ${connection.displayName}. They'll see it in their Events inbox.`, "success");
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "Could not send invite.");
     } finally {
@@ -1292,7 +1260,7 @@ export default function EventDetailsPage() {
     setInviteSelected({});
     setInviteSearch("");
     const count = Object.keys(newSent).length;
-    if (count > 0) setActionInfo(`${count} invite${count === 1 ? "" : "s"} sent.`);
+    if (count > 0) toast(`${count} invite${count === 1 ? "" : "s"} sent.`, "success");
   }
 
   async function sendDiscussionMessage() {

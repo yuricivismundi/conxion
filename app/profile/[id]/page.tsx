@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase/client";
 import { resolveAvatarUrl } from "@/lib/avatar-storage";
 import DashboardPage from "@/app/dashboard/page";
 import Nav from "@/components/Nav";
+import { copyText } from "@/lib/share/copy-link";
 import { useTour } from "@/components/tour/TourContext";
 import Avatar from "@/components/Avatar";
 import EventHeroImage from "@/components/events/EventHeroImage";
@@ -1422,7 +1423,7 @@ function MemberProfilePage() {
     setToasts((prev) => [...prev, { id, kind, message: trimmed }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 3600);
+    }, /https?:\/\//.test(trimmed) ? 10000 : 3600);
   }
 
   function setInfoFeedback(message: string) {
@@ -1438,29 +1439,8 @@ function MemberProfilePage() {
 
   async function copyShareLink() {
     if (!shareUrl) return;
-
-    try {
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        pushToast("success", "Profile link copied.");
-        return;
-      }
-
-      if (typeof document !== "undefined") {
-        const input = document.createElement("input");
-        input.value = shareUrl;
-        document.body.appendChild(input);
-        input.select();
-        document.execCommand("copy");
-        input.remove();
-        pushToast("success", "Profile link copied.");
-        return;
-      }
-
-      pushToast("info", "Copy is not supported on this device.");
-    } catch {
-      pushToast("error", "Could not copy the profile link.");
-    }
+    if (await copyText(shareUrl)) pushToast("success", "Profile link copied.");
+    else pushToast("info", `Copy this link: ${shareUrl}`);
   }
 
   async function shareProfile() {
@@ -2685,7 +2665,7 @@ function MemberProfilePage() {
               <div
                 key={toast.id}
                 className={cx(
-                  "toast-in rounded-xl border px-4 py-2.5 text-sm shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur",
+                  "toast-in rounded-xl border px-4 py-2.5 text-sm shadow-[0_14px_34px_rgba(0,0,0,0.45)] backdrop-blur [overflow-wrap:anywhere] select-text",
                   toast.kind === "success"
                     ? "border-emerald-300/35 bg-emerald-400/15 text-emerald-50"
                     : toast.kind === "error"
@@ -3781,12 +3761,8 @@ function MemberProfilePage() {
                           <button
                             type="button"
                             onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(teacherShareUrl);
-                                pushToast("success", "Dance Page link copied");
-                              } catch {
-                                pushToast("error", "Could not copy link");
-                              }
+                              if (await copyText(teacherShareUrl)) pushToast("success", "Dance Page link copied");
+                              else pushToast("info", `Copy this link: ${teacherShareUrl}`);
                             }}
                             className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-fuchsia-500 px-3 text-sm font-semibold text-[#06121a] hover:brightness-110"
                           >

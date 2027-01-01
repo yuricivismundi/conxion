@@ -38,8 +38,10 @@ function ToastItem({ item, onDismiss }: { item: Toast; onDismiss: (id: string) =
   useEffect(() => {
     // Trigger entrance animation
     const enter = setTimeout(() => setVisible(true), 10);
-    const exit = setTimeout(() => setVisible(false), 3600);
-    const remove = setTimeout(() => onDismiss(item.id), 4000);
+    // A message with a link ("Copy this link: …") stays up long enough to copy it.
+    const lifetime = /https?:\/\//.test(item.message) ? 10000 : 3600;
+    const exit = setTimeout(() => setVisible(false), lifetime);
+    const remove = setTimeout(() => onDismiss(item.id), lifetime + 400);
     return () => {
       clearTimeout(enter);
       clearTimeout(exit);
