@@ -1,6 +1,7 @@
 "use client";
 
 import { EARLY_ACCESS_ENABLED, paidUpgradeHint } from "@/lib/billing/early-access";
+import { perfMark } from "@/lib/perf";
 import dynamic from "next/dynamic";
 import { Suspense, type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
@@ -3680,6 +3681,7 @@ function MessagesPageContent() {
         return;
       }
       const userId = user.id;
+      perfMark("session");
 
       const tripRequestColumnsPrimary = "id,trip_id,requester_id,status,updated_at,created_at";
       const tripRequestColumnsFallback = "id,trip_id,requester_id,status,updated_at,created_at";
@@ -3713,6 +3715,7 @@ function MessagesPageContent() {
         runThreadsQuery(),
       ]);
 
+      perfMark("round1");
       // Verify profile exists — stale session without a profile redirects to onboarding
       if (!profileCheck.error && !profileCheck.data) {
         router.replace("/onboarding/start");
@@ -3954,6 +3957,7 @@ function MessagesPageContent() {
           );
           const allTripIds = Array.from(new Set([...tripIds, ...tripThreadIds, ...acceptedTripIds]));
 
+          perfMark("round2");
           const [profilesRes, tripsRes, eventsRes, groupsRes, threadMessagesRes, threadParticipantsRes, threadContextsRes, threadParticipantsAllRes] = await Promise.all([
             threadOtherUserIds.length
               ? supabase
@@ -3970,7 +3974,8 @@ function MessagesPageContent() {
             Array.from(new Set([...eventThreadIds, ...joinedEventIds])).length
               ? supabase
                   .from("events")
-                  .select("*")
+                  // Speed: only the fields the inbox shows (not every column of up to 300 events).
+                  .select("id,host_user_id,title,description,event_type,city,country,starts_at,ends_at,created_at,updated_at,cover_url,cover_status,status")
                   .in("id", Array.from(new Set([...eventThreadIds, ...joinedEventIds])).slice(0, 300))
               : Promise.resolve({ data: [], error: null }),
             Array.from(new Set([...groupThreadIds, ...joinedGroupIds])).length
@@ -4010,6 +4015,7 @@ function MessagesPageContent() {
               : Promise.resolve({ data: [], error: null }),
           ]);
 
+          perfMark("round3");
           const profilesById: Record<string, { displayName: string; avatarUrl: string | null; city: string; country: string }> = {};
           ((profilesRes.data ?? []) as ProfileRow[]).forEach((row) => {
             const key = row.user_id ?? "";
@@ -4595,6 +4601,7 @@ function MessagesPageContent() {
           setPinnedThreads((prev) => ({ ...prev, ...pinnedFromDb }));
           setThreadContextsByDbId(localContextsByThreadId);
           setThreads(mergedThreads);
+          perfMark(`inbox-ready(${mergedThreads.length} threads)`);
           setActiveThreadToken((prev) => {
             const validPrev = prev && mergedThreads.some((row) => row.threadId === prev);
             if (validPrev) return prev;

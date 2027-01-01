@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { perfMark } from "@/lib/perf";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -451,6 +452,7 @@ export default function EventDetailsPage() {
 
       if (isStale()) return;
 
+      perfMark("session");
       const token = sessionData.session?.access_token ?? null;
       let userId = authErr || !authData.user ? null : authData.user.id;
 
@@ -550,6 +552,7 @@ export default function EventDetailsPage() {
         return;
       }
 
+      perfMark("event");
       const [hostRes, membersRes, myMemberRes, myRequestRes, pendingRes, visibleConnections] = await Promise.all([
         supabase
           .from("profiles")
@@ -599,6 +602,12 @@ export default function EventDetailsPage() {
         new Set([...memberRows.map((member) => member.userId), ...inviteCandidates.map((connection) => connection.other_user_id)]).values()
       ).filter(Boolean);
 
+      // Speed: the event is on screen now. Guests, reviews and your feedback load next to each other
+      // (they used to load one after another before the page stopped showing "loading").
+      setLoading(false);
+      perfMark("event-ready");
+
+      const loadAttendees = async () => {
       if (attendeeIds.length) {
         const attendeeProfilesRes = await supabase
           .from("profiles")
@@ -635,11 +644,13 @@ export default function EventDetailsPage() {
         setInviteConnections([]);
         setAcceptedConnectionUserIds(acceptedConnections.map((connection) => connection.other_user_id));
       }
+      };
 
       setFeedbackMine(null);
       setFeedbackCanSubmit(false);
       setFeedbackSummary(null);
 
+      const loadReviews = async () => {
       // Fetch public reviews (no auth required) — runs always
       try {
         const reviewsRes = await fetch(`/api/events/${encodeURIComponent(eventId)}/reviews`);
@@ -648,7 +659,9 @@ export default function EventDetailsPage() {
           if (rj?.ok) setReviews(rj.reviews ?? []);
         }
       } catch { /* best effort */ }
+      };
 
+      const loadFeedback = async () => {
       if (token) {
         const feedbackRes = await fetch(`/api/events/${encodeURIComponent(eventId)}/feedback`, {
           method: "GET",
@@ -681,7 +694,10 @@ export default function EventDetailsPage() {
           }
         }
       }
+      };
 
+      await Promise.all([loadAttendees(), loadReviews(), loadFeedback().catch(() => undefined)]);
+      perfMark("all");
     } catch (loadError) {
       if (isStale()) return;
       setError(loadError instanceof Error ? loadError.message : "Could not load event.");
