@@ -95,6 +95,16 @@ export default function RequestInfoModal({
     onClose();
   }, [busy, onClose]);
 
+  // Escape closes the sheet (keyboards, and VoiceOver's "scrub" gesture).
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, handleClose]);
+
   // Reset on open + detect self
   useEffect(() => {
     if (!open) return;
@@ -220,7 +230,7 @@ export default function RequestInfoModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 px-3 py-3 backdrop-blur-md sm:items-center">
+    <div role="dialog" aria-modal="true" aria-label="Request info" className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 px-3 py-3 backdrop-blur-md sm:items-center">
       <div
         className="relative flex max-h-[min(92svh,740px)] w-full max-w-[520px] flex-col overflow-hidden rounded-[28px] border border-white/[0.08] shadow-[0_32px_80px_rgba(0,0,0,0.6)] sm:rounded-[32px]"
         style={{

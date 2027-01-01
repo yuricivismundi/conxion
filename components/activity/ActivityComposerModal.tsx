@@ -178,6 +178,16 @@ export default function ActivityComposerModal({
     onClose();
   }, [busy, onClose]);
 
+  // Escape closes the sheet (keyboards, and VoiceOver's "scrub" gesture).
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, close]);
+
   const submit = useCallback(async () => {
     setBusy(true);
     setError(null);
@@ -240,6 +250,9 @@ export default function ActivityComposerModal({
 
   return createPortal(
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Invite to activity"
       className="fixed inset-0 z-[150] flex items-end justify-center bg-black/70 px-2 py-2 backdrop-blur-md sm:items-center sm:px-3 sm:py-3"
       onClick={close}
     >
