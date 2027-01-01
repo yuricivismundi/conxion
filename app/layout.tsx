@@ -69,10 +69,9 @@ export const metadata: Metadata = {
     siteName: "ConXion",
     title: "ConXion — Dance Networking",
     description: "Your dance profile, events, trips and hosting, in one app. Find dancers, socials and hosts when you travel, and share your Dance Page.",
-    // Replace with a proper 1200×630 social share image when available
     images: [
       {
-        url: "/branding/CONXION-2.png",
+        url: "/branding/conxion-share.png",
         width: 1200,
         height: 630,
         alt: "ConXion — Dance Networking",
@@ -83,7 +82,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "ConXion — Dance Networking",
     description: "Your dance profile, events, trips and hosting, in one app. Find dancers, socials and hosts when you travel, and share your Dance Page.",
-    images: ["/branding/CONXION-2.png"],
+    images: ["/branding/conxion-share.png"],
   },
 };
 

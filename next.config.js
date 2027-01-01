@@ -17,6 +17,9 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Page titles and link-preview tags go in the <head> for every visitor, not streamed in later: previews made
+  // on the phone (WhatsApp on iPhone, Telegram, Instagram) don't say they're crawlers and read only the <head>.
+  htmlLimitedBots: /.*/,
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },
