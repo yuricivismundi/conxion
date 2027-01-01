@@ -123,11 +123,22 @@ export default function Nav({ title, hideMobileTabBar = false }: NavProps) {
           setUnreadMessagesLoading(true);
         }
 
-        // Stamp last_seen_at on every page load (fire-and-forget)
-        void supabase
-          .from("profiles")
-          .update({ last_seen_at: new Date().toISOString() })
-          .eq("user_id", userId);
+        // "Opened the app" for admin stats: stamp last_seen_at at most every 30 minutes per device.
+        // (It never ran before: a Supabase query only runs once it's awaited or .then() is called.)
+        try {
+          const SEEN_KEY = "cx_last_seen_stamp_v1";
+          const last = Number(window.localStorage.getItem(SEEN_KEY) || 0);
+          if (Date.now() - last > 30 * 60 * 1000) {
+            window.localStorage.setItem(SEEN_KEY, String(Date.now()));
+            void supabase
+              .from("profiles")
+              .update({ last_seen_at: new Date().toISOString() })
+              .eq("user_id", userId)
+              .then(() => undefined, () => undefined);
+          }
+        } catch {
+          /* storage blocked: skip */
+        }
 
         const { data: admin, error: adminErr } = await supabase
           .from("admins")

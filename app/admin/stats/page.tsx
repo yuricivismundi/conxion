@@ -79,6 +79,11 @@ export default function AdminStatsPage() {
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-8 text-white">
+      {/* The page has no app menu; this is the way back (a dead end in the iPhone app before). */}
+      <Link href="/admin" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-cyan-300 hover:text-cyan-100">
+        <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+        Admin
+      </Link>
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-black tracking-tight">This week on ConXion</h1>
         <div className="flex gap-4">

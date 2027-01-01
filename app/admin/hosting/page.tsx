@@ -51,6 +51,11 @@ export default function AdminHostingPhotosPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 text-white">
+      {/* The page has no app menu; this is the way back (a dead end in the iPhone app before). */}
+      <Link href="/admin" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-cyan-300 hover:text-cyan-100">
+        <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+        Admin
+      </Link>
       <h1 className="text-2xl font-black">Hosting photos to review</h1>
       <p className="mt-1 text-sm text-white/50">New photos are already live on the host card. Keep: mark as checked. Remove photo: they stay listed without it. Remove from hosts: photo removed and hosting turned off.</p>
       {error ? <p className="mt-4 text-sm text-rose-300">{error}</p> : null}

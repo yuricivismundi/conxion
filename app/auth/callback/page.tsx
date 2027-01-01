@@ -150,7 +150,8 @@ function AuthCallbackContent() {
         void supabase
           .from("profiles")
           .update({ last_seen_at: new Date().toISOString() })
-          .eq("user_id", userId);
+          .eq("user_id", userId)
+          .then(() => undefined, () => undefined); // a query only runs once .then() is called
 
         const profile = await supabase.from("profiles").select("user_id").eq("user_id", userId).maybeSingle();
         if (profile.error) {
