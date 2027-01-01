@@ -1308,10 +1308,11 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
           ) : (
           <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/8 px-5 py-3.5">
             <div className="flex items-center gap-4">
+              {/* Phones: the X at the top closes; this keeps the footer to one line. */}
               <button
                 type="button"
                 onClick={onClose}
-                className="text-sm font-semibold text-slate-400 hover:text-white"
+                className="hidden text-sm font-semibold text-slate-400 hover:text-white sm:inline"
               >
                 Cancel
               </button>
@@ -1330,7 +1331,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                 type="button"
                 onClick={() => void submitEvent("draft")}
                 disabled={submitting || uploadingCover || !canSaveDraft}
-                className="rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-sm font-semibold text-white hover:bg-white/[0.08] disabled:opacity-50"
+                className="whitespace-nowrap rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-sm font-semibold text-white hover:bg-white/[0.08] disabled:opacity-50"
               >
                 {submitting ? "Saving…" : "Save draft"}
               </button>
@@ -1338,7 +1339,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                 type="button"
                 onClick={() => void submitEvent("published")}
                 disabled={submitting || uploadingCover || !canPublish}
-                className="rounded-full bg-gradient-to-r from-cyan-300 to-fuchsia-400 px-5 py-2 text-sm font-bold text-[#052328] hover:opacity-95 disabled:opacity-60"
+                className="whitespace-nowrap rounded-full bg-gradient-to-r from-cyan-300 to-fuchsia-400 px-5 py-2 text-sm font-bold text-[#052328] hover:opacity-95 disabled:opacity-60"
               >
                 {submitting
                   ? "Saving…"
