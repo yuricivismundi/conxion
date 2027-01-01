@@ -1672,7 +1672,7 @@ export default function EventDetailsPage() {
 
                     {/* Response button (non-host) */}
                     {!isHost ? (
-                      <div className="relative">
+                      <div className="relative flex items-center">
                         <button
                           ref={responseBtnRef}
                           type="button"
@@ -1681,8 +1681,14 @@ export default function EventDetailsPage() {
                               router.push(`/auth?next=${encodeURIComponent(`/events/${event.id}`)}`);
                               return;
                             }
+                            // No answer yet: the big button does the real thing (request or join);
+                            // "Interested" is the star button next to it.
                             if (!currentResponseState && myRequest?.status !== "pending") {
-                              void handleAction("interested");
+                              if (cta.action === "request") {
+                                setRequestModalOpen(true);
+                                return;
+                              }
+                              void handleAction("join");
                               return;
                             }
                             setResponseMenuOpen((open) => {
@@ -1700,13 +1706,46 @@ export default function EventDetailsPage() {
                           )}
                         >
                           <span className="material-symbols-outlined text-[18px]">
-                            {hasEnded ? "event_busy" : responseIcon(currentResponseState)}
+                            {hasEnded
+                              ? "event_busy"
+                              : !currentResponseState
+                                ? cta.action === "request"
+                                  ? "mail"
+                                  : "check_circle"
+                                : responseIcon(currentResponseState)}
                           </span>
-                          {hasEnded ? "Event ended" : responseLabel(currentResponseState)}
+                          {hasEnded
+                            ? "Event ended"
+                            : !currentResponseState
+                              ? cta.action === "request"
+                                ? "Request to join"
+                                : isPrivateGroup
+                                  ? "Join group"
+                                  : "Join"
+                              : responseLabel(currentResponseState)}
                           {!hasEnded && (currentResponseState === "interested" || currentResponseState === "request_sent") ? (
                             <span className="material-symbols-outlined text-[16px]">expand_more</span>
                           ) : null}
                         </button>
+
+                        {!currentResponseState && !hasEnded && myRequest?.status !== "pending" ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!isAuthenticated) {
+                                router.push(`/auth?next=${encodeURIComponent(`/events/${event.id}`)}`);
+                                return;
+                              }
+                              void handleAction("interested");
+                            }}
+                            disabled={actionBusy}
+                            aria-label="Interested"
+                            title="Interested"
+                            className="ml-2 inline-flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-white/12 bg-white/[0.05] text-white/80 transition hover:bg-white/[0.08] disabled:opacity-60"
+                          >
+                            <span className="material-symbols-outlined text-[20px]">star</span>
+                          </button>
+                        ) : null}
 
                         {responseMenuOpen && responseBtnRect && typeof document !== "undefined" ? createPortal(
                           <div className="fixed z-[200] w-[260px] rounded-2xl border border-white/10 bg-[#202327] p-2 shadow-[0_18px_40px_rgba(0,0,0,0.35)]"
