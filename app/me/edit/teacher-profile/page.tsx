@@ -20,6 +20,8 @@ import {
   type CountryEntry,
 } from "@/lib/country-city-client";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
+import { useConfirm } from "@/components/useConfirm";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -278,6 +280,7 @@ function Toggle({
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function TeacherProfilePage({ embedded = false }: { embedded?: boolean }) {
+  const { confirm, confirmDialog } = useConfirm();
   // Auth / eligibility
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
@@ -510,7 +513,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
       } catch (loadError) {
         if (!cancelled) {
           setError(
-            loadError instanceof Error ? loadError.message : "Could not load teacher profile."
+            loadError instanceof Error ? toUserMessage(loadError.message) : "Could not load teacher profile."
           );
         }
       } finally {
@@ -561,7 +564,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
       if (upsertError) throw new Error(upsertError.message);
       setTeacherProfile(data as TeacherProfileRow);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Auto-save failed.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Auto-save failed.");
     } finally {
       setAutoSaving(false);
     }
@@ -616,7 +619,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
       setTeacherProfile(data as TeacherProfileRow);
       setInfo("Profile saved.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save profile.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Could not save profile.");
     } finally {
       setSaving(false);
     }
@@ -701,7 +704,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
       setClassDraft(emptyClassDraft());
       setInfo(editingClassId ? "Class updated." : "Class added.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save class.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Could not save class.");
     } finally {
       setSavingClass(false);
     }
@@ -720,7 +723,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
       setRegularClasses((prev) => prev.filter((c) => c.id !== id));
       setInfo("Class removed.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not remove class.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Could not remove class.");
     } finally {
       setBusyClassId(null);
     }
@@ -804,7 +807,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
       setEventDraft(emptyEventDraft());
       setInfo(editingEventId ? "Event updated." : "Event added.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save event.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Could not save event.");
     } finally {
       setSavingEvent(false);
     }
@@ -823,7 +826,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
       setEventTeaching((prev) => prev.filter((ev) => ev.id !== id));
       setInfo("Event removed.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not remove event.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Could not remove event.");
     } finally {
       setBusyEventId(null);
     }
@@ -883,7 +886,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
       setRefDraft(emptyRefDraft());
       setInfo(editingRefId ? "Reference updated." : "Reference added.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save reference.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Could not save reference.");
     } finally {
       setSavingRef(false);
     }
@@ -905,7 +908,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
       setReferences((prev) => prev.filter((r) => r.id !== id));
       setInfo("Reference deleted.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not delete reference.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Could not delete reference.");
     } finally {
       setBusyRefId(null);
     }
@@ -1596,7 +1599,9 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDeleteClass(cls.id)}
+                      onClick={async () => {
+                        if (await confirm({ title: "Remove this class?", description: "It disappears from your Dance Page.", confirmLabel: "Remove" })) void handleDeleteClass(cls.id);
+                      }}
                       disabled={busyClassId === cls.id}
                       className="rounded-lg bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 transition-colors"
                     >
@@ -1911,7 +1916,9 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDeleteEvent(ev.id)}
+                        onClick={async () => {
+                          if (await confirm({ title: "Remove this event?", description: "It disappears from your Dance Page.", confirmLabel: "Remove" })) void handleDeleteEvent(ev.id);
+                        }}
                         disabled={busyEventId === ev.id}
                         className="rounded-lg bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 transition-colors"
                       >
@@ -2164,7 +2171,9 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                         <button
                           type="button"
                           disabled={busyRefId === ref.id}
-                          onClick={() => void handleDeleteRef(ref.id)}
+                          onClick={async () => {
+                            if (await confirm({ title: "Delete this reference?", description: "It's removed from your Dance Page. This can't be undone." })) void handleDeleteRef(ref.id);
+                          }}
                           className="rounded-lg border border-red-900/40 px-2.5 py-1 text-xs text-red-400 hover:bg-red-900/10 transition-colors disabled:opacity-50"
                         >
                           {busyRefId === ref.id ? "…" : "Delete"}
@@ -2293,6 +2302,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
         )}
         </div>
       </div>
+      {confirmDialog}
     </div>
   );
 }

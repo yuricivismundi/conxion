@@ -381,7 +381,7 @@ export default function CustomEventCalendarModal({
 
         {/* Header */}
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
-          <button
+          <button aria-label="Back"
             type="button"
             onClick={onClose}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/[0.04] text-white/60 hover:bg-white/[0.1] hover:text-white transition"
@@ -513,7 +513,7 @@ export default function CustomEventCalendarModal({
                                   {fmt12(slot.start)} – {fmt12(slot.end)}
                                   {isOvernight(slot.start, slot.end) ? <span className="ml-1 text-white/35">(overnight)</span> : null}
                                 </button>
-                                <button
+                                <button aria-label="Close"
                                   type="button"
                                   onClick={() => removeSlot(item.dateKey, slot.id)}
                                   className="ml-2 flex h-5 w-5 items-center justify-center rounded text-white/25 hover:text-rose-400 transition"

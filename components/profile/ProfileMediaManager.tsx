@@ -1,5 +1,7 @@
 "use client";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
+import { useConfirm } from "@/components/useConfirm";
 /* eslint-disable @next/next/no-img-element */
 
 import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
@@ -34,7 +36,10 @@ function mediaPoster(item: ProfileMediaItem) {
 
 function describeStatus(item: ProfileMediaItem) {
   if (item.status === "ready") {
-    return item.kind === "video" ? `Ready · ${item.durationSec ?? 0}s` : "Ready";
+    if (item.kind !== "video") return "Ready";
+    const clipLength = item.clipStartSec !== null && item.clipEndSec !== null ? item.clipEndSec - item.clipStartSec : null;
+    const seconds = Math.round(clipLength ?? item.durationSec ?? 0);
+    return seconds > 0 ? `Ready · ${seconds}s` : "Ready";
   }
   if (item.status === "processing") return "Processing";
   return "Failed";
@@ -219,6 +224,7 @@ function openMediaAsset(url: string, filename?: string) {
 }
 
 export default function ProfileMediaManager({ embedded = false }: { embedded?: boolean }) {
+  const { confirm, confirmDialog } = useConfirm();
   const router = useRouter();
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
@@ -300,7 +306,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
         }
       } catch (loadError) {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : "Could not load media settings.");
+          setError(loadError instanceof Error ? toUserMessage(loadError.message) : "Could not load media settings.");
           setLoading(false);
         }
       }
@@ -364,7 +370,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
         }
       } catch (loadError) {
         if (!cancelled && !isStale()) {
-          setError(loadError instanceof Error ? loadError.message : "Could not load showcase media.");
+          setError(loadError instanceof Error ? toUserMessage(loadError.message) : "Could not load showcase media.");
         }
       } finally {
         if (!cancelled && !isStale()) setLoading(false);
@@ -398,7 +404,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
         const elapsed = Date.now() - firstSeen;
 
         try {
-          // Lightweight Cloudflare ping — just checks status, no clip re-creation
+          // Cloudflare status ping (it also cuts the 15 s clip once a longer source is ready)
           const result = await authorizedFetch("/api/profile-media/video/status", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -524,7 +530,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
 
       await refreshNow("Photo uploaded.");
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "Could not upload photo.");
+      setError(uploadError instanceof Error ? toUserMessage(uploadError.message) : "Could not upload photo.");
     } finally {
       setUploadingPhoto(false);
       if (photoInputRef.current) photoInputRef.current.value = "";
@@ -591,7 +597,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
       if (pendingMediaId && cleanupPendingRecord) {
         await authorizedFetch(`/api/profile-media/${pendingMediaId}`, { method: "DELETE" }).catch(() => undefined);
       }
-      setError(uploadError instanceof Error ? uploadError.message : "Could not upload video.");
+      setError(uploadError instanceof Error ? toUserMessage(uploadError.message) : "Could not upload video.");
       setRefreshSeq((value) => value + 1);
       return false;
     } finally {
@@ -631,7 +637,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
         clipEndSec: Math.min(duration, PROFILE_MEDIA_MAX_VIDEO_DURATION_SEC),
       });
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "Could not upload video.");
+      setError(uploadError instanceof Error ? toUserMessage(uploadError.message) : "Could not upload video.");
     }
   }
 
@@ -757,7 +763,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
       });
       await refreshNow("Main media updated.");
     } catch (updateError) {
-      setError(updateError instanceof Error ? updateError.message : "Could not update the main media.");
+      setError(updateError instanceof Error ? toUserMessage(updateError.message) : "Could not update the main media.");
     } finally {
       setBusyId(null);
     }
@@ -776,7 +782,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
       });
       await refreshNow("Media order updated.");
     } catch (moveError) {
-      setError(moveError instanceof Error ? moveError.message : "Could not reorder media.");
+      setError(moveError instanceof Error ? toUserMessage(moveError.message) : "Could not reorder media.");
     } finally {
       setBusyId(null);
     }
@@ -822,7 +828,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
       setInfo("Profile picture updated.");
       setActiveMenuId(null);
     } catch (avatarError) {
-      setError(avatarError instanceof Error ? avatarError.message : "Could not update the profile picture.");
+      setError(avatarError instanceof Error ? toUserMessage(avatarError.message) : "Could not update the profile picture.");
     } finally {
       setBusyId(null);
     }
@@ -863,7 +869,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
       }
       await refreshNow(newStatus === "ready" ? "Video is ready." : "Processing status refreshed.");
     } catch (retryError) {
-      setError(retryError instanceof Error ? retryError.message : "Could not refresh video status.");
+      setError(retryError instanceof Error ? toUserMessage(retryError.message) : "Could not refresh video status.");
       setRefreshSeq((value) => value + 1);
     } finally {
       setBusyId(null);
@@ -871,7 +877,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
   }
 
   async function deleteItem(item: ProfileMediaItem) {
-    const confirmed = window.confirm(`Delete this ${item.kind} from your showcase?`);
+    const confirmed = await confirm({ title: `Delete this ${item.kind}?`, description: "It's removed from your profile. This can't be undone." });
     if (!confirmed) return;
 
     setBusyId(`delete:${item.id}`);
@@ -882,7 +888,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
       });
       await refreshNow("Media item removed.");
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Could not delete media.");
+      setError(deleteError instanceof Error ? toUserMessage(deleteError.message) : "Could not delete media.");
     } finally {
       setBusyId(null);
     }
@@ -1673,6 +1679,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
         }}
         loadSession={loadUpgradeCheckoutSession}
       />
+      {confirmDialog}
     </div>
   );
 }

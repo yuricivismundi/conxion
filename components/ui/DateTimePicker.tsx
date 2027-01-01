@@ -154,7 +154,7 @@ export function CalendarPicker({
           <div className="w-72 p-4">
             {/* Month nav */}
             <div className="mb-3 flex items-center justify-between">
-              <button type="button" onClick={() => nav(-1)} className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/10 text-white/60 hover:text-white transition">
+              <button aria-label="Previous" type="button" onClick={() => nav(-1)} className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/10 text-white/60 hover:text-white transition">
                 <span className="material-symbols-outlined text-[18px]">chevron_left</span>
               </button>
               <p className="text-sm font-bold text-white">{monthLabel}</p>

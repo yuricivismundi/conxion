@@ -17,6 +17,7 @@ import { DANCE_PAGE_NAME, dancePagePath, resolveDancePageLabel, type DancePageLa
 import { serializeTeacherInfoContent, type TeacherInfoBlockKind } from "@/lib/teacher-info/types";
 import { hasProfilePhoto } from "@/lib/profile/photo-nudge";
 import { resolveAvatarUrl } from "@/lib/avatar-storage";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 const FIELD =
   "w-full rounded-xl border border-white/10 bg-[#121212] px-4 py-3 text-left text-sm text-[#E0E0E0] outline-none focus:border-[#00F5FF]/60 focus:ring-1 focus:ring-[#00F5FF]/30 disabled:opacity-50";
@@ -243,7 +244,7 @@ export default function DancePageSetup() {
         setDone({ ...done, published: true });
       }
     } catch (e) {
-      setPhotoError(e instanceof Error ? e.message : "Upload failed.");
+      setPhotoError(e instanceof Error ? toUserMessage(e.message) : "Upload failed.");
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -338,7 +339,7 @@ export default function DancePageSetup() {
       const path = dancePagePath({ username: profile.username, userId: profile.user_id });
       setDone({ url: `${window.location.origin}${path}`, slots, services, published: Boolean(photoUrl) });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save your Dance Page.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Could not save your Dance Page.");
     } finally {
       setSaving(false);
     }

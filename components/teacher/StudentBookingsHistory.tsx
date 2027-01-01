@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { formatShortDate, formatShortTime, type TeacherBookingStatus } from "@/lib/teacher-bookings";
 import Link from "next/link";
+import { useConfirm } from "@/components/useConfirm";
 
 type BookingRow = {
   id: string;
@@ -57,6 +58,7 @@ function StatusBadge({ status }: { status: TeacherBookingStatus }) {
 }
 
 export default function StudentBookingsHistory() {
+  const { confirm, confirmDialog } = useConfirm();
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [teachers, setTeachers] = useState<Record<string, TeacherProfile>>({});
   const [loading, setLoading] = useState(true);
@@ -191,7 +193,9 @@ export default function StudentBookingsHistory() {
           {canCancel && (
             <button
               type="button"
-              onClick={() => void handleCancel(booking.id)}
+              onClick={async () => {
+                if (await confirm({ title: "Cancel this class?", description: "Your teacher is told right away.", confirmLabel: "Cancel class" })) void handleCancel(booking.id);
+              }}
               disabled={cancellingId === booking.id}
               className="shrink-0 rounded-xl border border-rose-400/25 bg-rose-400/[0.06] px-4 py-2.5 min-h-[44px] text-sm font-semibold text-rose-300 hover:bg-rose-400/12 disabled:opacity-50"
             >
@@ -230,6 +234,7 @@ export default function StudentBookingsHistory() {
           </div>
         </details>
       )}
+      {confirmDialog}
     </div>
   );
 }

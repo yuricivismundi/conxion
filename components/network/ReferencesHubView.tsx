@@ -25,6 +25,7 @@ import {
   type ReferenceFamily,
   type ReferenceSourceType,
 } from "@/lib/references/anti-spam";
+import { toUserMessage } from "@/lib/errors/user-message";
 type Sentiment = "positive" | "neutral" | "negative";
 type FeedFilter = "received" | "given" | "pending";
 type FeedSort = "latest" | "oldest";
@@ -1256,7 +1257,7 @@ export default function ReferencesHubView({ initialConnectionId = null, initialP
       }
     } catch (loadError) {
       if (!isStale()) {
-        setError(loadError instanceof Error ? loadError.message : "Could not load references.");
+        setError(loadError instanceof Error ? toUserMessage(loadError.message) : "Could not load references.");
       }
     } finally {
       if (!isStale()) {

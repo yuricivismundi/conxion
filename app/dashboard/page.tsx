@@ -21,6 +21,8 @@ import {
   type DanceMoveUser,
 } from "@/lib/growth/types";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
+import { useConfirm } from "@/components/useConfirm";
 
 type DashboardProfile = {
   userId: string;
@@ -773,6 +775,7 @@ function DashboardPageContent({
 }: {
   embeddedSection?: "growth" | null;
 } = {}) {
+  const { confirm, confirmDialog } = useConfirm();
   const router = useRouter();
   const searchParams = useSearchParams();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1164,7 +1167,7 @@ function DashboardPageContent({
   useEffect(() => {
     if (!showPracticeFeed || !meId || growthSchemaMissing) return;
     void loadPracticeFeed().catch((err) => {
-      setError(err instanceof Error ? err.message : "Could not load practice history.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not load practice history.");
     });
   }, [showPracticeFeed, meId, growthSchemaMissing, loadPracticeFeed]);
 
@@ -1349,7 +1352,7 @@ function DashboardPageContent({
         await loadDashboard(user.id);
       } catch (err) {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Could not load Dance Tools.");
+        setError(err instanceof Error ? toUserMessage(err.message) : "Could not load Dance Tools.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -1406,7 +1409,7 @@ function DashboardPageContent({
       await loadDashboard(meId);
       if (message) setInfo(message);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not refresh Dance Tools.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not refresh Dance Tools.");
     }
   }, [loadDashboard, meId]);
 
@@ -1591,7 +1594,7 @@ function DashboardPageContent({
     try {
       await loadMovePracticeHistory(move.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load move detail.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not load move detail.");
     } finally {
       setLoadingMoveDetail(false);
     }
@@ -1675,7 +1678,7 @@ function DashboardPageContent({
       await loadMovePracticeHistory(activeMove.id);
       if (showPracticeFeed) await loadPracticeFeed();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Practice logged, but history could not refresh.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Practice logged, but history could not refresh.");
     } finally {
       setLoggingPractice(false);
     }
@@ -1859,7 +1862,7 @@ function DashboardPageContent({
         setGoalWarning("Goals schema is out of date. Run SQL migration: scripts/sql/2026-03-05_dashboard_goals_refine.sql");
         return;
       }
-      setGoalWarning(res.error.message);
+      setGoalWarning(toUserMessage(res.error.message));
       return;
     }
 
@@ -1893,7 +1896,7 @@ function DashboardPageContent({
     const res = await supabaseCompat.from("dance_goals_user").update(patch).eq("id", goalId).eq("user_id", meId);
     if (res.error) {
       setBusyGoalId(null);
-      setGoalWarning(res.error.message);
+      setGoalWarning(toUserMessage(res.error.message));
       return;
     }
 
@@ -3345,7 +3348,9 @@ function DashboardPageContent({
                           </button>
                           <button
                             type="button"
-                            onClick={() => void deleteGoal(goal)}
+                            onClick={async () => {
+                              if (await confirm({ title: "Delete this goal?", description: "This can't be undone." })) void deleteGoal(goal);
+                            }}
                             disabled={busyGoalId === goal.id}
                             className="rounded-lg border border-rose-300/35 bg-rose-300/10 px-2 py-1 text-[11px] font-semibold text-rose-100 disabled:opacity-50"
                           >
@@ -3413,7 +3418,9 @@ function DashboardPageContent({
                           </button>
                           <button
                             type="button"
-                            onClick={() => void deleteGoal(goal)}
+                            onClick={async () => {
+                              if (await confirm({ title: "Delete this goal?", description: "This can't be undone." })) void deleteGoal(goal);
+                            }}
                             disabled={busyGoalId === goal.id}
                             className="rounded-lg border border-rose-300/35 bg-rose-300/10 px-2.5 py-1 text-xs font-semibold text-rose-100 disabled:opacity-50"
                           >
@@ -3776,7 +3783,9 @@ function DashboardPageContent({
                                 ) : null}
                                 <button
                                   type="button"
-                                  onClick={() => void deleteDanceContact(contact)}
+                                  onClick={async () => {
+                                    if (await confirm({ title: "Remove this contact?", description: "Your notes about them are removed too.", confirmLabel: "Remove" })) void deleteDanceContact(contact);
+                                  }}
                                   className="rounded-lg border border-rose-300/30 bg-rose-400/10 px-2 py-1 text-[11px] font-semibold text-rose-100 hover:bg-rose-400/20"
                                 >
                                   Remove
@@ -3855,6 +3864,7 @@ function DashboardPageContent({
           setPendingLearnMove(null);
         }}
       />
+      {confirmDialog}
     </div>
   );
 }

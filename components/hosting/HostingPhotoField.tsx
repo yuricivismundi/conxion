@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import EventCoverCropDialog from "@/components/events/EventCoverCropDialog";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 /** Shrink to max 1600px JPEG before upload. */
 async function shrink(file: File): Promise<File> {
@@ -77,7 +78,7 @@ export default function HostingPhotoField() {
       setPhoto(json.url);
       setStatus("pending");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Photo upload failed.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Photo upload failed.");
     } finally {
       setUploading(false);
     }

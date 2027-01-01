@@ -1,5 +1,6 @@
 "use client";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
 /* eslint-disable @next/next/no-img-element */
 
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -9,6 +10,7 @@ import EventCoverCropDialog from "@/components/events/EventCoverCropDialog";
 import { PRIVATE_GROUP_CHAT_MODE_OPTIONS, type EventChatMode } from "@/lib/events/access";
 import { validateEventCoverSourceFile } from "@/lib/events/cover-upload";
 import { supabase } from "@/lib/supabase/client";
+import { revealOnMount } from "@/lib/ui/reveal";
 
 const MIN_TITLE_LENGTH = 8;
 const MAX_TITLE_LENGTH = 50;
@@ -91,7 +93,7 @@ function EditGroupForm() {
       validateEventCoverSourceFile(file);
       setPendingCoverFile(file);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Cover upload failed.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Cover upload failed.");
     }
   }
 
@@ -212,7 +214,7 @@ function EditGroupForm() {
       {deleteConfirmOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-[28px] border border-white/10 bg-[#0a0c13] p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-white">Delete group?</h3>
+            <h3 className="text-lg font-bold text-white">Delete {title.trim() ? `“${title.trim()}”` : "this group"}?</h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-400">
               This will permanently delete the group and archive its chat thread. This cannot be undone.
             </p>
@@ -240,7 +242,7 @@ function EditGroupForm() {
 
       <main className="mx-auto w-full max-w-[640px] px-4 pb-14 pt-7 sm:px-6">
         {error ? (
-          <div className="mb-4 rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
+          <div ref={revealOnMount} key={error} role="alert" className="mb-4 rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
             {error}
           </div>
         ) : null}
@@ -249,7 +251,7 @@ function EditGroupForm() {
           {/* Header row */}
           <div className="flex items-center justify-between px-5 py-4">
             <h1 className="text-xl font-bold text-white">Edit Group</h1>
-            <button
+            <button aria-label="Close"
               type="button"
               onClick={() => router.back()}
               className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-slate-300 hover:bg-white/20"

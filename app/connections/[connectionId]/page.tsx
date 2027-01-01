@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase/client";
 import { fetchVisibleConnections } from "@/lib/connections/read-model";
 import { cx } from "@/lib/cx";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 type SyncStatus = "pending" | "accepted" | "declined" | "cancelled" | "completed";
 type SyncType = "training" | "social_dancing" | "workshop";
@@ -235,7 +236,7 @@ export default function ConnectionDetailPage() {
       setChatText("");
       await loadData();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to send message.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Failed to send message.");
     } finally {
       setChatBusy(false);
     }
@@ -294,7 +295,7 @@ export default function ConnectionDetailPage() {
       setProposeNote("");
       await loadData();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to propose activity.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Failed to propose activity.");
     } finally {
       setProposeBusy(false);
     }
@@ -326,7 +327,7 @@ export default function ConnectionDetailPage() {
       setInfo(`Activity ${actionLabel}.`);
       await loadData();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Failed to update activity.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Failed to update activity.");
     } finally {
       setSyncBusyId(null);
     }
@@ -549,7 +550,7 @@ export default function ConnectionDetailPage() {
           <div className="w-full max-w-xl rounded-2xl border border-white/10 bg-[#0b1a1d] p-5">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-bold text-white">Propose Activity</h3>
-              <button type="button" onClick={() => setProposeOpen(false)} className="text-slate-400 hover:text-white">
+              <button aria-label="Close" type="button" onClick={() => setProposeOpen(false)} className="text-slate-400 hover:text-white">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>

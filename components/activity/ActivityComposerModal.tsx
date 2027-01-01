@@ -18,6 +18,8 @@ import {
 import { fetchPendingPairConflictDetails } from "@/lib/requests/pending-pair-client";
 import { fetchLinkedConnectionOptions, type LinkedMemberOption } from "@/lib/requests/linked-members";
 import { getPlanIdFromMeta, getPlanLimits } from "@/lib/billing/limits";
+import { toUserMessage } from "@/lib/errors/user-message";
+import { revealOnMount } from "@/lib/ui/reveal";
 
 type ActivityDraft = {
   activityType: ActivityType;
@@ -240,7 +242,7 @@ export default function ActivityComposerModal({
       onClose();
       onSent(resolvedThreadId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to send invite.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Failed to send invite.");
     } finally {
       setBusy(false);
     }
@@ -342,7 +344,7 @@ export default function ActivityComposerModal({
             />
           ) : null}
           {error ? (
-            <p className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300">{error}</p>
+            <p ref={revealOnMount} key={error} role="alert" className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300">{error}</p>
           ) : null}
 
           {/* Activity type grid */}

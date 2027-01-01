@@ -1,5 +1,6 @@
 "use client";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
@@ -31,6 +32,7 @@ import {
 import { validateEventCoverSourceFile } from "@/lib/events/cover-upload";
 import { buildOsmEmbedUrl, normalizeOsmGeocodeResult, type OsmGeocodeResult } from "@/lib/maps/osm";
 import { supabase } from "@/lib/supabase/client";
+import { revealOnMount } from "@/lib/ui/reveal";
 
 const CreateEventModal = dynamic(() => import("@/components/events/CreateEventModal"), { ssr: false });
 
@@ -357,7 +359,7 @@ function CreateEventForm() {
         }
       } catch (bootstrapError) {
         if (!cancelled) {
-          setError(bootstrapError instanceof Error ? bootstrapError.message : "Could not load event form.");
+          setError(bootstrapError instanceof Error ? toUserMessage(bootstrapError.message) : "Could not load event form.");
         }
       } finally {
         if (!cancelled) {
@@ -505,7 +507,7 @@ function CreateEventForm() {
       flyerUrlRef.current = null;
       setPendingCoverFile(file);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Cover upload failed.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Cover upload failed.");
     }
   }
 
@@ -869,7 +871,7 @@ function CreateEventForm() {
     } catch (lookupError) {
       setLocationResults([]);
       setSelectedLocation(null);
-      setLocationSearchFeedback(lookupError instanceof Error ? lookupError.message : "Could not locate this address.");
+      setLocationSearchFeedback(lookupError instanceof Error ? toUserMessage(lookupError.message) : "Could not locate this address.");
     } finally {
       setLocationSearchBusy(false);
     }
@@ -899,7 +901,7 @@ function CreateEventForm() {
         </header>
 
         {error ? (
-          <div className="mb-5">
+          <div ref={revealOnMount} key={error} role="alert" className="mb-5">
             <DismissibleBanner message={error} tone="error" onDismiss={() => setError(null)} />
           </div>
         ) : null}
@@ -1646,7 +1648,7 @@ function CreateEventForm() {
             {/* Header */}
             <div className="relative flex items-center justify-center border-b border-white/8 px-6 py-4">
               <h2 className="text-base font-bold text-white">Find a location</h2>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setLocationModalOpen(false)}
                 className="absolute right-4 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-white/8 text-white/60 transition hover:bg-white/14 hover:text-white"
@@ -1724,7 +1726,7 @@ function CreateEventForm() {
                 <div className="flex items-center gap-2 rounded-xl border border-[#0df2f2]/20 bg-[#0df2f2]/8 px-3 py-2">
                   <span className="material-symbols-outlined text-[16px] text-[#0df2f2]">check_circle</span>
                   <p className="truncate text-sm font-semibold text-[#0df2f2]/90">{locationModalSelected.displayName.split(",").slice(0, 3).join(",")}</p>
-                  <button type="button" onClick={() => { setLocationModalSelected(null); setLocationModalQuery(""); }} className="ml-auto shrink-0 text-white/30 hover:text-white">
+                  <button aria-label="Close" type="button" onClick={() => { setLocationModalSelected(null); setLocationModalQuery(""); }} className="ml-auto shrink-0 text-white/30 hover:text-white">
                     <span className="material-symbols-outlined text-[15px]">close</span>
                   </button>
                 </div>

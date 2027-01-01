@@ -184,7 +184,7 @@ export default function CreateGroupFromEventModal({
               </p>
             )}
           </div>
-          <button
+          <button aria-label="Close"
             type="button"
             onClick={onClose}
             className="flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-white/8 hover:text-white"

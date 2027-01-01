@@ -196,7 +196,7 @@ function GroupDetail() {
           const el = chatScrollRef.current;
           const isNearBottom = el ? el.scrollHeight - el.scrollTop - el.clientHeight < 180 : true;
           if (isNearBottom) {
-            setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+            setTimeout(() => { const box = chatScrollRef.current; box?.scrollTo({ top: box.scrollHeight, behavior: "smooth" }); }, 50);
           }
         }
       )
@@ -246,7 +246,7 @@ function GroupDetail() {
       const payload = data as { messageThreadId?: string } | string;
       const messageId = typeof payload === "string" ? payload : `local-${Date.now()}`;
       setMessages((prev) => [...prev, { id: messageId, senderId: meId ?? "", body, createdAt: new Date().toISOString() }]);
-      setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+      setTimeout(() => { const box = chatScrollRef.current; box?.scrollTo({ top: box.scrollHeight, behavior: "smooth" }); }, 50);
     } catch {
       setMsgBody(body);
       toast("Message not sent. Check your connection and try again.", "error");

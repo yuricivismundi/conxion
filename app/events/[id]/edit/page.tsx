@@ -1,5 +1,6 @@
 "use client";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
@@ -243,7 +244,7 @@ export default function EditEventPage() {
         setTicketsUrl(event.links.find((item) => item.type === "tickets")?.url ?? "");
       } catch (bootstrapError) {
         if (!cancelled) {
-          setError(bootstrapError instanceof Error ? bootstrapError.message : "Could not load event editor.");
+          setError(bootstrapError instanceof Error ? toUserMessage(bootstrapError.message) : "Could not load event editor.");
         }
       } finally {
         if (!cancelled) {
@@ -348,7 +349,7 @@ export default function EditEventPage() {
       validateEventCoverSourceFile(file);
       setPendingCoverFile(file);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Cover upload failed.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Cover upload failed.");
     }
   }
 

@@ -47,6 +47,7 @@ import ConfirmationDialog from "@/components/ConfirmationDialog";
 import { DismissibleBanner } from "@/components/DismissibleBanner";
 import { cx } from "@/lib/cx";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 function TabPanelLoading({ label: _label }: { label: string }) {
   return (
@@ -1149,7 +1150,7 @@ function EditMePage() {
         })();
       } catch (err: unknown) {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Could not load your profile.");
+        setError(err instanceof Error ? toUserMessage(err.message) : "Could not load your profile.");
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -1395,7 +1396,7 @@ function EditMePage() {
       setCropNaturalSize(naturalSize);
       setCropSource(dataUrl);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not prepare image.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not prepare image.");
     }
   }
 
@@ -1484,7 +1485,7 @@ function EditMePage() {
       if (nextLocalPreviewUrl) {
         URL.revokeObjectURL(nextLocalPreviewUrl);
       }
-      setCropError(err instanceof Error ? err.message : "Upload failed.");
+      setCropError(err instanceof Error ? toUserMessage(err.message) : "Upload failed.");
     } finally {
       setUploading(false);
     }
@@ -1556,7 +1557,7 @@ function EditMePage() {
       setSaveStage("idle");
       return true;
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not save profile.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not save profile.");
       setSaveStage("idle");
       setSaving(false);
       return false;
@@ -1985,7 +1986,7 @@ function EditMePage() {
                     <button type="button" onClick={() => void saveProfile("info")} disabled={saving || !isSectionDirty("info", { displayName, username, country, city, bio })} className="rounded-lg px-2.5 py-1 text-[12px] font-semibold text-[#0df2f2]/80 transition hover:bg-white/[0.05] disabled:opacity-35 disabled:cursor-not-allowed">Save</button>
                   </div>
                 ) : (
-                  <button
+                  <button aria-label="Edit"
                     type="button"
                     onClick={() => openSection("info", { displayName, username, country, city, bio })}
                     className="flex shrink-0 items-center justify-center rounded-lg p-1.5 text-white/40 transition hover:bg-white/[0.05] hover:text-white/70"
@@ -2400,7 +2401,7 @@ function EditMePage() {
                     <button type="button" onClick={() => void saveProfile("dance")} disabled={saving || !isSectionDirty("dance", { danceSkills })} className="rounded-lg px-2.5 py-1 text-[12px] font-semibold text-[#0df2f2]/80 transition hover:bg-white/[0.05] disabled:opacity-35 disabled:cursor-not-allowed">Save</button>
                   </div>
                 ) : (
-                  <button type="button" onClick={() => openSection("dance", { danceSkills })} className="flex items-center justify-center rounded-lg p-1.5 text-white/40 transition hover:bg-white/[0.05] hover:text-white/70">
+                  <button aria-label="Edit" type="button" onClick={() => openSection("dance", { danceSkills })} className="flex items-center justify-center rounded-lg p-1.5 text-white/40 transition hover:bg-white/[0.05] hover:text-white/70">
                     <span className="material-symbols-outlined text-[16px]">edit</span>
                   </button>
                 )}
@@ -2489,7 +2490,7 @@ function EditMePage() {
                     <button type="button" onClick={() => void saveProfile("roles")} disabled={saving || !isSectionDirty("roles", { roles, displayRole, interests, availability })} className="rounded-lg px-2.5 py-1 text-[12px] font-semibold text-[#0df2f2]/80 transition hover:bg-white/[0.05] disabled:opacity-35 disabled:cursor-not-allowed">Save</button>
                   </div>
                 ) : (
-                  <button type="button" onClick={() => openSection("roles", { roles, displayRole, interests, availability })} className="flex shrink-0 items-center justify-center rounded-lg p-1.5 text-white/40 transition hover:bg-white/[0.05] hover:text-white/70">
+                  <button aria-label="Edit" type="button" onClick={() => openSection("roles", { roles, displayRole, interests, availability })} className="flex shrink-0 items-center justify-center rounded-lg p-1.5 text-white/40 transition hover:bg-white/[0.05] hover:text-white/70">
                     <span className="material-symbols-outlined text-[16px]">edit</span>
                   </button>
                 )}
@@ -2593,7 +2594,7 @@ function EditMePage() {
                     <button type="button" onClick={() => void saveProfile("langs")} disabled={saving || !isSectionDirty("langs", { languages })} className="rounded-lg px-2.5 py-1 text-[12px] font-semibold text-[#0df2f2]/80 transition hover:bg-white/[0.05] disabled:opacity-35 disabled:cursor-not-allowed">Save</button>
                   </div>
                 ) : (
-                  <button type="button" onClick={() => openSection("langs", { languages })} className="flex shrink-0 items-center justify-center rounded-lg p-1.5 text-white/40 transition hover:bg-white/[0.05] hover:text-white/70">
+                  <button aria-label="Edit" type="button" onClick={() => openSection("langs", { languages })} className="flex shrink-0 items-center justify-center rounded-lg p-1.5 text-white/40 transition hover:bg-white/[0.05] hover:text-white/70">
                     <span className="material-symbols-outlined text-[16px]">edit</span>
                   </button>
                 )}

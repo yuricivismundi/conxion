@@ -18,6 +18,7 @@ import {
   TEACHER_INFO_KIND_LABELS,
 } from "@/lib/teacher-info/types";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 type EditableBlock = TeacherInfoBlock;
 
@@ -151,7 +152,7 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
         setBlocks(teacherBlocks);
       } catch (loadError) {
         if (!cancelled) {
-          setError(loadError instanceof Error ? loadError.message : "Could not load teacher info.");
+          setError(loadError instanceof Error ? toUserMessage(loadError.message) : "Could not load teacher info.");
         }
       } finally {
         if (!cancelled) {
@@ -243,7 +244,7 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
       }
       setInfo("Attachment uploaded.");
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "Could not upload attachment.");
+      setError(uploadError instanceof Error ? toUserMessage(uploadError.message) : "Could not upload attachment.");
     } finally {
       setUploadingTarget(null);
       if (target === "new" && newAttachmentInputRef.current) newAttachmentInputRef.current.value = "";
@@ -318,7 +319,7 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
       });
       setInfo("Teacher info profile saved.");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Could not save teacher info.");
+      setError(saveError instanceof Error ? toUserMessage(saveError.message) : "Could not save teacher info.");
     } finally {
       setSavingProfile(false);
     }
@@ -352,7 +353,7 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
       setInfo(next ? "Info requests on." : "Info requests off.");
     } catch (e) {
       setProfileConfig((c) => (c ? { ...c, isEnabled: !next } : c));
-      setError(e instanceof Error ? e.message : "Could not save.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Could not save.");
     } finally {
       setSavingProfile(false);
     }
@@ -410,7 +411,7 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
       setShowNewForm(false);
       setInfo("Template created.");
     } catch (createError) {
-      setError(createError instanceof Error ? createError.message : "Could not create the template.");
+      setError(createError instanceof Error ? toUserMessage(createError.message) : "Could not create the template.");
     } finally {
       setCreatingBlock(false);
     }
@@ -447,7 +448,7 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
       if (saveError) throw saveError;
       setInfo(`Saved "${block.title}".`);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Could not save the template.");
+      setError(saveError instanceof Error ? toUserMessage(saveError.message) : "Could not save the template.");
     } finally {
       setBusyBlockId(null);
     }
@@ -473,7 +474,7 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
       setDeleteConfirmBlockId((current) => (current === blockId ? null : current));
       setInfo("Template removed.");
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Could not remove the template.");
+      setError(deleteError instanceof Error ? toUserMessage(deleteError.message) : "Could not remove the template.");
     } finally {
       setBusyBlockId(null);
     }
@@ -501,7 +502,7 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
       );
       setInfo("Block order updated.");
     } catch (moveError) {
-      setError(moveError instanceof Error ? moveError.message : "Could not reorder blocks.");
+      setError(moveError instanceof Error ? toUserMessage(moveError.message) : "Could not reorder blocks.");
     } finally {
       setBusyBlockId(null);
     }

@@ -86,6 +86,8 @@ import { cx } from "@/lib/cx";
 import { getPlanIdFromMeta, getPlanLimits } from "@/lib/billing/limits";
 import { ADD_PHOTO_HREF, PHOTO_REQUIRED_CODE } from "@/lib/profile/photo-nudge";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
+import { formatDayRange } from "@/lib/dates/range";
 
 const PROFILE_REPORT_REASONS = [
   { value: "harassment", label: "Harassment, threats or hate" },
@@ -315,13 +317,7 @@ function formatMonthYear(value: string | null | undefined) {
 }
 
 function formatDateRange(start: string, end: string) {
-  const startDate = parseDate(start);
-  const endDate = parseDate(end);
-  if (!startDate || !endDate) return "Dates not set";
-
-  const startText = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(startDate);
-  const endText = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(endDate);
-  return `${startText} - ${endText}`;
+  return formatDayRange(start, end) || "Dates not set";
 }
 
 function formatRelativeTime(value: string | null | undefined) {
@@ -2380,7 +2376,7 @@ function MemberProfilePage() {
         })();
       } catch (err: unknown) {
         if (!canCommit()) return;
-        setError(err instanceof Error ? err.message : "Could not load this profile right now.");
+        setError(err instanceof Error ? toUserMessage(err.message) : "Could not load this profile right now.");
       } finally {
         if (canCommit() && !initialReady) setLoading(false);
       }
@@ -2413,7 +2409,7 @@ function MemberProfilePage() {
         await refreshPairConnectionState(meId);
         setInfoFeedback("Connection accepted.");
       } catch (err) {
-        setErrorFeedback(err instanceof Error ? err.message : "Failed to accept request.");
+        setErrorFeedback(err instanceof Error ? toUserMessage(err.message) : "Failed to accept request.");
       }
       setBusy(false);
       return;
@@ -2456,7 +2452,7 @@ function MemberProfilePage() {
       await refreshPairConnectionState(meId);
       setInfoFeedback("Connection request sent.");
     } catch (err) {
-      setErrorFeedback(err instanceof Error ? err.message : "Failed to send request.");
+      setErrorFeedback(err instanceof Error ? toUserMessage(err.message) : "Failed to send request.");
     }
 
     setBusy(false);
@@ -2472,7 +2468,7 @@ function MemberProfilePage() {
       await refreshPairConnectionState(meId);
       setInfoFeedback("Connection accepted.");
     } catch (err) {
-      setErrorFeedback(err instanceof Error ? err.message : "Failed to accept request.");
+      setErrorFeedback(err instanceof Error ? toUserMessage(err.message) : "Failed to accept request.");
     }
     setBusy(false);
   }
@@ -2487,7 +2483,7 @@ function MemberProfilePage() {
       await refreshPairConnectionState(meId);
       setInfoFeedback("Request declined.");
     } catch (err) {
-      setErrorFeedback(err instanceof Error ? err.message : "Failed to decline request.");
+      setErrorFeedback(err instanceof Error ? toUserMessage(err.message) : "Failed to decline request.");
     }
     setBusy(false);
   }
@@ -2502,7 +2498,7 @@ function MemberProfilePage() {
       await refreshPairConnectionState(meId);
       setInfoFeedback("Request cancelled.");
     } catch (err) {
-      setErrorFeedback(err instanceof Error ? err.message : "Failed to cancel request.");
+      setErrorFeedback(err instanceof Error ? toUserMessage(err.message) : "Failed to cancel request.");
     }
     setBusy(false);
   }
@@ -2521,7 +2517,7 @@ function MemberProfilePage() {
       setInfoFeedback("Member blocked.");
       router.replace("/connections");
     } catch (err) {
-      setErrorFeedback(err instanceof Error ? err.message : "Failed to block member.");
+      setErrorFeedback(err instanceof Error ? toUserMessage(err.message) : "Failed to block member.");
       setBusy(false);
       return;
     }
@@ -2547,7 +2543,7 @@ function MemberProfilePage() {
       setReportNote("");
       setInfoFeedback("Report submitted. Our moderation team will review it.");
     } catch (err) {
-      setErrorFeedback(err instanceof Error ? err.message : "Failed to submit report.");
+      setErrorFeedback(err instanceof Error ? toUserMessage(err.message) : "Failed to submit report.");
     }
     setBusy(false);
   }
@@ -2852,7 +2848,7 @@ function MemberProfilePage() {
                         className="inline-flex min-h-10 items-center justify-center rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 px-4 py-2.5 text-sm font-semibold text-[#06121a] hover:brightness-110 disabled:opacity-60">
                         Accept connection
                       </button>
-                      <button type="button" onClick={(e) => openActionMenu(e, "desktop", "below")}
+                      <button aria-label="More options" type="button" onClick={(e) => openActionMenu(e, "desktop", "below")}
                         aria-haspopup="menu" aria-expanded={actionMenu?.source === "desktop"}
                         className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white/60 hover:text-white">
                         <span className="material-symbols-outlined text-[20px]">more_horiz</span>
@@ -2947,7 +2943,7 @@ function MemberProfilePage() {
                       </button>
 
                       {/* ··· no container */}
-                      <button type="button" onClick={(e) => openActionMenu(e, "desktop", "below")}
+                      <button aria-label="More options" type="button" onClick={(e) => openActionMenu(e, "desktop", "below")}
                         aria-haspopup="menu" aria-expanded={actionMenu?.source === "desktop"}
                         className="flex h-9 w-9 items-center justify-center text-white/40 hover:text-white/80 transition">
                         <span className="material-symbols-outlined text-[21px]">more_horiz</span>
@@ -3924,7 +3920,7 @@ function MemberProfilePage() {
               className="relative w-full max-w-[960px] overflow-hidden rounded-3xl border border-white/15 bg-[#0b141a] p-3 shadow-[0_30px_90px_rgba(0,0,0,0.65)]"
               onClick={(event) => event.stopPropagation()}
             >
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setAvatarLightboxOpen(false)}
                 className="absolute right-4 top-4 z-10 rounded-full border border-white/20 bg-black/45 p-1.5 text-white/90 hover:bg-black/70"

@@ -54,6 +54,7 @@ import {
   type HostingSleepingArrangement,
 } from "@/lib/hosting/preferences";
 import { isPlaceholderAvatarUrl } from "@/lib/profile/photo-nudge";
+import { formatDayRange } from "@/lib/dates/range";
 
 const HOSTING_ACCEPTED_WARNING = "There is already an accepted hosting arrangement with this member.";
 
@@ -515,13 +516,6 @@ function normalizeLevelToUi(v: unknown): Level | null {
   return null;
 }
 
-function formatDateCompact(iso: string) {
-  const parsed = parseIsoDate(iso);
-  if (!parsed) return iso;
-  const d = new Date(parsed.y, parsed.m - 1, parsed.d);
-  return new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric" }).format(d).replace(" ", "-");
-}
-
 function pad2(v: number) {
   return v.toString().padStart(2, "0");
 }
@@ -576,7 +570,7 @@ function formatShortDate(iso: string) {
   const parsed = parseIsoDate(iso);
   if (!parsed) return iso;
   const d = new Date(parsed.y, parsed.m - 1, parsed.d);
-  return new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric" }).format(d);
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(d);
 }
 
 const MONTHS = [
@@ -3108,7 +3102,7 @@ function ConnectionsPageContent() {
               <span className="material-symbols-outlined absolute right-10 top-1/2 -translate-y-1/2 animate-spin text-[16px] text-white/30">progress_activity</span>
             )}
             {headerCitySearch && (
-              <button
+              <button aria-label="Close"
                 onClick={() => {
                   setHeaderCitySearch("");
                   setFilters((f) => ({ ...f, cities: [] }));
@@ -3993,7 +3987,7 @@ function ConnectionsPageContent() {
                             <span className="truncate">{t.destination_city}</span>
                           </p>
                           <p className="mt-0.5 truncate text-[11px] text-white/65">
-                            {formatDateCompact(t.start_date)} – {formatDateCompact(t.end_date)}
+                            {formatDayRange(t.start_date, t.end_date)}
                           </p>
                         </div>
                       </button>
@@ -4086,7 +4080,7 @@ function ConnectionsPageContent() {
                           <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/45 px-3 py-1.5 shadow-lg backdrop-blur-xl">
                             <MSIcon name="calendar_today" className="text-[14px] text-[#ff51fa]" />
                             <span className="text-[10px] font-bold uppercase tracking-widest text-white">
-                              {formatDateCompact(t.start_date)} – {formatDateCompact(t.end_date)}
+                              {formatDayRange(t.start_date, t.end_date)}
                             </span>
                           </div>
                         </div>
@@ -5119,7 +5113,7 @@ function ConnectionsPageContent() {
                     <p className="text-xs text-white/60">
                       {tripJoinModal.destinationCity ? <span className="font-semibold text-white/90">{tripJoinModal.destinationCity}</span> : null}
                       {tripJoinModal.destinationCountry ? <span className="text-white/40">, {tripJoinModal.destinationCountry}</span> : null}
-                      {tripJoinModal.startDate ? <span> · {formatDateCompact(tripJoinModal.startDate)}{tripJoinModal.endDate ? ` – ${formatDateCompact(tripJoinModal.endDate)}` : ""}</span> : null}
+                      {tripJoinModal.startDate ? <span> · {formatDayRange(tripJoinModal.startDate, tripJoinModal.endDate)}</span> : null}
                     </p>
                   </div>
                 </div>
@@ -5353,8 +5347,7 @@ function ConnectionsPageContent() {
                     <span className="material-symbols-outlined text-[14px] text-[#0df2f2] shrink-0">flight_land</span>
                     <p className="text-xs text-white/60">
                       {hostingModal.destinationCity ? <span className="font-semibold text-white/90">{hostingModal.destinationCity} · </span> : null}
-                      {formatDateCompact(hostingModal.arrivalDate)}
-                      {hostingModal.departureDate ? ` – ${formatDateCompact(hostingModal.departureDate)}` : ""}
+                      {formatDayRange(hostingModal.arrivalDate, hostingModal.departureDate)}
                     </p>
                   </div>
                 </div>

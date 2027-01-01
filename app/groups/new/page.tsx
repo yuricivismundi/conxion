@@ -1,5 +1,6 @@
 "use client";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
 /* eslint-disable @next/next/no-img-element */
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -17,6 +18,7 @@ import {
 import { PRIVATE_GROUP_CHAT_MODE_OPTIONS, type EventChatMode } from "@/lib/events/access";
 import { validateEventCoverSourceFile } from "@/lib/events/cover-upload";
 import { supabase } from "@/lib/supabase/client";
+import { revealOnMount } from "@/lib/ui/reveal";
 
 const MIN_TITLE_LENGTH = 8;
 const MAX_TITLE_LENGTH = 50;
@@ -92,7 +94,7 @@ function CreateGroupForm() {
           if (!cancelled && fetched.length > 0) setCountriesAll(fetched);
         }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Could not load form.");
+        if (!cancelled) setError(e instanceof Error ? toUserMessage(e.message) : "Could not load form.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -128,7 +130,7 @@ function CreateGroupForm() {
       validateEventCoverSourceFile(file);
       setPendingCoverFile(file);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Cover upload failed.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Cover upload failed.");
     }
   }
 
@@ -227,7 +229,7 @@ function CreateGroupForm() {
 
       <main className="mx-auto w-full max-w-[640px] px-4 pb-14 pt-7 sm:px-6">
         {error ? (
-          <div className="mb-4 rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
+          <div ref={revealOnMount} key={error} role="alert" className="mb-4 rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
             {error}
           </div>
         ) : null}
@@ -236,7 +238,7 @@ function CreateGroupForm() {
           {/* Header row */}
           <div className="flex items-center justify-between px-5 py-4">
             <h1 className="text-xl font-bold text-white">Create Group</h1>
-            <button
+            <button aria-label="Close"
               type="button"
               onClick={() => router.back()}
               className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-slate-300 hover:bg-white/20"

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 type ToastTone = "success" | "error" | "info";
 
@@ -83,7 +84,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const toast = useCallback((message: string, tone: ToastTone = "info") => {
     counterRef.current += 1;
     const id = `toast-${counterRef.current}`;
-    setToasts((prev) => [...prev.slice(-4), { id, message, tone }]);
+    setToasts((prev) => [...prev.slice(-4), { id, message: tone === "error" ? toUserMessage(message) : message, tone }]);
   }, []);
 
   return (

@@ -14,6 +14,7 @@ import { isPaymentVerified } from "@/lib/verification";
 import { getPlanIdFromMeta } from "@/lib/billing/limits";
 import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 /** Private mode isn't built yet (no visibility field on profiles), so the switch stays hidden. */
 const PRIVATE_MODE_AVAILABLE = false;
@@ -346,7 +347,7 @@ export default function AccountSettingsPage() {
       await callConnectionAction({ connId: connectionId, action: "unblock" });
       setBlockedMembers((prev) => prev.filter((item) => item.connectionId !== connectionId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not unblock member.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not unblock member.");
     } finally {
       setBusyBlockedConnectionId(null);
     }
@@ -367,7 +368,7 @@ export default function AccountSettingsPage() {
       if (err) throw err;
       setMe((prev) => prev ? { ...prev, canHost: enabled, hostingStatus: enabled ? (prev.hostingStatus === "inactive" ? "available" : prev.hostingStatus) : "inactive" } : prev);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update hosting visibility.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not update hosting visibility.");
     } finally {
       setBusyVisibility(null);
     }
@@ -384,7 +385,7 @@ export default function AccountSettingsPage() {
       if (err) throw err;
       setMe((prev) => prev ? { ...prev, teacherProfileEnabled: enabled } : prev);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update Dance Page visibility.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not update Dance Page visibility.");
     } finally {
       setBusyVisibility(null);
     }
@@ -408,7 +409,7 @@ export default function AccountSettingsPage() {
       }
       setMe((prev) => prev ? { ...prev, visibility: privateMode ? "private" : "public" } : prev);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update visibility.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not update visibility.");
     } finally {
       setBusyVisibility(null);
     }
@@ -441,7 +442,7 @@ export default function AccountSettingsPage() {
       await supabase.auth.signOut({ scope: "local" }).catch(() => null);
       window.location.replace("/auth?deleted=1");
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : "Could not delete your account.");
+      setDeleteError(err instanceof Error ? toUserMessage(err.message) : "Could not delete your account.");
       setDeletingAccount(false);
     }
   };
@@ -458,7 +459,7 @@ export default function AccountSettingsPage() {
       });
       router.replace("/auth?deactivated=1&mode=login");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not deactivate your account.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not deactivate your account.");
       setDeactivating(false);
     }
   };

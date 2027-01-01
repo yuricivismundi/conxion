@@ -20,6 +20,7 @@ import {
 } from "@/lib/country-city-client";
 import { TRAVEL_INTENT_REASON_OPTIONS, travelIntentReasonLabel } from "@/lib/trips/join-reasons";
 import { supabase } from "@/lib/supabase/client";
+import { formatDayRange } from "@/lib/dates/range";
 
 type TripRow = {
   id?: string;
@@ -76,13 +77,6 @@ function isTripLive(trip: { status: string; endDate: string }) {
   const now = new Date();
   const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   return trip.endDate.slice(0, 10) >= todayKey;
-}
-
-function formatDateCompact(value: string | null | undefined) {
-  if (!value) return "TBD";
-  const [year, month, day] = value.split("-").map((part) => Number.parseInt(part, 10));
-  if (!year || !month || !day) return value;
-  return `${day}.${month}.${year}`;
 }
 
 function isThisUtcMonth(value: string | null | undefined) {
@@ -587,7 +581,7 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
             <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 py-1.5 backdrop-blur-sm">
               <span className="material-symbols-outlined text-[13px] text-[#00F5FF]">calendar_month</span>
               <span className="text-[11px] font-bold tracking-wide text-white/90">
-                {formatDateCompact(trip.startDate)} – {formatDateCompact(trip.endDate)}
+                {formatDayRange(trip.startDate, trip.endDate) || "Dates to be set"}
               </span>
             </div>
           </div>

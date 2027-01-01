@@ -1,6 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { toUserMessage } from "@/lib/errors/user-message";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 
 type ConfirmationDialogProps = {
@@ -31,12 +33,27 @@ export default function ConfirmationDialog({
   error,
 }: ConfirmationDialogProps) {
   useBodyScrollLock(open);
+  const onCancelRef = useRef(onCancel);
+  useEffect(() => {
+    onCancelRef.current = onCancel;
+  });
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onCancelRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 px-4 py-4 backdrop-blur-sm sm:items-center sm:px-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-[1000] flex items-end justify-center bg-black/70 px-4 py-4 backdrop-blur-sm sm:items-center sm:px-6"
       data-testid="confirmation-dialog"
     >
       <div className="flex max-h-[calc(100dvh-1rem)] w-full max-w-md flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#121414] shadow-[0_30px_60px_rgba(0,0,0,0.45)] sm:max-h-[min(88dvh,640px)] sm:rounded-2xl">
@@ -58,7 +75,7 @@ export default function ConfirmationDialog({
           </div>
 
           {summary ? <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm text-white/75">{summary}</div> : null}
-          {error ? <div className="mt-3 text-xs text-red-300">{error}</div> : null}
+          {error ? <div className="mt-3 text-xs text-red-300">{toUserMessage(error)}</div> : null}
 
           <div className="mt-5 flex items-center justify-end gap-2">
             <button
@@ -86,6 +103,7 @@ export default function ConfirmationDialog({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

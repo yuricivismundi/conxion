@@ -6,6 +6,7 @@ import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import { fetchPendingPairConflict } from "@/lib/requests/pending-pair-client";
 import { supabase } from "@/lib/supabase/client";
 import type { ServiceInquiryKind } from "@/lib/service-inquiries/types";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 const PENDING_INQUIRY_KEY = "cx:pending-info-request";
 
@@ -221,7 +222,7 @@ export default function RequestInfoModal({
       handleClose();
       onSubmitted?.("Teaching inquiry sent.");
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Could not send the request.");
+      setError(submitError instanceof Error ? toUserMessage(submitError.message) : "Could not send the request.");
     } finally {
       setBusy(false);
     }

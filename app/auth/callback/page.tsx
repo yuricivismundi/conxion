@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { buildAccountReactivatedMetadata, getAccountDeactivatedAt } from "@/lib/auth/account-status";
 import { supabase } from "@/lib/supabase/client";
 import { takeReturnPath } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 const BRAND = {
   bg: "#060A10",
@@ -171,7 +172,7 @@ function AuthCallbackContent() {
         setRedirectPath(nextPath);
       } catch (err: unknown) {
         setMessage("Sign-in failed.");
-        setDetail(err instanceof Error ? err.message : "Could not complete sign-in. Please try again.");
+        setDetail(err instanceof Error ? toUserMessage(err.message) : "Could not complete sign-in. Please try again.");
       }
     })();
     /* eslint-enable react-hooks/set-state-in-effect */

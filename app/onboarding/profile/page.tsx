@@ -18,6 +18,7 @@ import { validateUsernameFormat } from "@/lib/username/validate";
 import { readOnboardingDraft, writeOnboardingDraft } from "@/lib/onboardingDraft";
 import { GENDER_OPTIONS, normalizeGender, type Gender } from "@/lib/profile/gender";
 import { supabase } from "@/lib/supabase/client";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 const CROP_FRAME_SIZE = 320;
 
@@ -362,7 +363,7 @@ export default function OnboardingProfilePage() {
       setCropNaturalSize(naturalSize);
       setCropSource(dataUrl);
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : "Could not prepare image.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Could not prepare image.");
     }
   }
 
@@ -396,7 +397,7 @@ export default function OnboardingProfilePage() {
       setCropError(null);
       writeOnboardingDraft({ avatarPath: uploadPayload.path ?? "", avatarStatus: "pending", avatarDataUrl: undefined });
     } catch (e: unknown) {
-      setCropError(e instanceof Error ? e.message : "Upload failed.");
+      setCropError(e instanceof Error ? toUserMessage(e.message) : "Upload failed.");
     } finally {
       setUploading(false);
     }

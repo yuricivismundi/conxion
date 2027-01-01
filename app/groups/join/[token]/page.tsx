@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Nav from "@/components/Nav";
 import { supabase } from "@/lib/supabase/client";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 export default function GroupJoinPage() {
   const params = useParams<{ token: string }>();
@@ -61,7 +62,7 @@ export default function GroupJoinPage() {
         }
       } catch (joinError) {
         if (!cancelled) {
-          setError(joinError instanceof Error ? joinError.message : "Could not join this group.");
+          setError(joinError instanceof Error ? toUserMessage(joinError.message) : "Could not join this group.");
         }
       }
     }

@@ -100,6 +100,7 @@ export default function ShareInquiryInfoModal({
                   <button
                     key={block.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => toggleBlock(block.id)}
                     className={[
                       "flex items-start gap-3 rounded-2xl border px-4 py-3 text-left transition-all duration-150",
@@ -109,6 +110,7 @@ export default function ShareInquiryInfoModal({
                     ].join(" ")}
                   >
                     <span
+                      aria-hidden="true"
                       className={[
                         "mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-[11px]",
                         selected

@@ -1,5 +1,6 @@
 "use client";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
@@ -127,6 +128,7 @@ function formatDateTime(value: string | null | undefined) {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    hourCycle: "h23",
   }).format(date);
 }
 
@@ -503,7 +505,7 @@ export default function AdminSpacePage() {
       setIsAdminDenied(false);
       setOverview(json.overview);
     } catch (nextError: unknown) {
-      setError(nextError instanceof Error ? nextError.message : "Failed to load admin overview.");
+      setError(nextError instanceof Error ? toUserMessage(nextError.message) : "Failed to load admin overview.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -668,7 +670,7 @@ export default function AdminSpacePage() {
       setMemberPage(0);
       setMemberSearchDone(true);
     } catch (err: unknown) {
-      setMemberSearchError(err instanceof Error ? err.message : "Search failed.");
+      setMemberSearchError(err instanceof Error ? toUserMessage(err.message) : "Search failed.");
     } finally {
       setMemberSearchLoading(false);
     }
@@ -754,7 +756,7 @@ export default function AdminSpacePage() {
       setMemberModeration(null);
       if (overview) void refreshOverview();
     } catch (err: unknown) {
-      setMemberModerationError(err instanceof Error ? err.message : "Action failed.");
+      setMemberModerationError(err instanceof Error ? toUserMessage(err.message) : "Action failed.");
     } finally {
       setMemberModerationBusy(false);
     }
@@ -812,7 +814,7 @@ export default function AdminSpacePage() {
       setModerationNoteByReportId((prev) => ({ ...prev, [reportId]: "" }));
       await refreshOverview();
     } catch (nextError: unknown) {
-      setActionError(nextError instanceof Error ? nextError.message : "Failed to update report.");
+      setActionError(nextError instanceof Error ? toUserMessage(nextError.message) : "Failed to update report.");
     } finally {
       setActionBusyReportId(null);
     }
@@ -867,7 +869,7 @@ export default function AdminSpacePage() {
       );
       await refreshOverview();
     } catch (nextError: unknown) {
-      setActionError(nextError instanceof Error ? nextError.message : "Failed to update event.");
+      setActionError(nextError instanceof Error ? toUserMessage(nextError.message) : "Failed to update event.");
     } finally {
       setEventActionBusyId(null);
     }
@@ -927,7 +929,7 @@ export default function AdminSpacePage() {
       );
       await refreshOverview();
     } catch (nextError: unknown) {
-      setActionError(nextError instanceof Error ? nextError.message : "Failed to run events maintenance.");
+      setActionError(nextError instanceof Error ? toUserMessage(nextError.message) : "Failed to run events maintenance.");
     } finally {
       setEventsOpsBusy(false);
     }
@@ -989,7 +991,7 @@ export default function AdminSpacePage() {
       setPhotoReviewMsg("");
       await refreshOverview();
     } catch (nextError: unknown) {
-      setActionError(nextError instanceof Error ? nextError.message : "Failed to moderate photo.");
+      setActionError(nextError instanceof Error ? toUserMessage(nextError.message) : "Failed to moderate photo.");
     } finally {
       setPhotoReviewBusy(false);
       setPhotoActionBusyId(null);

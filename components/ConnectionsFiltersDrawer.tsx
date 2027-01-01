@@ -198,7 +198,7 @@ function SearchCombobox({
           className="w-full min-h-[48px] rounded-xl border border-white/10 bg-[#121212] pl-9 pr-4 py-3 text-sm text-[#E0E0E0] outline-none focus:border-[#00F5FF]/60 focus:ring-1 focus:ring-[#00F5FF]/30 disabled:opacity-40 placeholder:text-white/30"
         />
         {query && (
-          <button
+          <button aria-label="Close"
             type="button"
             className="absolute right-3 text-white/30 hover:text-white/70"
             onClick={() => { setQuery(""); onSelect(""); setOpen(false); }}

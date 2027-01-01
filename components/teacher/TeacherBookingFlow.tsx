@@ -10,6 +10,7 @@ import {
   parseIsoDate,
   type TeacherBookingServiceType,
 } from "@/lib/teacher-bookings";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 export type TeacherBookingFlowVariant = "profile" | "chat" | "inline";
 
@@ -185,7 +186,7 @@ export default function TeacherBookingFlow({
         }
         applySlots(Array.isArray(result.slots) ? result.slots : [], preferredDate);
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Could not load booking availability.");
+        setError(loadError instanceof Error ? toUserMessage(loadError.message) : "Could not load booking availability.");
         applySlots([], "");
       } finally {
         if (!options?.quiet) setLoading(false);
@@ -394,7 +395,7 @@ export default function TeacherBookingFlow({
         setInfo("Booking request sent.");
       }
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Could not send booking request.");
+      setError(submitError instanceof Error ? toUserMessage(submitError.message) : "Could not send booking request.");
     } finally {
       setBusy(false);
     }
@@ -513,7 +514,7 @@ export default function TeacherBookingFlow({
         {/* Mobile: single-month carousel */}
         <div className="w-full min-w-0 max-w-full lg:hidden">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <button
+            <button aria-label="Previous"
               type="button"
               onClick={() => setMobileMonthIndex((i) => Math.max(0, i - 1))}
               disabled={mobileMonthIndex === 0}
@@ -522,7 +523,7 @@ export default function TeacherBookingFlow({
               <span className="material-symbols-outlined text-[18px]">chevron_left</span>
             </button>
             <span className="text-sm font-bold text-white">{calendarMonths[mobileMonthIndex]?.label}</span>
-            <button
+            <button aria-label="Next"
               type="button"
               onClick={() => setMobileMonthIndex((i) => Math.min(calendarMonths.length - 1, i + 1))}
               disabled={mobileMonthIndex === calendarMonths.length - 1}

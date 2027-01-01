@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase/client";
 import { rememberReturnPath, takeReturnPath } from "@/lib/auth/return-path";
 import { isAppleDevice, useIsNativeApp } from "@/lib/native-app";
 import { NATIVE_GOOGLE_SIGN_IN_READY, nativeSignIn } from "@/lib/native/auth";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 /** Set NEXT_PUBLIC_APPLE_SIGNIN_ENABLED=true once the Apple provider is configured in Supabase. */
 const APPLE_SIGN_IN_ENABLED = process.env.NEXT_PUBLIC_APPLE_SIGNIN_ENABLED === "true";
@@ -237,7 +238,7 @@ function AuthPageContent() {
         if (cancelled) return;
         setExistingSession(null);
         setSessionChecking(false);
-        setError(err instanceof Error ? err.message : "Could not verify current session.");
+        setError(err instanceof Error ? toUserMessage(err.message) : "Could not verify current session.");
       }
     })();
 
@@ -259,7 +260,7 @@ function AuthPageContent() {
       setResendIn(30);
       setEmail("");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not switch account.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not switch account.");
     } finally {
       setLoading(false);
     }

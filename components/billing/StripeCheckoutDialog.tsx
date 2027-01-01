@@ -6,6 +6,7 @@ import { loadStripe, type StripeExpressCheckoutElementConfirmEvent } from "@stri
 import { CheckoutElementsProvider, ExpressCheckoutElement, PaymentElement, useCheckout } from "@stripe/react-stripe-js/checkout";
 import { normalizeStripeEnvValue } from "@/lib/billing/stripe-env";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 export type StripeCheckoutDialogLoadResult =
   | {
@@ -89,14 +90,14 @@ function StripeCheckoutPanel({
       });
 
       if (result.type === "error") {
-        setSubmitError(result.error.message);
+        setSubmitError(toUserMessage(result.error.message));
         return;
       }
 
       onClose();
       window.location.assign(successDestination);
     } catch (error: unknown) {
-      setSubmitError(error instanceof Error ? error.message : "Could not confirm checkout.");
+      setSubmitError(error instanceof Error ? toUserMessage(error.message) : "Could not confirm checkout.");
     } finally {
       setSubmitting(false);
     }

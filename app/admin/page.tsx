@@ -7,6 +7,7 @@ import { VERIFIED_VIA_PAYMENT_LABEL } from "@/lib/verification";
 import Nav from "@/components/Nav";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { signInHref } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 type DanceSkill = { level?: string; verified?: boolean };
 type DanceSkills = Record<string, DanceSkill>;
@@ -152,7 +153,7 @@ export default function AdminPage() {
         .maybeSingle();
 
       if (adminErr) {
-        setAuthErr(adminErr.message);
+        setAuthErr(toUserMessage(adminErr.message));
         setLoading(false);
         return;
       }

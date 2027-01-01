@@ -9,6 +9,7 @@ import { parseImportText, IMPORT_DEFAULTS } from "@/lib/events/bulk-import";
 import { COLLECTOR_CITIES } from "@/lib/events/collector/sources";
 import { flyerToCover, type FlyerCoverInfo } from "@/lib/events/flyer-cover";
 import { supabase } from "@/lib/supabase/client";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 type QueueItem = { id: string; cityKey: string; cityLabel: string; title: string; date: string; row: Record<string, unknown> };
 
@@ -96,7 +97,7 @@ export default function AdminEventImportPage() {
       setQueueError(null);
       setQueue(json.items ?? []);
     } catch (e) {
-      setQueueError(e instanceof Error ? e.message : "Couldn't load the review list.");
+      setQueueError(e instanceof Error ? toUserMessage(e.message) : "Couldn't load the review list.");
       setQueue([]);
     }
   }
@@ -184,7 +185,7 @@ export default function AdminEventImportPage() {
         `${json.city}: ${(json.rows?.length ?? 0) - (json.flyerUpdates ?? 0)} new events to review${json.flyerUpdates ? `, ${json.flyerUpdates} flyers for events already on ConXion` : ""}, ${json.alreadyOnConxion ?? 0} already on ConXion. Cost about $${json.estimatedCostUsd ?? 0}. Check each row below, delete what's wrong, then import.`
       );
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Collector failed.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Collector failed.");
     } finally {
       setCollecting(false);
     }
@@ -313,7 +314,7 @@ export default function AdminEventImportPage() {
         void loadQueue();
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Import failed.");
+      setError(e instanceof Error ? toUserMessage(e.message) : "Import failed.");
     } finally {
       setBusy(false);
       setProgress(null);

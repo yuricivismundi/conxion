@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import {
+  createCloudflareStreamClip,
+  deleteCloudflareStreamVideo,
   getCloudflareStreamVideo,
   getCloudflareStreamError,
   mapCloudflareStreamStatus,
@@ -30,6 +32,69 @@ export async function POST(req: Request) {
     const streamUid = media.streamUid;
     if (!streamUid) {
       return NextResponse.json({ ok: false, error: "No Cloudflare Stream UID for this item." }, { status: 400 });
+    }
+
+    // Still waiting for the clip: stream_uid is the untrimmed source. Never mark that ready (it would play
+    // the whole upload); cut the clip once the source is ready, as the webhook does.
+    if (media.clipStartSec !== null && media.clipEndSec !== null && media.sourceStreamUid === streamUid) {
+      const source = await getCloudflareStreamVideo(streamUid);
+      const sourceStatus = mapCloudflareStreamStatus(source);
+      const clipLength = media.clipEndSec - media.clipStartSec;
+      if (sourceStatus === "failed") {
+        await auth.serviceClient
+          .from("profile_media")
+          .update({ status: "failed", playback_url: null, duration_sec: clipLength } as never)
+          .eq("id", mediaId)
+          .eq("user_id", auth.userId);
+        return NextResponse.json({
+          ok: true,
+          status: "failed",
+          playbackUrl: null,
+          thumbnailUrl: source.thumbnail ?? null,
+          error: getCloudflareStreamError(source) ?? "Processing failed.",
+        });
+      }
+      if (sourceStatus === "ready" && source.readyToStream === true) {
+        const clip = await createCloudflareStreamClip({
+          userId: auth.userId,
+          sourceUid: streamUid,
+          startTimeSeconds: media.clipStartSec,
+          endTimeSeconds: media.clipEndSec,
+          meta: {
+            userId: auth.userId,
+            scope: "profile_media",
+            mediaId,
+            sourceStreamUid: streamUid,
+            clipStartSec: String(media.clipStartSec),
+            clipEndSec: String(media.clipEndSec),
+          },
+        });
+        // Only if the row still points at the source: if the webhook cut a clip first, drop this one.
+        const claim = await auth.serviceClient
+          .from("profile_media")
+          .update({
+            status: "processing",
+            stream_uid: clip.uid,
+            source_stream_uid: streamUid,
+            playback_url: null,
+            thumbnail_url: source.thumbnail ?? clip.thumbnail ?? media.thumbnailUrl ?? null,
+            duration_sec: clipLength,
+          } as never)
+          .eq("id", mediaId)
+          .eq("user_id", auth.userId)
+          .eq("stream_uid", streamUid)
+          .select("id");
+        if (claim.error || !(claim.data as unknown[] | null)?.length) {
+          await deleteCloudflareStreamVideo(clip.uid).catch(() => undefined);
+        }
+      }
+      return NextResponse.json({
+        ok: true,
+        status: "processing",
+        playbackUrl: null,
+        thumbnailUrl: source.thumbnail ?? null,
+        error: null,
+      });
     }
 
     // Ping Cloudflare directly for the latest status

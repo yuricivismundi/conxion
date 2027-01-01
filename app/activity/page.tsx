@@ -3,7 +3,7 @@
 import { EARLY_ACCESS_ENABLED, paidUpgradeHint } from "@/lib/billing/early-access";
 import MyClassesStrip from "@/components/teacher/MyClassesStrip";
 import Link from "next/link";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import PullToRefreshIndicator from "@/components/PullToRefreshIndicator";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -26,6 +26,7 @@ import { supabase } from "@/lib/supabase/client";
 import { travelIntentReasonLabel } from "@/lib/trips/join-reasons";
 import { batchFetchProfiles } from "@/lib/profiles/batch-fetch";
 import { cx } from "@/lib/cx";
+import { formatDay } from "@/lib/dates/range";
 
 type ActivityTab = "events" | "trips" | "groups" | "hosting";
 type GroupFilter = "all" | "admin" | "member";
@@ -119,6 +120,7 @@ function normalizeActivityTab(value: string | null): ActivityTab {
 
 function formatDate(value: string | null | undefined) {
   if (!value) return "TBD";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDay(value) || value;
   const parsed = new Date(value);
   if (!Number.isNaN(parsed.getTime())) {
     return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(parsed);
@@ -305,9 +307,9 @@ function ActivityPageContent() {
   const compactCreateOnPhone = activeTab === "trips" || activeTab === "groups";
 
   // Reset when tab changes so the button isn't locked prematurely
-  const prevTab = useRef(activeTab);
-  if (prevTab.current !== activeTab) {
-    prevTab.current = activeTab;
+  const [prevTab, setPrevTab] = useState(activeTab);
+  if (prevTab !== activeTab) {
+    setPrevTab(activeTab);
     setCanCreateAction(null);
   }
 
@@ -1374,7 +1376,7 @@ function HostingRequestList({
 
           {totalPages > 1 ? (
             <div className="mt-4 flex items-center justify-center gap-2">
-              <button
+              <button aria-label="Previous"
                 type="button"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
@@ -1385,7 +1387,7 @@ function HostingRequestList({
               <span className="text-xs text-white/45">
                 {page + 1} / {totalPages}
               </span>
-              <button
+              <button aria-label="Next"
                 type="button"
                 onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
                 disabled={page === totalPages - 1}

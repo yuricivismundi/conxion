@@ -1,4 +1,5 @@
 import type { AppEmailKind, AppEmailParams, EmailCopy } from "@/lib/email/types";
+import { eventCoverTimeZone } from "@/lib/events/generated-cover";
 
 export type TripSummary = {
   city: string;
@@ -45,7 +46,7 @@ function formatDateBadge(value: string | null | undefined) {
   return `${day}-${month}`;
 }
 
-function formatDateTime(value: string | null | undefined) {
+function formatDateTime(value: string | null | undefined, timeZone?: string | null) {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
@@ -55,6 +56,8 @@ function formatDateTime(value: string | null | undefined) {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: timeZone ?? undefined,
   }).format(date);
 }
 
@@ -198,7 +201,7 @@ export function buildEmailCopy(params: {
     params.hosting && (params.hosting.arrivalDate || params.hosting.departureDate)
       ? [formatDate(params.hosting.arrivalDate), formatDate(params.hosting.departureDate)].filter(Boolean).join(" to ")
       : null;
-  const eventStart = formatDateTime(params.event?.startsAt);
+  const eventStart = formatDateTime(params.event?.startsAt, eventCoverTimeZone(params.event?.country));
   const syncStart = formatDateTime(params.sync?.scheduledAt);
   const unreadCount = Math.max(0, Math.round(params.unreadCount ?? 0));
   const supportStatus = formatSupportStatusLabel(params.supportStatus);

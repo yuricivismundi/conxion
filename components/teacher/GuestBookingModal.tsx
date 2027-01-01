@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 type Props = {
   open: boolean;
@@ -65,7 +66,7 @@ export default function GuestBookingModal({ open, teacherUserId, teacherName, te
       if (!res.ok || !result?.ok) throw new Error(result?.error ?? "Could not send request. Please try again.");
       setStep("sent");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+      setErrorMsg(err instanceof Error ? toUserMessage(err.message) : "Something went wrong. Please try again.");
       setStep("error");
     } finally {
       setBusy(false);
@@ -131,7 +132,7 @@ export default function GuestBookingModal({ open, teacherUserId, teacherName, te
                   placeholder="your@email.com"
                   className="h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm text-white outline-none placeholder:text-white/25 focus:border-[#0df2f2]/40 focus:ring-1 focus:ring-[#0df2f2]/20"
                 />
-                <p className="text-[11px] text-white/30">We'll send a magic link to confirm your booking.</p>
+                <p className="text-[11px] text-white/30">We&apos;ll send a magic link to confirm your booking.</p>
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -190,9 +191,9 @@ export default function GuestBookingModal({ open, teacherUserId, teacherName, te
               </div>
               <h3 className="text-[18px] font-bold text-white">Check your inbox!</h3>
               <p className="text-sm text-white/50 max-w-[320px]">
-                We've sent a confirmation link to <strong className="text-white">{email}</strong>. Click it to verify your email and complete the booking with {teacherName}.
+                We&apos;ve sent a confirmation link to <strong className="text-white">{email}</strong>. Click it to verify your email and complete the booking with {teacherName}.
               </p>
-              <p className="text-[11px] text-white/30">The link expires in 48 hours. Check your spam folder if you don't see it.</p>
+              <p className="text-[11px] text-white/30">The link expires in 48 hours. Check your spam folder if you don&apos;t see it.</p>
               <button
                 type="button"
                 onClick={handleClose}

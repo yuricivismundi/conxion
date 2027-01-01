@@ -6,6 +6,7 @@ import Nav from "@/components/Nav";
 import { getBillingAccountState } from "@/lib/billing/account-state";
 import { getFreshUser, supabase } from "@/lib/supabase/client";
 import { appendQueryParam, sanitizeReturnTo } from "@/lib/verification";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 type BillingCompleteState = "checking" | "active" | "pending" | "error";
 
@@ -97,7 +98,7 @@ function BillingCompleteContent() {
       } catch (completionError: unknown) {
         if (!active) return;
         setState("error");
-        setError(completionError instanceof Error ? completionError.message : "Could not confirm your Plus upgrade.");
+        setError(completionError instanceof Error ? toUserMessage(completionError.message) : "Could not confirm your Plus upgrade.");
       }
     }
 

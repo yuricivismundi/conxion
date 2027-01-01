@@ -13,6 +13,7 @@ import {
   isTimeRangeValid,
   type TeacherBookingStatus,
 } from "@/lib/teacher-bookings";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 const REPEAT_OPTIONS = [
   { label: "No repeat — one slot only", value: 0 },
@@ -236,7 +237,7 @@ export default function TeacherBookingsManager({ teacherUserId, teacherName }: P
         setStudentNames({});
       }
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Could not load bookings.");
+      setError(loadError instanceof Error ? toUserMessage(loadError.message) : "Could not load bookings.");
     } finally {
       setLoading(false);
     }
@@ -285,7 +286,7 @@ export default function TeacherBookingsManager({ teacherUserId, teacherName }: P
       setInfo(draftRepeatMonths > 0 ? "Weekly private class slots added." : "Private class slot added.");
       await loadData();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Could not add availability.");
+      setError(saveError instanceof Error ? toUserMessage(saveError.message) : "Could not add availability.");
     } finally {
       setSaving(false);
     }
@@ -305,7 +306,7 @@ export default function TeacherBookingsManager({ teacherUserId, teacherName }: P
       setInfo("Availability removed.");
       await loadData();
     } catch (updateError) {
-      setError(updateError instanceof Error ? updateError.message : "Could not update availability.");
+      setError(updateError instanceof Error ? toUserMessage(updateError.message) : "Could not update availability.");
     } finally {
       setSaving(false);
     }
@@ -330,7 +331,7 @@ export default function TeacherBookingsManager({ teacherUserId, teacherName }: P
       setInfo("Booking cancelled.");
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not cancel booking.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not cancel booking.");
     } finally {
       setRespondingId(null);
     }
@@ -368,7 +369,7 @@ export default function TeacherBookingsManager({ teacherUserId, teacherName }: P
       setInfo(action === "accept" ? "Booking accepted." : "Booking declined.");
       await loadData();
     } catch (respondError) {
-      setError(respondError instanceof Error ? respondError.message : "Could not update booking.");
+      setError(respondError instanceof Error ? toUserMessage(respondError.message) : "Could not update booking.");
     } finally {
       setRespondingId(null);
     }

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { resolveClientPublicAppUrl } from "@/lib/public-app-url";
 import { supabase } from "@/lib/supabase/client";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 const BRAND = {
   bg: "#060A10",
@@ -46,7 +47,7 @@ export default function AuthRecoveryPage() {
       if (response.error) throw new Error(response.error.message);
       setSentTo(normalized);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not send recovery link.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not send recovery link.");
     } finally {
       setLoading(false);
     }

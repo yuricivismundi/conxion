@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { readOnboardingDraft, writeOnboardingDraft } from "@/lib/onboardingDraft";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 const BRAND = {
   bg: "#060A10",
@@ -71,7 +72,7 @@ export default function OnboardingAgePage() {
       }
       throw lastErr || new Error("Failed to confirm age after 3 attempts");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not confirm age.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not confirm age.");
     } finally {
       setLoading(false);
     }

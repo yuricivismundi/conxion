@@ -41,6 +41,7 @@ import {
 import { canPostToEventThread, eventAccessTypeShortLabel, eventThreadTabLabel, isEventDiscoverable } from "@/lib/events/access";
 import { cx } from "@/lib/cx";
 import { SUPPORT_EMAIL } from "@/lib/community";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 type EventAction = "join" | "request" | "cancel_request" | "leave" | "interested" | "not_interested";
 type EventResponseState = "interested" | "going" | "waitlist" | "request_sent";
@@ -700,7 +701,7 @@ export default function EventDetailsPage() {
       perfMark("all");
     } catch (loadError) {
       if (isStale()) return;
-      setError(loadError instanceof Error ? loadError.message : "Could not load event.");
+      setError(loadError instanceof Error ? toUserMessage(loadError.message) : "Could not load event.");
     } finally {
       if (!isStale()) {
         setLoading(false);
@@ -1243,7 +1244,7 @@ export default function EventDetailsPage() {
       setInviteMonthlyUsed((n) => n + 1);
       toast(`Invite sent to ${connection.displayName}. They'll see it in their Events inbox.`, "success");
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Could not send invite.");
+      setActionError(error instanceof Error ? toUserMessage(error.message) : "Could not send invite.");
     } finally {
       setInviteBusyUserId(null);
     }
@@ -1616,6 +1617,7 @@ export default function EventDetailsPage() {
                     <div className="relative">
                       <button
                         ref={shareBtnRef}
+                        aria-label="Share"
                         type="button"
                         onClick={() => {
                           setResponseMenuOpen(false);
@@ -2140,7 +2142,7 @@ export default function EventDetailsPage() {
                             placeholder="Write a message…"
                             className="flex-1 resize-none rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/40 focus:outline-none"
                           />
-                          <button
+                          <button aria-label="Send"
                             type="button"
                             onClick={() => void sendDiscussionMessage()}
                             disabled={!discussionBody.trim() || discussionSending}
@@ -2750,7 +2752,7 @@ export default function EventDetailsPage() {
                         </div>
                       ) : null}
                     </div>
-                    <button type="button" onClick={() => setReviewsModalOpen(false)}
+                    <button aria-label="Close" type="button" onClick={() => setReviewsModalOpen(false)}
                       className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07] text-white/60 hover:text-white transition">
                       <span className="material-symbols-outlined text-[18px]">close</span>
                     </button>
@@ -3061,7 +3063,7 @@ export default function EventDetailsPage() {
                       autoFocus
                     />
                     {inviteSearch ? (
-                      <button type="button" onClick={() => setInviteSearch("")} className="text-slate-400 hover:text-white">
+                      <button aria-label="Close" type="button" onClick={() => setInviteSearch("")} className="text-slate-400 hover:text-white">
                         <span className="material-symbols-outlined text-[16px]">close</span>
                       </button>
                     ) : null}

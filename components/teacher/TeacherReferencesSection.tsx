@@ -58,7 +58,7 @@ export default function TeacherReferencesSection({ references, isOwner, teacherU
           )}
           {(canScrollLeft || canScrollRight) && (
             <div className="flex items-center gap-1">
-              <button
+              <button aria-label="Previous"
                 type="button"
                 onClick={() => scroll("left")}
                 disabled={!canScrollLeft}
@@ -66,7 +66,7 @@ export default function TeacherReferencesSection({ references, isOwner, teacherU
               >
                 <span className="material-symbols-outlined text-[16px]">chevron_left</span>
               </button>
-              <button
+              <button aria-label="Next"
                 type="button"
                 onClick={() => scroll("right")}
                 disabled={!canScrollRight}

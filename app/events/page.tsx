@@ -1,3 +1,4 @@
+import { toUserMessage } from "@/lib/errors/user-message";
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
@@ -1064,7 +1065,7 @@ function EventsExplorePageContent() {
         else setActionInfo("Marked as interested.");
 
       } catch (error) {
-        setActionError(error instanceof Error ? error.message : "Could not update response.");
+        setActionError(error instanceof Error ? toUserMessage(error.message) : "Could not update response.");
       } finally {
         setResponseBusyEventId(null);
       }
@@ -1616,7 +1617,7 @@ function EventsExplorePageContent() {
                       <span className="flex-1 truncate text-sm font-semibold text-cyan-100">
                         {effectiveCityFilter !== "all" ? `${effectiveCityFilter}, ${countryFilter}` : countryFilter}
                       </span>
-                      <button
+                      <button aria-label="Close"
                         type="button"
                         onClick={() => { setCountryFilter("all"); setCityFilter("all"); setLocationQuery(""); }}
                         className="text-white/40 hover:text-white"

@@ -1,3 +1,4 @@
+import { toUserMessage } from "@/lib/errors/user-message";
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
@@ -15,6 +16,7 @@ import type { MapboxPlaceResult } from "@/lib/maps/mapbox";
 import { CalendarPicker, TimePickerDropdown } from "@/components/ui/DateTimePicker";
 import { supabase } from "@/lib/supabase/client";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
+import { revealOnMount } from "@/lib/ui/reveal";
 
 const MIN_TITLE_LENGTH = 8;
 const MAX_TITLE_LENGTH = 120;
@@ -464,7 +466,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
         setCoverFile(null);
       } catch (e) {
         setSubmitting(false);
-        setError(e instanceof Error ? e.message : "Cover upload failed.");
+        setError(e instanceof Error ? toUserMessage(e.message) : "Cover upload failed.");
         return;
       }
     }
@@ -585,7 +587,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                   {eventsThisMonth}/2 monthly events
                 </span>
               )}
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={onClose}
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-white/8 text-white/60 transition hover:bg-white/14 hover:text-white"
@@ -608,7 +610,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                 validateEventCoverSourceFile(file);
                 setCoverFile(file);
                 setCoverUrl(""); // clear any previously uploaded URL
-              } catch (err) { setError(err instanceof Error ? err.message : "Invalid file."); }
+              } catch (err) { setError(err instanceof Error ? toUserMessage(err.message) : "Invalid file."); }
               e.currentTarget.value = "";
             }}
           />
@@ -705,7 +707,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
             ) : null}
             <div className={`space-y-4 p-5 ${loadingEdit ? "hidden" : ""}`}>
               {error ? (
-                <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+                <div ref={revealOnMount} key={error} role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
                   {error}
                   <button type="button" onClick={() => setError(null)} className="ml-2 underline">dismiss</button>
                 </div>
@@ -1183,7 +1185,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                                             <span className="material-symbols-outlined text-[12px] opacity-60">edit_calendar</span>
                                             {label}
                                           </button>
-                                          <button
+                                          <button aria-label="Close"
                                             type="button"
                                             onClick={() => {
                                               setOccurrenceOverrides((prev) => ({ ...prev, [originalKey]: null }));
@@ -1241,11 +1243,11 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                               : "No dates selected"}
                           </p>
                         </div>
-                        <button type="button" onClick={() => setCalendarOpen(true)}
+                        <button aria-label="Edit" type="button" onClick={() => setCalendarOpen(true)}
                           className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 hover:bg-white/10 hover:text-white transition">
                           <span className="material-symbols-outlined text-[16px]">edit</span>
                         </button>
-                        <button type="button" onClick={() => setScheduledDates([])}
+                        <button aria-label="Delete" type="button" onClick={() => setScheduledDates([])}
                           className="flex h-7 w-7 items-center justify-center rounded-lg text-white/40 hover:bg-white/10 hover:text-rose-400 transition">
                           <span className="material-symbols-outlined text-[16px]">delete</span>
                         </button>
@@ -1285,7 +1287,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
           {isEditMode && confirmDelete ? (
             <div className="shrink-0 space-y-3 border-t border-white/8 px-5 py-3.5">
               <p className="text-sm text-white">
-                Delete this event for everyone? Guests will no longer see it. This can&apos;t be undone.
+                Delete {title.trim() ? <strong>“{title.trim()}”</strong> : "this event"} for everyone? Guests will no longer see it. This can&apos;t be undone.
               </p>
               {deleteError ? <p className="text-sm text-rose-300">{deleteError}</p> : null}
               <div className="flex justify-end gap-2">

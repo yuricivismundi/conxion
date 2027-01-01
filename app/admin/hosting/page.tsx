@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { useConfirm } from "@/components/useConfirm";
 
 type Item = {
   user_id: string;
@@ -15,6 +16,7 @@ type Item = {
 };
 
 export default function AdminHostingPhotosPage() {
+  const { confirm, confirmDialog } = useConfirm();
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -96,7 +98,7 @@ export default function AdminHostingPhotosPage() {
                   type="button"
                   disabled={busy === item.user_id}
                   onClick={() => {
-                    if (window.confirm("Remove the photo and take this person out of Hosts?")) void act(item.user_id, "delist");
+                    void confirm({ title: "Remove the photo and take this person out of Hosts?", confirmLabel: "Remove" }).then((ok) => { if (ok) void act(item.user_id, "delist"); });
                   }}
                   className="rounded-full bg-rose-500/80 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                 >
@@ -107,6 +109,7 @@ export default function AdminHostingPhotosPage() {
           </div>
         ))}
       </div>
+      {confirmDialog}
     </main>
   );
 }

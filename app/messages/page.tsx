@@ -81,6 +81,8 @@ import {
 import { DismissibleBanner } from "@/components/DismissibleBanner";
 import { formatShortDate as formatBookingShortDate, formatShortTime as formatBookingShortTime } from "@/lib/teacher-bookings";
 import { signInHref } from "@/lib/auth/return-path";
+import ConfirmationDialog from "@/components/ConfirmationDialog";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 type ThreadKind = "connection" | "trip" | "direct" | "event" | "group";
 type FilterTab = "all" | "active" | "pending" | "archived" | "created" | "past";
@@ -588,7 +590,9 @@ function formatRelative(iso?: string) {
 function formatDateShort(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(date);
+  // "2027-02-10" parses as UTC midnight; formatting it in local time showed Feb 9 west of UTC.
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", ...(dateOnly ? { timeZone: "UTC" } : {}) }).format(date);
 }
 
 function formatActivityDateTime(iso?: string) {
@@ -1803,7 +1807,7 @@ function MessagesPageContent() {
   const [activeLastReadAt, setActiveLastReadAt] = useState<string | null>(null);
   const [activePeerLastReadAt, setActivePeerLastReadAt] = useState<string | null>(null);
   const [openMessageMenuId, setOpenMessageMenuId] = useState<string | null>(null);
-  const [messageMenuAnchor, setMessageMenuAnchor] = useState<{ x: number; y: number } | null>(null);
+  const [messageMenuAnchor, setMessageMenuAnchor] = useState<{ x: number; y: number; bottom: number } | null>(null);
   const [openThreadRowMenuId, setOpenThreadRowMenuId] = useState<string | null>(null);
   const [archiveToContinueOpen, setArchiveToContinueOpen] = useState(false);
   const [requestActionBusyId, setRequestActionBusyId] = useState<string | null>(null);
@@ -1831,6 +1835,7 @@ function MessagesPageContent() {
   const [firstMessageBody, setFirstMessageBody] = useState("");
   const [pendingAutoActivateToken, setPendingAutoActivateToken] = useState<string | null>(null);
   const [cancelConfirmContext, setCancelConfirmContext] = useState<{ contextId: string; title: string } | null>(null);
+  const [messageToDelete, setMessageToDelete] = useState<MessageItem | null>(null);
   const [cancelConfirmNote, setCancelConfirmNote] = useState("");
   const [editActivityContext, setEditActivityContext] = useState<{ contextId: string; sourceId: string; title: string; activityType: string; note: string; dateMode: "set" | "none"; startAt: string; endAt: string } | null>(null);
   const [editActivityBusy, setEditActivityBusy] = useState(false);
@@ -3657,7 +3662,7 @@ function MessagesPageContent() {
       }
     } catch (e: unknown) {
       if (isStale()) return;
-      setThreadError(e instanceof Error ? e.message : "Failed to load thread.");
+      setThreadError(e instanceof Error ? toUserMessage(e.message) : "Failed to load thread.");
       setActiveMeta(null);
       setActiveMessages([]);
       setActiveLastReadAt(null);
@@ -4660,7 +4665,7 @@ function MessagesPageContent() {
         }
       } catch (e: unknown) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : "Failed to load inbox.");
+          setError(e instanceof Error ? toUserMessage(e.message) : "Failed to load inbox.");
           setThreads([]);
           setThreadContextsByDbId({});
           setComposeConnectionTargets([]);
@@ -5142,7 +5147,7 @@ function MessagesPageContent() {
       } catch (e: unknown) {
         if (cancelled) return;
         setContactSidebar(null);
-        setContactSidebarError(e instanceof Error ? e.message : "Failed to load member details.");
+        setContactSidebarError(e instanceof Error ? toUserMessage(e.message) : "Failed to load member details.");
       } finally {
         if (!cancelled) setContactSidebarLoading(false);
       }
@@ -5693,7 +5698,7 @@ function MessagesPageContent() {
 
       setThreadInfo(`${activityTypeLabel(activityDraft.activityType)} request sent.`);
     } catch (e: unknown) {
-      setActivityComposerError(e instanceof Error ? e.message : "Failed to create activity.");
+      setActivityComposerError(e instanceof Error ? toUserMessage(e.message) : "Failed to create activity.");
     } finally {
       setActivityBusy(false);
     }
@@ -5733,7 +5738,7 @@ function MessagesPageContent() {
       setReportFromMessageId(null);
       setThreadInfo("Report sent. Our moderation team will review it.");
     } catch (e: unknown) {
-      setReportError(e instanceof Error ? e.message : "Failed to submit report.");
+      setReportError(e instanceof Error ? toUserMessage(e.message) : "Failed to submit report.");
     } finally {
       setReportBusy(false);
     }
@@ -5821,7 +5826,7 @@ function MessagesPageContent() {
           }
         }
       } catch (e: unknown) {
-        setThreadError(e instanceof Error ? e.message : "Failed to archive thread.");
+        setThreadError(e instanceof Error ? toUserMessage(e.message) : "Failed to archive thread.");
       }
     },
     [activeThreadToken, archivedThreads, buildInboxUrl, router, threads, upsertThreadPrefs]
@@ -5867,7 +5872,7 @@ function MessagesPageContent() {
         );
         setThreadInfo("Thread restored.");
       } catch (e: unknown) {
-        setThreadError(e instanceof Error ? e.message : "Failed to restore thread.");
+        setThreadError(e instanceof Error ? toUserMessage(e.message) : "Failed to restore thread.");
       }
     },
     [activeThreadToken, upsertThreadPrefs]
@@ -5882,7 +5887,7 @@ function MessagesPageContent() {
         setMutedUntilByThread((prev) => ({ ...prev, [threadToken]: until }));
         setThreadInfo(`Notifications muted for ${hours}h.`);
       } catch (e: unknown) {
-        setThreadError(e instanceof Error ? e.message : "Failed to mute thread.");
+        setThreadError(e instanceof Error ? toUserMessage(e.message) : "Failed to mute thread.");
       }
     },
     [upsertThreadPrefs]
@@ -5897,7 +5902,7 @@ function MessagesPageContent() {
         setMutedUntilByThread((prev) => ({ ...prev, [threadToken]: until }));
         setThreadInfo("Notifications muted forever.");
       } catch (e: unknown) {
-        setThreadError(e instanceof Error ? e.message : "Failed to mute thread.");
+        setThreadError(e instanceof Error ? toUserMessage(e.message) : "Failed to mute thread.");
       }
     },
     [upsertThreadPrefs]
@@ -5916,7 +5921,7 @@ function MessagesPageContent() {
         });
         setThreadInfo("Notifications unmuted.");
       } catch (e: unknown) {
-        setThreadError(e instanceof Error ? e.message : "Failed to unmute thread.");
+        setThreadError(e instanceof Error ? toUserMessage(e.message) : "Failed to unmute thread.");
       }
     },
     [upsertThreadPrefs]
@@ -5962,7 +5967,7 @@ function MessagesPageContent() {
         setPinnedThreads((prev) => ({ ...prev, [threadToken]: true }));
         setThreadInfo("Thread pinned to top.");
       } catch (e: unknown) {
-        setThreadError(e instanceof Error ? e.message : "Failed to pin thread.");
+        setThreadError(e instanceof Error ? toUserMessage(e.message) : "Failed to pin thread.");
       }
     },
     [pinnedThreads, upsertThreadPrefs]
@@ -5981,7 +5986,7 @@ function MessagesPageContent() {
         });
         setThreadInfo("Thread unpinned.");
       } catch (e: unknown) {
-        setThreadError(e instanceof Error ? e.message : "Failed to unpin thread.");
+        setThreadError(e instanceof Error ? toUserMessage(e.message) : "Failed to unpin thread.");
       }
     },
     [upsertThreadPrefs]
@@ -6029,7 +6034,7 @@ function MessagesPageContent() {
         }
         setThreadInfo(unread ? "Thread marked as unread." : "Thread marked as read.");
       } catch (e: unknown) {
-        setThreadError(e instanceof Error ? e.message : "Failed to update unread state.");
+        setThreadError(e instanceof Error ? toUserMessage(e.message) : "Failed to update unread state.");
       } finally {
         setOpenThreadRowMenuId(null);
       }
@@ -6173,7 +6178,7 @@ function MessagesPageContent() {
     loading ||
     !threadsHydrated ||
     threadLoading ||
-    (Boolean(activeThreadToken) && !activeMeta);
+    (Boolean(activeThreadToken) && !activeMeta && !threadError);
   const hasSubmittedLatestCompletedActivityReference = useMemo(() => {
     if (!latestCompletedActivityReferenceTag) return false;
     return submittedReferenceState.contextTags.has(latestCompletedActivityReferenceTag);
@@ -6308,7 +6313,7 @@ function MessagesPageContent() {
       if (meId && activeThreadToken) void loadThreadByToken(activeThreadToken, meId, { keepNotice: true, background: true });
     } catch (actionError) {
       // Before, the reload right after wiped this message, so a failed cancel looked like nothing happened.
-      setThreadError(actionError instanceof Error ? actionError.message : "Could not update the booking.");
+      setThreadError(actionError instanceof Error ? toUserMessage(actionError.message) : "Could not update the booking.");
     } finally {
       setBookingCardBusyId(null);
     }
@@ -6329,7 +6334,7 @@ function MessagesPageContent() {
           await loadOwnTeacherInquiryBlocks();
           setShareInquiryContext(context);
         } catch (loadError) {
-          setThreadError(loadError instanceof Error ? loadError.message : "Could not load your teacher info blocks.");
+          setThreadError(loadError instanceof Error ? toUserMessage(loadError.message) : "Could not load your teacher info blocks.");
         } finally {
           setRequestActionBusyId(null);
         }
@@ -6584,7 +6589,7 @@ function MessagesPageContent() {
         );
 
       } catch (e: unknown) {
-        setThreadError(e instanceof Error ? e.message : "Failed to update request.");
+        setThreadError(e instanceof Error ? toUserMessage(e.message) : "Failed to update request.");
       } finally {
         setRequestActionBusyId(null);
       }
@@ -6635,7 +6640,7 @@ function MessagesPageContent() {
         setThreadInfo("Information shared.");
         await refreshActiveInquiryThread();
       } catch (shareError) {
-        setShareInquiryError(shareError instanceof Error ? shareError.message : "Could not share the selected information.");
+        setShareInquiryError(shareError instanceof Error ? toUserMessage(shareError.message) : "Could not share the selected information.");
       } finally {
         setShareInquiryBusy(false);
       }
@@ -6669,7 +6674,7 @@ function MessagesPageContent() {
       await refreshActiveInquiryThread();
       await refreshMessagingSummary();
     } catch (convertError) {
-      setThreadError(convertError instanceof Error ? convertError.message : "Could not activate the conversation.");
+      setThreadError(convertError instanceof Error ? toUserMessage(convertError.message) : "Could not activate the conversation.");
     } finally {
       setRequestActionBusyId(null);
     }
@@ -6751,7 +6756,7 @@ function MessagesPageContent() {
       );
       await Promise.allSettled([refreshActiveInquiryThread(), refreshMessagingSummary()]);
     } catch (declineError) {
-      setThreadError(declineError instanceof Error ? declineError.message : "Could not decline this inquiry.");
+      setThreadError(declineError instanceof Error ? toUserMessage(declineError.message) : "Could not decline this inquiry.");
     } finally {
       setRequestActionBusyId(null);
     }
@@ -6986,7 +6991,7 @@ function MessagesPageContent() {
       setShowFirstMessageModal(false);
       if (activeThreadToken && meId) void loadThreadByToken(activeThreadToken, meId, { keepNotice: true, background: true });
     } catch (err) {
-      setThreadError(err instanceof Error ? err.message : "Failed to send message.");
+      setThreadError(err instanceof Error ? toUserMessage(err.message) : "Failed to send message.");
     } finally {
       setChatFooterBusy(null);
     }
@@ -7035,7 +7040,7 @@ function MessagesPageContent() {
       setThreadInfo("Member blocked. Conversation archived.");
       setReloadTick((v) => v + 1);
     } catch (e: unknown) {
-      setThreadError(e instanceof Error ? e.message : "Failed to block member.");
+      setThreadError(e instanceof Error ? toUserMessage(e.message) : "Failed to block member.");
     } finally {
       setBlockBusy(false);
     }
@@ -7090,7 +7095,7 @@ function MessagesPageContent() {
             : "Group chat switched to organisers-only broadcast."
         );
       } catch (error) {
-        setThreadError(error instanceof Error ? error.message : "Failed to update group chat settings.");
+        setThreadError(error instanceof Error ? toUserMessage(error.message) : "Failed to update group chat settings.");
       } finally {
         setGroupSettingsBusy(false);
       }
@@ -7151,7 +7156,7 @@ function MessagesPageContent() {
       setReloadTick((v) => v + 1);
       setThreadInfo("Ownership transferred. You have left the group.");
     } catch (e) {
-      setGroupExitError(e instanceof Error ? e.message : "Transfer failed.");
+      setGroupExitError(e instanceof Error ? toUserMessage(e.message) : "Transfer failed.");
     } finally {
       setGroupExitBusy(false);
     }
@@ -7175,7 +7180,7 @@ function MessagesPageContent() {
       setReloadTick((v) => v + 1);
       setThreadInfo("Group deleted.");
     } catch (e) {
-      setGroupExitError(e instanceof Error ? e.message : "Delete failed.");
+      setGroupExitError(e instanceof Error ? toUserMessage(e.message) : "Delete failed.");
     } finally {
       setGroupExitBusy(false);
     }
@@ -7199,7 +7204,7 @@ function MessagesPageContent() {
       setReloadTick((v) => v + 1);
       setThreadInfo("You left the group.");
     } catch (e) {
-      setGroupExitError(e instanceof Error ? e.message : "Leave failed.");
+      setGroupExitError(e instanceof Error ? toUserMessage(e.message) : "Leave failed.");
     } finally {
       setGroupExitBusy(false);
     }
@@ -7213,7 +7218,7 @@ function MessagesPageContent() {
       await archiveThread(eventArchiveTarget.threadToken, eventArchiveTarget.dbThreadId);
       setEventArchiveModalOpen(false);
     } catch (e) {
-      setEventArchiveError(e instanceof Error ? e.message : "Failed to archive.");
+      setEventArchiveError(e instanceof Error ? toUserMessage(e.message) : "Failed to archive.");
     } finally {
       setEventArchiveBusy(false);
     }
@@ -7237,7 +7242,7 @@ function MessagesPageContent() {
       setReloadTick((v) => v + 1);
       setThreadInfo("Event cancelled.");
     } catch (e) {
-      setEventArchiveError(e instanceof Error ? e.message : "Cancel failed.");
+      setEventArchiveError(e instanceof Error ? toUserMessage(e.message) : "Cancel failed.");
     } finally {
       setEventArchiveBusy(false);
     }
@@ -7307,7 +7312,7 @@ function MessagesPageContent() {
       );
       setThreadInfo("Event settings updated.");
     } catch (error) {
-      setThreadError(error instanceof Error ? error.message : "Failed to update event settings.");
+      setThreadError(error instanceof Error ? toUserMessage(error.message) : "Failed to update event settings.");
     } finally {
       setEventSettingsBusy(false);
     }
@@ -9554,7 +9559,7 @@ function MessagesPageContent() {
         // jumped the chat back to the top.
         setThreadInfo("Message deleted.");
       } catch (e: unknown) {
-        setThreadError(e instanceof Error ? e.message : "Failed to delete message.");
+        setThreadError(e instanceof Error ? toUserMessage(e.message) : "Failed to delete message.");
       }
     },
     [activeMeta, activeThreadToken, meId]
@@ -9955,6 +9960,8 @@ function MessagesPageContent() {
                     <div
                       role="button"
                       tabIndex={0}
+                      aria-label={`${thread.title}${isUnread ? ", unread" : ""}: ${rowPreview}`}
+                      aria-current={activeThreadToken === thread.threadId ? "true" : undefined}
                       data-testid="thread-row"
                       data-thread-token={thread.threadId}
                       className={[
@@ -10205,7 +10212,7 @@ function MessagesPageContent() {
               {/* Header skeleton — matches real header */}
               <div className="flex min-h-[72px] items-center gap-3 border-b border-white/10 px-3 py-3 sm:px-6 md:min-h-[88px]">
                 {/* Back button (mobile only, functional so user can exit skeleton) */}
-                <button
+                <button aria-label="Back"
                   type="button"
                   onClick={() => setMobileThreadOpen(false)}
                   className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/20 text-slate-200 md:hidden"
@@ -10245,8 +10252,14 @@ function MessagesPageContent() {
                     forum
                   </span>
                 </div>
-                <h2 className="text-2xl font-bold text-white mb-2">Thread Inbox</h2>
-                <p className="text-[#90cbcb] mb-8">Select a connection or trip thread to start chatting.</p>
+                <h2 className="text-2xl font-bold text-white mb-2">
+                  {activeThreadToken && threadError ? "This chat isn't available" : "Thread Inbox"}
+                </h2>
+                <p className="text-[#90cbcb] mb-8">
+                  {activeThreadToken && threadError
+                    ? "It may have been deleted, or the link is wrong. Pick a chat from your inbox."
+                    : "Select a connection or trip thread to start chatting."}
+                </p>
                 {kindFilter !== "event" && kindFilter !== "group" ? (
                 <button
                   type="button"
@@ -11208,7 +11221,7 @@ function MessagesPageContent() {
                                   onClick={(event) => {
                                     event.stopPropagation();
                                     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-                                    setMessageMenuAnchor({ x: rect.left + rect.width / 2, y: rect.top });
+                                    setMessageMenuAnchor({ x: rect.left + rect.width / 2, y: rect.top, bottom: rect.bottom });
                                     setOpenMessageMenuId((prev) => (prev === message.id ? null : message.id));
                                   }}
                                   className="px-1 text-white/25 transition-colors hover:text-white/60"
@@ -11221,6 +11234,16 @@ function MessagesPageContent() {
 
                                 {showMenu && messageMenuAnchor ? (
                                   <div
+                                    // Above the button when it fits below the chat header, otherwise below it.
+                                    ref={(node) => {
+                                      if (!node) return;
+                                      const height = node.offsetHeight;
+                                      const above = messageMenuAnchor.y - 8 - height;
+                                      const top =
+                                        above >= 72 ? above : Math.min(messageMenuAnchor.bottom + 8, window.innerHeight - height - 8);
+                                      node.style.top = `${Math.max(8, top)}px`;
+                                      node.style.transform = "none";
+                                    }}
                                     className="fixed z-[140] w-44 rounded-xl border border-white/10 bg-[#0b1015] px-2 py-2 shadow-[0_18px_48px_rgba(0,0,0,0.48)]"
                                     style={{
                                       top: Math.max(8, messageMenuAnchor.y - 8),
@@ -11303,7 +11326,7 @@ function MessagesPageContent() {
                                       <button
                                         type="button"
                                         onClick={() => {
-                                          void deleteOwnMessage(message);
+                                          setMessageToDelete(message);
                                           setOpenMessageMenuId(null);
                                         }}
                                         className="mt-0.5 flex w-full items-center gap-2 px-2 py-1.5 text-left text-[13px] text-rose-200 transition-colors hover:text-rose-100"
@@ -11704,7 +11727,7 @@ function MessagesPageContent() {
                             }
                           }}
                         />
-                        <button
+                        <button aria-label="Send"
                           ref={postBtnRef}
                           type="button"
                           onClick={() => void sendActiveMessage()}
@@ -12382,7 +12405,7 @@ function MessagesPageContent() {
                         placeholder="Search members..."
                         className="flex-1 bg-transparent text-[13px] text-white placeholder:text-white/30 outline-none"
                       />
-                      {groupExitMemberQuery ? <button type="button" onClick={() => setGroupExitMemberQuery("")}><span className="material-symbols-outlined text-[14px] text-white/30 hover:text-white/60">close</span></button> : null}
+                      {groupExitMemberQuery ? <button aria-label="Close" type="button" onClick={() => setGroupExitMemberQuery("")}><span className="material-symbols-outlined text-[14px] text-white/30 hover:text-white/60">close</span></button> : null}
                     </div>
                     <div className="max-h-48 overflow-y-auto space-y-1 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-1.5">
                       {groupExitMembers.filter((m) => !groupExitMemberQuery || m.displayName.toLowerCase().includes(groupExitMemberQuery.toLowerCase()) || (m.city + " " + m.country).toLowerCase().includes(groupExitMemberQuery.toLowerCase())).map((m) => (
@@ -12580,7 +12603,7 @@ function MessagesPageContent() {
                 setActiveThreadToken(token);
                 router.replace(buildInboxUrl({ threadToken: token, kind: "connection" }), { scroll: false });
               } catch (error) {
-                setThreadError(error instanceof Error ? error.message : "Failed to open thread.");
+                setThreadError(error instanceof Error ? toUserMessage(error.message) : "Failed to open thread.");
               }
             })();
           }}
@@ -12604,7 +12627,7 @@ function MessagesPageContent() {
           className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
           onClick={() => setFeedLightboxUrl(null)}
         >
-          <button
+          <button aria-label="Close"
             type="button"
             onClick={() => setFeedLightboxUrl(null)}
             className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
@@ -12905,6 +12928,21 @@ function MessagesPageContent() {
         onConfirm={(payload) => void acceptServiceInquiryShare(payload)}
       />
 
+      <ConfirmationDialog
+        open={Boolean(messageToDelete)}
+        title="Delete this message?"
+        description="It's removed for everyone in this chat. This can't be undone."
+        summary={messageToDelete ? toSingleLineText(parseReplyPayload(messageToDelete.body).text, 160) : undefined}
+        confirmLabel="Delete"
+        confirmVariant="danger"
+        onCancel={() => setMessageToDelete(null)}
+        onConfirm={() => {
+          const message = messageToDelete;
+          setMessageToDelete(null);
+          if (message) void deleteOwnMessage(message);
+        }}
+      />
+
       {/* Activate conversation confirmation modal */}
       {cancelConfirmContext ? (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 px-4 backdrop-blur-md">
@@ -12915,7 +12953,7 @@ function MessagesPageContent() {
             {/* Top gradient line */}
             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-[#0df2f2]/40 via-[#b94dff]/40 to-transparent" />
 
-            <button
+            <button aria-label="Close"
               type="button"
               onClick={() => setCancelConfirmContext(null)}
               className="absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/40 hover:text-white transition-colors"
@@ -12982,7 +13020,7 @@ function MessagesPageContent() {
             style={{ background: "radial-gradient(circle at 20% 0%, rgba(13,242,242,0.08), transparent 50%), radial-gradient(circle at 80% 100%, rgba(217,59,255,0.1), transparent 50%), #080e14" }}
           >
             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-[#0df2f2]/40 via-[#b94dff]/40 to-transparent" />
-            <button
+            <button aria-label="Close"
               type="button"
               onClick={() => setEditActivityContext(null)}
               className="absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/40 hover:text-white transition-colors"
@@ -13085,7 +13123,7 @@ function MessagesPageContent() {
                   setEditActivityContext(null);
                   await refreshActiveInquiryThread();
                 } catch (err) {
-                  setThreadError(err instanceof Error ? err.message : "Could not update this activity.");
+                  setThreadError(err instanceof Error ? toUserMessage(err.message) : "Could not update this activity.");
                 } finally {
                   setEditActivityBusy(false);
                 }
@@ -13112,7 +13150,7 @@ function MessagesPageContent() {
             className="relative w-full max-w-[420px] overflow-hidden rounded-[28px] border border-white/[0.08] p-6 shadow-[0_32px_80px_rgba(0,0,0,0.6)]"
             style={{ background: "radial-gradient(circle at 20% 0%, rgba(13,204,242,0.07), transparent 50%), radial-gradient(circle at 80% 100%, rgba(217,59,255,0.07), transparent 50%), #080e14" }}
           >
-            <button
+            <button aria-label="Close"
               type="button"
               onClick={() => { setShowFirstMessageModal(false); setFirstMessageBody(""); }}
               className="absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/40 hover:text-white transition-colors"
@@ -13175,7 +13213,7 @@ function MessagesPageContent() {
             className="relative w-full max-w-[400px] overflow-hidden rounded-[28px] border border-white/[0.08] p-6 shadow-[0_32px_80px_rgba(0,0,0,0.6)]"
             style={{ background: "radial-gradient(circle at 20% 0%, rgba(13,204,242,0.07), transparent 50%), radial-gradient(circle at 80% 100%, rgba(217,59,255,0.07), transparent 50%), #080e14" }}
           >
-            <button
+            <button aria-label="Close"
               type="button"
               onClick={() => setShowActivateConfirm(false)}
               className="absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/40 hover:text-white transition-colors"

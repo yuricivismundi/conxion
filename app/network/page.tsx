@@ -15,6 +15,8 @@ import VerifiedBadge from "@/components/VerifiedBadge";
 import { dedupeAcceptedConnections, fetchVisibleConnections } from "@/lib/connections/read-model";
 import { isSchemaMissingError } from "@/lib/growth/types";
 import { supabase } from "@/lib/supabase/client";
+import { toUserMessage } from "@/lib/errors/user-message";
+import { formatDayRange } from "@/lib/dates/range";
 
 const CORE_DANCE_STYLES = ["bachata", "salsa", "kizomba", "tango", "zouk"] as const;
 
@@ -1403,7 +1405,7 @@ function NetworkPageContent() {
         setReferencesGivenCount(refsGivenRows.length);
       } catch (err) {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Failed to load network data.");
+        setError(err instanceof Error ? toUserMessage(err.message) : "Failed to load network data.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -2088,7 +2090,7 @@ function NetworkPageContent() {
                           }`}
                         />
                         {topNetworkSearchValue ? (
-                          <button
+                          <button aria-label="Close"
                             type="button"
                             onClick={() => {
                               if (isFeedSection) {
@@ -2239,8 +2241,8 @@ function NetworkPageContent() {
                             Following activity
                           </h2>
                           <div className="hidden gap-1 md:flex">
-                            <button onClick={() => scrollRow(scrollFollowingRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
-                            <button onClick={() => scrollRow(scrollFollowingRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
+                            <button aria-label="Previous" onClick={() => scrollRow(scrollFollowingRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
+                            <button aria-label="Next" onClick={() => scrollRow(scrollFollowingRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
                           </div>
                         </div>
                         <div ref={scrollFollowingRef} className="no-scrollbar overflow-x-auto pb-1">
@@ -2275,18 +2277,15 @@ function NetworkPageContent() {
                             Travelling now
                           </h2>
                           <div className="hidden gap-1 md:flex">
-                            <button onClick={() => scrollRow(scrollTravelRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
-                            <button onClick={() => scrollRow(scrollTravelRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
+                            <button aria-label="Previous" onClick={() => scrollRow(scrollTravelRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
+                            <button aria-label="Next" onClick={() => scrollRow(scrollTravelRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
                           </div>
                         </div>
                         <div ref={scrollTravelRef} className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
                           {travellers.slice(0, 12).map((conn) => {
                             const prof = conn.profile!;
                             const trip = tripByUser[conn.otherUserId]!;
-                            const dateStr = trip.startDate
-                              ? new Date(trip.startDate).toLocaleDateString("en-US", { month: "short", day: "numeric" }) +
-                                (trip.endDate ? ` – ${new Date(trip.endDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "")
-                              : "";
+                            const dateStr = formatDayRange(trip.startDate, trip.endDate);
                             return (
                               <Link key={conn.id} href={`/profile/${prof.userId}`} className="group/tr flex w-[220px] shrink-0 items-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-3 transition hover:border-[#00F5FF]/20 hover:bg-white/[0.05]">
                                 <div className="h-11 w-11 shrink-0 rounded-full bg-cover bg-center ring-1 ring-white/10" style={{ backgroundImage: prof.avatarUrl ? `url(${prof.avatarUrl})` : "linear-gradient(135deg,rgba(0,245,255,0.25),rgba(255,0,255,0.25))" }} />
@@ -2325,18 +2324,15 @@ function NetworkPageContent() {
                         <div className="flex items-center justify-between">
                           <h2 className="font-['Epilogue'] text-xl font-bold text-white">Dancers in your city</h2>
                           <div className="hidden gap-1 md:flex">
-                            <button onClick={() => scrollRow(scrollCityRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
-                            <button onClick={() => scrollRow(scrollCityRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
+                            <button aria-label="Previous" onClick={() => scrollRow(scrollCityRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
+                            <button aria-label="Next" onClick={() => scrollRow(scrollCityRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
                           </div>
                         </div>
                         <div ref={scrollCityRef} className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
                           {inCity.slice(0, 12).map((conn) => {
                             const prof = conn.profile!;
                             const trip = tripByUser[conn.otherUserId]!;
-                            const dateStr = trip.startDate
-                              ? new Date(trip.startDate).toLocaleDateString("en-US", { month: "short", day: "numeric" }) +
-                                (trip.endDate ? ` – ${new Date(trip.endDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "")
-                              : "";
+                            const dateStr = formatDayRange(trip.startDate, trip.endDate);
                             return (
                               <Link key={conn.id} href={`/profile/${prof.userId}`} className="group/city flex w-[220px] shrink-0 items-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] px-3 py-3 transition hover:border-[#00F5FF]/20 hover:bg-white/[0.05]">
                                 <div className="h-11 w-11 shrink-0 rounded-full bg-cover bg-center ring-1 ring-white/10" style={{ backgroundImage: prof.avatarUrl ? `url(${prof.avatarUrl})` : "linear-gradient(135deg,rgba(0,245,255,0.25),rgba(255,0,255,0.25))" }} />
@@ -2375,8 +2371,8 @@ function NetworkPageContent() {
                         </h2>
                         <div className="flex items-center gap-2">
                           <div className="hidden gap-1 md:flex">
-                            <button onClick={() => scrollRow(scrollEventsRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
-                            <button onClick={() => scrollRow(scrollEventsRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
+                            <button aria-label="Previous" onClick={() => scrollRow(scrollEventsRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
+                            <button aria-label="Next" onClick={() => scrollRow(scrollEventsRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
                           </div>
                           <Link href="/events" className="text-xs font-bold uppercase tracking-wider text-white/40 hover:text-[#ff51fa] transition-colors">Explore all</Link>
                         </div>
@@ -2438,8 +2434,8 @@ function NetworkPageContent() {
                             Hosting available
                           </h2>
                           <div className="hidden gap-1 md:flex">
-                            <button onClick={() => scrollRow(scrollHostingRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
-                            <button onClick={() => scrollRow(scrollHostingRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
+                            <button aria-label="Previous" onClick={() => scrollRow(scrollHostingRef, "left")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_left</span></button>
+                            <button aria-label="Next" onClick={() => scrollRow(scrollHostingRef, "right")} className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/40 transition hover:border-[#00F5FF]/30 hover:text-[#00F5FF]"><span className="material-symbols-outlined text-[16px]">chevron_right</span></button>
                           </div>
                         </div>
                         <div ref={scrollHostingRef} className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">

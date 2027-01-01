@@ -22,6 +22,7 @@ import { buildUsernameSuggestionBase, normalizeUsername, USERNAME_MAX_LENGTH } f
 import { mapUsernameServerError, validateUsernameFormat } from "@/lib/username/validate";
 import { supabase } from "@/lib/supabase/client";
 import { takeReturnPath } from "@/lib/auth/return-path";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 const STYLES = ["Bachata", "Salsa", "Kizomba", "Zouk", "Tango"] as const;
 const CORE_STYLE_KEYS = new Set(["bachata", "salsa", "kizomba", "zouk", "tango"]);
@@ -270,7 +271,7 @@ export default function OnboardingStartPage() {
       // Back to where they came from (e.g. a teacher's Dance Page to book a class), else the welcome screen.
       router.replace(takeReturnPath() ?? "/onboarding/welcome");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Could not create your profile. Please try again.");
+      setError(err instanceof Error ? toUserMessage(err.message) : "Could not create your profile. Please try again.");
       setSaving(false);
     }
   }

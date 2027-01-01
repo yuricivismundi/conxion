@@ -11,6 +11,7 @@ import {
   isPaymentVerified,
   sanitizeReturnTo,
 } from "@/lib/verification";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 type VerificationState = "checking" | "verified" | "pending" | "error";
 
@@ -112,7 +113,7 @@ function VerificationCompleteContent() {
       } catch (err: unknown) {
         if (!active) return;
         setState("error");
-        setError(err instanceof Error ? err.message : "Could not finalize verification.");
+        setError(err instanceof Error ? toUserMessage(err.message) : "Could not finalize verification.");
       }
     }
 
