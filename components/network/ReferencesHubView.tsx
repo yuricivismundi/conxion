@@ -690,35 +690,20 @@ export default function ReferencesHubView({ initialConnectionId = null, initialP
         throw new Error("Missing auth session token");
       }
 
-      const syncPromptRes = await fetch("/api/references/prompts/sync", {
+      // Speed + robustness: the prompt sync (server, several steps) runs next to reading the
+      // references. Only the "write a reference" prompts wait for it, and if it fails the
+      // references still show (it used to block the whole tab: "Could not sync reference data").
+      const syncPromise = fetch("/api/references/prompts/sync", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
-      });
-      if (isStale()) return;
-      const syncPromptPayload = (await syncPromptRes.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-      if (!syncPromptRes.ok || !syncPromptPayload?.ok) {
-        const errorMessage = syncPromptPayload?.error ?? "Failed to sync reference prompts.";
-        if (!isMissingSchemaError(errorMessage)) {
-          throw new Error(errorMessage);
-        }
-      }
-
-      const promptRes = await supabase
-        .from("reference_requests")
-        .select("id,user_id,peer_user_id,context_tag,source_table,source_id,connection_id,due_at,remind_after,expires_at,status")
-        .eq("user_id", me)
-        .eq("status", "pending")
-        .lte("due_at", nowIso)
-        .gte("expires_at", nowIso)
-        .order("due_at", { ascending: false })
-        .limit(600);
-      if (isStale()) return;
-      if (promptRes.error && !isMissingSchemaError(promptRes.error.message)) {
-        throw new Error(promptRes.error.message);
-      }
-      const promptRows = promptRes.error ? [] : ((promptRes.data ?? []) as ReferenceRequestRowDb[]);
+      })
+        .then(async (res) => {
+          const payload = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+          if (!res.ok || !payload?.ok) console.warn("[references] prompt sync failed:", payload?.error ?? res.status);
+        })
+        .catch((err) => console.warn("[references] prompt sync failed:", err));
 
       const fetchReferencesForActor = async (columns: string[]) => {
         for (const column of columns) {
@@ -738,10 +723,30 @@ export default function ReferencesHubView({ initialConnectionId = null, initialP
         return [] as ReferenceRowDb[];
       };
 
-      const [givenRawRows, receivedRawRows] = await Promise.all([
+      const referencesPromise = Promise.all([
         fetchReferencesForActor(["author_id", "from_user_id", "source_id"]),
         fetchReferencesForActor(["recipient_id", "to_user_id", "target_id"]),
       ]);
+
+      await syncPromise;
+      if (isStale()) return;
+
+      const promptRes = await supabase
+        .from("reference_requests")
+        .select("id,user_id,peer_user_id,context_tag,source_table,source_id,connection_id,due_at,remind_after,expires_at,status")
+        .eq("user_id", me)
+        .eq("status", "pending")
+        .lte("due_at", nowIso)
+        .gte("expires_at", nowIso)
+        .order("due_at", { ascending: false })
+        .limit(600);
+      if (isStale()) return;
+      if (promptRes.error && !isMissingSchemaError(promptRes.error.message)) {
+        throw new Error(promptRes.error.message);
+      }
+      const promptRows = promptRes.error ? [] : ((promptRes.data ?? []) as ReferenceRequestRowDb[]);
+
+      const [givenRawRows, receivedRawRows] = await referencesPromise;
 
       if (isStale()) return;
 
