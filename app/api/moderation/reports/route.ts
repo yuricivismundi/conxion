@@ -36,37 +36,52 @@ function mapModerateReportErrorStatus(message: string) {
   return 500;
 }
 
+const REPORT_TOPICS: Record<string, string> = {
+  profile: "a profile",
+  member: "a member",
+  message: "a message",
+  chat: "a chat",
+  event: "an event",
+  group: "a group",
+  trip: "a trip",
+  hosting: "a hosting request",
+  reference: "a reference",
+  booking: "a booking",
+};
+
+/** "profile_concern" → "your report about a profile"; a subject someone typed stays in quotes. */
+function reportPhrase(subject: string) {
+  const text = subject.trim();
+  if (!text || text === "your report") return "your report";
+  if (/^[a-z]+(_[a-z]+)*$/.test(text)) {
+    const topic = REPORT_TOPICS[text.split("_")[0]];
+    return topic ? `your report about ${topic}` : "your report";
+  }
+  return `your report "${text}"`;
+}
+
 function buildReportNotice(params: {
   action: ModerateAction;
   subject: string;
   ticketCode: string;
   note: string;
 }) {
-  const subjectLabel = params.subject || "your report";
+  const phrase = reportPhrase(params.subject);
   const ticketLabel = params.ticketCode ? ` (${params.ticketCode})` : "";
-  const noteSuffix = params.note ? `\n\nAdmin note: ${params.note}` : "";
+  const noteSuffix = params.note ? `\n\nNote from the ConXion team: ${params.note}` : "";
 
   if (params.action === "resolve") {
-    return {
-      title: "Report resolved",
-      notificationBody: `Admin resolved ${subjectLabel}${ticketLabel}.`,
-      message: `Your report for "${subjectLabel}"${ticketLabel} was resolved by admin.${noteSuffix}`,
-    };
+    const text = `We looked into ${phrase}${ticketLabel} and took action. Thanks for telling us.`;
+    return { title: "Report resolved", notificationBody: text, message: `${text}${noteSuffix}` };
   }
 
   if (params.action === "dismiss") {
-    return {
-      title: "Report reviewed",
-      notificationBody: `Admin reviewed ${subjectLabel}${ticketLabel} and dismissed it.`,
-      message: `Your report for "${subjectLabel}"${ticketLabel} was reviewed by admin and dismissed.${noteSuffix}`,
-    };
+    const text = `We reviewed ${phrase}${ticketLabel}. It doesn't break our rules, so no action was needed.`;
+    return { title: "Report reviewed", notificationBody: text, message: `${text}${noteSuffix}` };
   }
 
-  return {
-    title: "Report reopened",
-    notificationBody: `Admin reopened ${subjectLabel}${ticketLabel}.`,
-    message: `Your report for "${subjectLabel}"${ticketLabel} was reopened by admin.${noteSuffix}`,
-  };
+  const text = `We reopened ${phrase}${ticketLabel} and are looking at it again.`;
+  return { title: "Report reopened", notificationBody: text, message: `${text}${noteSuffix}` };
 }
 
 export async function POST(req: Request) {
