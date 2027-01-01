@@ -229,6 +229,13 @@ function linkifyText(text: string) {
   );
 }
 
+/** Google Calendar wants UTC like 20270102T180000Z (the saved "+00:00" form made an invalid date). */
+function googleCalendarStamp(iso: string) {
+  const time = Date.parse(iso);
+  if (!Number.isFinite(time)) return "";
+  return new Date(time).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+}
+
 export default function EventDetailsPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -1880,7 +1887,7 @@ export default function EventDetailsPage() {
                             </button>
                           ) : null}
                           <a
-                              href={`https://www.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${encodeURIComponent(event.startsAt.replace(/[-:]/g, "").split(".")[0] + "Z")}/${encodeURIComponent((event.endsAt ?? event.startsAt).replace(/[-:]/g, "").split(".")[0] + "Z")}&details=${encodeURIComponent(event.description ?? "")}&location=${encodeURIComponent([event.venueName, event.venueAddress, event.city, event.country].filter(Boolean).join(", "))}`}
+                              href={`https://www.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${googleCalendarStamp(event.startsAt)}/${googleCalendarStamp(event.endsAt ?? event.startsAt)}&details=${encodeURIComponent(event.description ?? "")}&location=${encodeURIComponent([event.venueName, event.venueAddress, event.city, event.country].filter(Boolean).join(", "))}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={() => setMoreMenuOpen(false)}

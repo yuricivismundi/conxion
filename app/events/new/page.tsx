@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { defaultEventStartLocal, eventTimeZone, localInputToUtcIso, shiftEndWithStart } from "@/lib/events/zoned-time";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flyerToCover } from "@/lib/events/flyer-cover";
@@ -29,6 +30,8 @@ import {
 import { validateEventCoverSourceFile } from "@/lib/events/cover-upload";
 import { buildOsmEmbedUrl, normalizeOsmGeocodeResult, type OsmGeocodeResult } from "@/lib/maps/osm";
 import { supabase } from "@/lib/supabase/client";
+
+const CreateEventModal = dynamic(() => import("@/components/events/CreateEventModal"), { ssr: false });
 
 type EventLinkDraft = {
   label: string;
@@ -128,8 +131,34 @@ function exactStreetAddress(result: OsmGeocodeResult) {
 export default function CreateEventPage() {
   return (
     <Suspense>
-      <CreateEventForm />
+      <CreateOrEditEvent />
     </Suspense>
+  );
+}
+
+/** Only paths inside the app (e.g. /events/123), never another site. */
+function safeReturnPath(value: string | null, fallback: string) {
+  const path = (value ?? "").trim();
+  return path.startsWith("/") && !path.startsWith("//") ? path : fallback;
+}
+
+/**
+ * /events/new?edit=<id> is the "Edit Event" link on the event page and for drafts in My Events.
+ * It used to open an empty Create form; it now opens the event editor with the event filled in.
+ */
+function CreateOrEditEvent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const editId = searchParams.get("edit")?.trim() || "";
+  if (!editId) return <CreateEventForm />;
+  const back = safeReturnPath(searchParams.get("returnTo"), `/events/${encodeURIComponent(editId)}`);
+  return (
+    <CreateEventModal
+      eventId={editId}
+      onClose={() => router.replace(back)}
+      onPublished={(id) => router.replace(safeReturnPath(searchParams.get("returnTo"), `/events/${encodeURIComponent(id)}`))}
+      onSaved={(id) => router.replace(safeReturnPath(searchParams.get("returnTo"), `/events/${encodeURIComponent(id)}`))}
+    />
   );
 }
 
