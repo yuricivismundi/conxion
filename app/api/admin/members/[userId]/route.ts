@@ -10,7 +10,7 @@ import {
 } from "@/lib/moderation/members";
 import { csrfError, validateCsrfOrigin } from "@/lib/security/csrf";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
-import { getBearerToken } from "@/lib/supabase/user-server-client";
+import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-server-client";
 
 export const runtime = "nodejs";
 
@@ -33,7 +33,7 @@ export async function POST(req: Request, { params }: RouteParams) {
     if (!token) return jsonError("Missing auth token.", 401);
 
     const service = getSupabaseServiceClient();
-    const authRes = await service.auth.getUser(token);
+    const authRes = await getSupabaseUserClient(token).auth.getUser(token);
     const actorId = authRes.data.user?.id;
     if (authRes.error || !actorId) return jsonError("Invalid auth token.", 401);
     if (!(await isAppAdmin(service, actorId))) return jsonError("Admin access required.", 403);

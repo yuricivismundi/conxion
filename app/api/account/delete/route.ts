@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cleanModerationReason, deleteMemberAccount } from "@/lib/moderation/members";
 import { csrfError, validateCsrfOrigin } from "@/lib/security/csrf";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
-import { getBearerToken } from "@/lib/supabase/user-server-client";
+import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-server-client";
 
 export const runtime = "nodejs";
 
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     if (!token) return jsonError("Please sign in again.", 401);
 
     const service = getSupabaseServiceClient();
-    const authRes = await service.auth.getUser(token);
+    const authRes = await getSupabaseUserClient(token).auth.getUser(token);
     const userId = authRes.data.user?.id;
     if (authRes.error || !userId) return jsonError("Please sign in again.", 401);
 
