@@ -9,6 +9,7 @@ import { useToast } from "@/components/Toast";
 import { supabase } from "@/lib/supabase/client";
 import { mapGroupMemberRows, mapGroupRows, type GroupMemberRecord, type GroupRecord } from "@/lib/groups/model";
 import { haptic } from "@/lib/haptic";
+import { signInHref } from "@/lib/auth/return-path";
 
 type LiteProfile = {
   userId: string;
@@ -70,7 +71,7 @@ function GroupDetail() {
     let cancelled = false;
     (async () => {
       const { data: authData } = await supabase.auth.getUser();
-      if (!authData.user) { router.replace("/auth"); return; }
+      if (!authData.user) { router.replace(signInHref()); return; }
       const userId = authData.user.id;
       if (!cancelled) setMeId(userId);
 

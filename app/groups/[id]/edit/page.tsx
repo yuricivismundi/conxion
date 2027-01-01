@@ -1,4 +1,5 @@
 "use client";
+import { signInHref } from "@/lib/auth/return-path";
 /* eslint-disable @next/next/no-img-element */
 
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -49,7 +50,7 @@ function EditGroupForm() {
     (async () => {
       try {
         const { data: authData, error: authErr } = await supabase.auth.getUser();
-        if (authErr || !authData.user) { router.replace("/auth"); return; }
+        if (authErr || !authData.user) { router.replace(signInHref()); return; }
         const userId = authData.user.id;
         setMeId(userId);
         const { data: sessionData } = await supabase.auth.getSession();

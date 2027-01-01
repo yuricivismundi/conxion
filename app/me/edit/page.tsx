@@ -46,6 +46,7 @@ import { VERIFIED_VIA_PAYMENT_LABEL } from "@/lib/verification";
 import ConfirmationDialog from "@/components/ConfirmationDialog";
 import { DismissibleBanner } from "@/components/DismissibleBanner";
 import { cx } from "@/lib/cx";
+import { signInHref } from "@/lib/auth/return-path";
 
 function TabPanelLoading({ label: _label }: { label: string }) {
   return (
@@ -933,7 +934,7 @@ function EditMePage() {
         const authRes = await supabase.auth.getUser();
         const user = authRes.data.user;
         if (!user) {
-          router.replace("/auth");
+          router.replace(signInHref());
           return;
         }
         if (cancelled) return;

@@ -17,6 +17,7 @@ import {
   TEACHER_INFO_BLOCK_KINDS,
   TEACHER_INFO_KIND_LABELS,
 } from "@/lib/teacher-info/types";
+import { signInHref } from "@/lib/auth/return-path";
 
 type EditableBlock = TeacherInfoBlock;
 
@@ -127,7 +128,7 @@ export default function TeacherInfoManager({ embedded = false }: TeacherInfoMana
         const authRes = await supabase.auth.getUser();
         const currentUser = authRes.data.user;
         if (!currentUser) {
-          window.location.assign("/auth");
+          window.location.assign(signInHref());
           return;
         }
 

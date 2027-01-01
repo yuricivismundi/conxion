@@ -80,6 +80,7 @@ import {
 } from "@/lib/events/model";
 import { DismissibleBanner } from "@/components/DismissibleBanner";
 import { formatShortDate as formatBookingShortDate, formatShortTime as formatBookingShortTime } from "@/lib/teacher-bookings";
+import { signInHref } from "@/lib/auth/return-path";
 
 type ThreadKind = "connection" | "trip" | "direct" | "event" | "group";
 type FilterTab = "all" | "active" | "pending" | "archived" | "created" | "past";
@@ -3685,7 +3686,7 @@ function MessagesPageContent() {
         user = authData.user;
       }
       if (!user) {
-        router.replace("/auth");
+        router.replace(signInHref());
         return;
       }
       const userId = user.id;

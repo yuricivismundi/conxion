@@ -20,6 +20,7 @@ import {
   type DanceMoveType,
   type DanceMoveUser,
 } from "@/lib/growth/types";
+import { signInHref } from "@/lib/auth/return-path";
 
 type DashboardProfile = {
   userId: string;
@@ -1337,7 +1338,7 @@ function DashboardPageContent({
       const authRes = await supabase.auth.getUser();
       const user = authRes.data.user;
       if (!user) {
-        router.replace("/auth");
+        router.replace(signInHref());
         return;
       }
       if (cancelled) return;

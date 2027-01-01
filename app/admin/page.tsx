@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase/client";
 import { VERIFIED_VIA_PAYMENT_LABEL } from "@/lib/verification";
 import Nav from "@/components/Nav";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import { signInHref } from "@/lib/auth/return-path";
 
 type DanceSkill = { level?: string; verified?: boolean };
 type DanceSkills = Record<string, DanceSkill>;
@@ -138,7 +139,7 @@ export default function AdminPage() {
       const user = auth.user;
 
       if (!user) {
-        window.location.assign("/auth");
+        window.location.assign(signInHref());
         return;
       }
 

@@ -36,3 +36,10 @@ export function takeReturnPath(): string | null {
     return null;
   }
 }
+
+/** The sign-in page, set to come back to the page the visitor is on. */
+export function signInHref(): string {
+  if (typeof window === "undefined") return "/auth";
+  const here = safeReturnPath(`${window.location.pathname}${window.location.search}`);
+  return here ? `/auth?next=${encodeURIComponent(here)}` : "/auth";
+}

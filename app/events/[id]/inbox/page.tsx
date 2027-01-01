@@ -22,6 +22,7 @@ import {
 } from "@/lib/events/model";
 import { cx } from "@/lib/cx";
 import { eventTimeZone } from "@/lib/events/zoned-time";
+import { signInHref } from "@/lib/auth/return-path";
 
 type RequestTab = "pending" | "accepted" | "declined";
 type RequestAction = "accept" | "decline";
@@ -63,7 +64,7 @@ export default function EventInboxPage() {
 
     const { data: authData, error: authErr } = await supabase.auth.getUser();
     if (authErr || !authData.user) {
-      router.replace("/auth");
+      router.replace(signInHref());
       return;
     }
 

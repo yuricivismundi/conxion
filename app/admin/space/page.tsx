@@ -1,4 +1,5 @@
 "use client";
+import { signInHref } from "@/lib/auth/return-path";
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
@@ -483,7 +484,7 @@ export default function AdminSpacePage() {
 
       const json = (await response.json().catch(() => null)) as OverviewPayload | null;
       if (response.status === 401) {
-        router.replace("/auth");
+        router.replace(signInHref());
         return;
       }
       if (response.status === 403) {
@@ -518,7 +519,7 @@ export default function AdminSpacePage() {
       const token = sessionRes.data.session?.access_token ?? null;
 
       if (!user || !token) {
-        router.replace("/auth");
+        router.replace(signInHref());
         return;
       }
 

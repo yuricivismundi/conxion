@@ -8,6 +8,7 @@ import ConfirmationDialog from "@/components/ConfirmationDialog";
 import { supabase } from "@/lib/supabase/client";
 import { fetchVisibleConnections } from "@/lib/connections/read-model";
 import { cx } from "@/lib/cx";
+import { signInHref } from "@/lib/auth/return-path";
 
 type SyncStatus = "pending" | "accepted" | "declined" | "cancelled" | "completed";
 type SyncType = "training" | "social_dancing" | "workshop";
@@ -115,7 +116,7 @@ export default function ConnectionDetailPage() {
 
     const { data: authData } = await supabase.auth.getUser();
     if (!authData.user) {
-      router.replace("/auth");
+      router.replace(signInHref());
       return;
     }
     const userId = authData.user.id;

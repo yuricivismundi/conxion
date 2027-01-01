@@ -13,6 +13,7 @@ import { supabase } from "@/lib/supabase/client";
 import { isPaymentVerified } from "@/lib/verification";
 import { getPlanIdFromMeta } from "@/lib/billing/limits";
 import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
+import { signInHref } from "@/lib/auth/return-path";
 
 /** Private mode isn't built yet (no visibility field on profiles), so the switch stays hidden. */
 const PRIVATE_MODE_AVAILABLE = false;
@@ -202,7 +203,7 @@ export default function AccountSettingsPage() {
         supabase.auth.getUser(),
       ]);
       const user = sessionRes.data.session?.user ?? authRes.data.user;
-      if (!user) { router.replace("/auth"); return; }
+      if (!user) { router.replace(signInHref()); return; }
       if (cancelled) return;
 
       const [profileRes, teacherRes] = await Promise.all([

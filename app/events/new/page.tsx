@@ -1,4 +1,5 @@
 "use client";
+import { signInHref } from "@/lib/auth/return-path";
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
@@ -331,7 +332,7 @@ function CreateEventForm() {
       try {
         const { data: authData, error: authErr } = await supabase.auth.getUser();
         if (authErr || !authData.user) {
-          router.replace("/auth");
+          router.replace(signInHref());
           return;
         }
         setMeId(authData.user.id);

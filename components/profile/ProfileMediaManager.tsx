@@ -1,4 +1,5 @@
 "use client";
+import { signInHref } from "@/lib/auth/return-path";
 /* eslint-disable @next/next/no-img-element */
 
 import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
@@ -279,7 +280,7 @@ export default function ProfileMediaManager({ embedded = false }: { embedded?: b
         const { data } = await supabase.auth.getUser();
         const userId = data.user?.id ?? null;
         if (!userId) {
-          router.replace("/auth");
+          router.replace(signInHref());
           return;
         }
         const profileRes = await supabase.from("profiles").select("avatar_url").eq("user_id", userId).maybeSingle();

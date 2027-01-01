@@ -1,4 +1,5 @@
 "use client";
+import { signInHref } from "@/lib/auth/return-path";
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
@@ -167,7 +168,7 @@ export default function EditEventPage() {
 
         const { data: authData, error: authErr } = await supabase.auth.getUser();
         if (authErr || !authData.user) {
-          router.replace("/auth");
+          router.replace(signInHref());
           return;
         }
 

@@ -85,6 +85,7 @@ import ActivityComposerModal from "@/components/activity/ActivityComposerModal";
 import { cx } from "@/lib/cx";
 import { getPlanIdFromMeta, getPlanLimits } from "@/lib/billing/limits";
 import { ADD_PHOTO_HREF, PHOTO_REQUIRED_CODE } from "@/lib/profile/photo-nudge";
+import { signInHref } from "@/lib/auth/return-path";
 
 const PROFILE_REPORT_REASONS = [
   { value: "harassment", label: "Harassment, threats or hate" },
@@ -1836,7 +1837,7 @@ function MemberProfilePage() {
         const { data: auth } = await supabase.auth.getUser();
         const user = auth.user;
         if (!user) {
-          router.replace("/auth");
+          router.replace(signInHref());
           return;
         }
 

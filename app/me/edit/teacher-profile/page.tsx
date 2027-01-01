@@ -19,6 +19,7 @@ import {
   getCountriesAll,
   type CountryEntry,
 } from "@/lib/country-city-client";
+import { signInHref } from "@/lib/auth/return-path";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -392,7 +393,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
         const authRes = await supabase.auth.getUser();
         const currentUser = authRes.data.user;
         if (!currentUser) {
-          window.location.assign("/auth");
+          window.location.assign(signInHref());
           return;
         }
 
