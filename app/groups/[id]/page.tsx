@@ -357,6 +357,12 @@ function GroupDetail() {
           <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
             {error ?? "Group not found."}
           </div>
+          <Link
+            href="/activity?tab=groups"
+            className="mt-4 inline-flex min-h-10 items-center rounded-full border border-cyan-300/30 px-4 text-sm font-semibold text-cyan-100 hover:bg-cyan-300/10"
+          >
+            Back to my groups
+          </Link>
         </main>
       </div>
     );
