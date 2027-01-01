@@ -88,7 +88,7 @@ const TAB_OPTIONS: Array<{ key: TabKey; label: string }> = [
   { key: "dashboard", label: "Dashboard" },
   { key: "moderation", label: "Profile Photos" },
   { key: "event-covers", label: "Event Covers" },
-  { key: "privacy-claims", label: "Privacy & Claims" },
+  { key: "privacy-claims", label: "Reports & Privacy" },
   { key: "requests", label: "Requests" },
   { key: "members", label: "Members" },
   { key: "logs", label: "Logs" },
@@ -382,6 +382,7 @@ export default function AdminSpacePage() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [reportCardError, setReportCardError] = useState<{ reportId: string; message: string } | null>(null);
   const [actionInfo, setActionInfo] = useState<string | null>(null);
   const [meId, setMeId] = useState<string | null>(null);
   const [isAdminDenied, setIsAdminDenied] = useState(false);
@@ -776,6 +777,7 @@ export default function AdminSpacePage() {
     setActionBusyReportId(reportId);
     setActionError(null);
     setActionInfo(null);
+    setReportCardError(null);
 
     try {
       const response = await fetch("/api/moderation/reports", {
@@ -796,6 +798,8 @@ export default function AdminSpacePage() {
         | null;
       if (!response.ok || !json?.ok) {
         setActionError(json?.error ?? "Failed to update report.");
+        // The banner is at the top of the page, off screen on a phone: repeat it on the card.
+        setReportCardError({ reportId, message: json?.error ?? "Failed to update report." });
         return;
       }
 
@@ -1177,7 +1181,7 @@ export default function AdminSpacePage() {
             value={formatNumber(overview.stats.openReports)}
             detail={`${formatNumber(overview.stats.openReferenceClaims)} reference claims open`}
             tone="rose"
-            onClick={() => { setActiveTab("moderation"); document.getElementById("admin-tabs")?.scrollIntoView({ behavior: "smooth" }); }}
+            onClick={() => { setActiveTab("privacy-claims"); document.getElementById("admin-tabs")?.scrollIntoView({ behavior: "smooth" }); }}
           />
           <KpiCard
             label="Avatar reviews"
@@ -1191,7 +1195,7 @@ export default function AdminSpacePage() {
             value={formatNumber(overview.stats.pendingEventCovers)}
             detail={`${formatNumber(overview.stats.hiddenEvents)} hidden · ${formatNumber(overview.stats.upcomingEvents)} upcoming`}
             tone="cyan"
-            onClick={() => { setActiveTab("moderation"); document.getElementById("admin-tabs")?.scrollIntoView({ behavior: "smooth" }); }}
+            onClick={() => { setActiveTab("event-covers"); document.getElementById("admin-tabs")?.scrollIntoView({ behavior: "smooth" }); }}
           />
         </section>
 
@@ -1986,6 +1990,9 @@ export default function AdminSpacePage() {
                                 </button>
                               ) : null}
                             </div>
+                            {reportCardError?.reportId === report.id ? (
+                              <p className="mt-2 text-xs text-rose-200">{reportCardError.message}</p>
+                            ) : null}
                           </div>
                         </div>
                       </div>
