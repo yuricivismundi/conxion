@@ -286,17 +286,21 @@ function GroupDetail() {
     if (!group?.inviteToken) return;
     haptic(10);
     const url = `${window.location.origin}/groups/join/${group.inviteToken}`;
-    try {
-      if (typeof navigator !== "undefined" && navigator.share) {
+    // Share sheet first (phones), then the clipboard; if both are blocked, show the link to copy by hand.
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
         await navigator.share({ title: group.title ?? "Group", url });
         return;
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
       }
+    }
+    try {
       await navigator.clipboard.writeText(url);
       setInviteCopied(true);
       setTimeout(() => setInviteCopied(false), 2500);
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") return;
-      toast("Could not copy the invite link.", "error");
+    } catch {
+      toast(`Copy this invite link: ${url}`, "info");
     }
   }
 
