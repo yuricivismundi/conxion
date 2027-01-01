@@ -9244,6 +9244,18 @@ function MessagesPageContent() {
     };
   }, [activeMeta?.threadId, meId]);
 
+  const sendTypingPing = useCallback(() => {
+    if (!meId || !typingChannelRef.current || !threadBodyRef.current.trim()) return;
+    const now = Date.now();
+    if (now - typingLastSentAtRef.current < 1200) return;
+    typingLastSentAtRef.current = now;
+    void typingChannelRef.current.send({
+      type: "broadcast",
+      event: "typing",
+      payload: { userId: meId, at: now },
+    });
+  }, [meId]);
+
   useEffect(() => {
     if (!meId || !activeMeta || !typingChannelRef.current) return;
     const trimmed = threadBodyRef.current.trim();
@@ -11587,6 +11599,9 @@ function MessagesPageContent() {
                             e.target.value = val;
                             threadBodyRef.current = val;
                             syncComposerLen(val.length);
+                            // React skips clicks on a button whose disabled prop is true, so the prop must follow too.
+                            setThreadBodyLen((prev) => ((prev === 0) === (val.length === 0) ? prev : val.length));
+                            sendTypingPing();
                           }}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" && !e.shiftKey) {
@@ -11675,6 +11690,9 @@ function MessagesPageContent() {
                             e.target.value = val;
                             threadBodyRef.current = val;
                             syncComposerLen(val.length);
+                            // React skips clicks on a button whose disabled prop is true, so the prop must follow too.
+                            setThreadBodyLen((prev) => ((prev === 0) === (val.length === 0) ? prev : val.length));
+                            sendTypingPing();
                           }}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" && !e.shiftKey) {
