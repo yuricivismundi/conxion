@@ -673,23 +673,27 @@ function FixedDropdown({ rect, dropRef, children }: { rect: DOMRect; dropRef: Re
 
 function ConnectionCardMenu({
   connId,
+  name,
   isFollowing,
   contactId,
   onUnfollow,
   onRemove,
 }: {
   connId: string;
+  name: string;
   isFollowing: boolean;
   contactId: string | null;
   onUnfollow: () => void;
   onRemove: () => void;
 }) {
-  const { btnRef, dropRef, rect, open, toggle } = useFixedDropdown();
+  const { btnRef, dropRef, rect, open, setOpen, toggle } = useFixedDropdown();
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   async function handleUnfollow() {
+    setOpen(false);
     if (!contactId) return;
     onUnfollow();
-    await supabase.from("contacts").update({ is_following: false }).eq("id", contactId);
+    await supabase.from("dance_contacts").update({ is_following: false }).eq("id", contactId);
   }
 
   async function handleRemove() {
@@ -723,12 +727,36 @@ function ConnectionCardMenu({
               Unfollow
             </button>
           ) : null}
-          <button type="button" onClick={() => void handleRemove()} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm text-rose-400 hover:bg-white/[0.06]">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setConfirmRemove(true);
+            }}
+            className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm text-rose-400 hover:bg-white/[0.06]"
+          >
             <span className="material-symbols-outlined text-[16px]">link_off</span>
             Remove connection
           </button>
         </FixedDropdown>
       ) : null}
+      {confirmRemove
+        ? createPortal(
+            <ConfirmationDialog
+              open
+              title={`Remove ${name} from your connections?`}
+              description="To connect again, one of you will need to send a new request."
+              confirmLabel="Remove"
+              confirmVariant="danger"
+              onCancel={() => setConfirmRemove(false)}
+              onConfirm={() => {
+                setConfirmRemove(false);
+                void handleRemove();
+              }}
+            />,
+            document.body
+          )
+        : null}
     </div>
   );
 }
@@ -740,10 +768,11 @@ function FollowingCardMenu({
   contactId: string;
   onUnfollow: () => void;
 }) {
-  const { btnRef, dropRef, rect, open, toggle } = useFixedDropdown();
+  const { btnRef, dropRef, rect, open, setOpen, toggle } = useFixedDropdown();
   async function handleUnfollow() {
+    setOpen(false);
+    await supabase.from("dance_contacts").update({ is_following: false }).eq("id", contactId);
     onUnfollow();
-    await supabase.from("contacts").update({ is_following: false }).eq("id", contactId);
   }
   return (
     <div className="shrink-0">
@@ -781,7 +810,7 @@ function ContactCardMenu({
   onEditNote: () => void;
   onRemove: () => void;
 }) {
-  const { btnRef, dropRef, rect, open, toggle } = useFixedDropdown();
+  const { btnRef, dropRef, rect, open, setOpen, toggle } = useFixedDropdown();
 
   return (
     <div className="shrink-0">
@@ -797,16 +826,16 @@ function ContactCardMenu({
       {open && rect ? (
         <FixedDropdown rect={rect} dropRef={dropRef}>
           {card.linkedUserId ? (
-            <button type="button" onClick={() => onEditContact()} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm text-white/80 hover:bg-white/[0.06]">
+            <button type="button" onClick={() => { setOpen(false); onEditContact(); }} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm text-white/80 hover:bg-white/[0.06]">
               <span className="material-symbols-outlined text-[16px] text-white/40">person_edit</span>
               Edit Contact
             </button>
           ) : null}
-          <button type="button" onClick={() => onEditNote()} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm text-white/80 hover:bg-white/[0.06]">
+          <button type="button" onClick={() => { setOpen(false); onEditNote(); }} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm text-white/80 hover:bg-white/[0.06]">
             <span className="material-symbols-outlined text-[16px] text-white/40">edit_note</span>
             Edit Note
           </button>
-          <button type="button" onClick={() => onRemove()} disabled={busyContactId === card.id} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm text-rose-400 hover:bg-white/[0.06] disabled:opacity-60">
+          <button type="button" onClick={() => { setOpen(false); onRemove(); }} disabled={busyContactId === card.id} className="flex w-full items-center gap-2.5 px-4 py-3 text-left text-sm text-rose-400 hover:bg-white/[0.06] disabled:opacity-60">
             <span className="material-symbols-outlined text-[16px]">person_remove</span>
             Remove
           </button>
@@ -2745,6 +2774,7 @@ function NetworkPageContent() {
                           </Link>
                           <ConnectionCardMenu
                             connId={item.id}
+                            name={profile?.displayName ?? "this member"}
                             isFollowing={isFollowing}
                             contactId={contacts.find((c) => c.linkedUserId === item.otherUserId)?.id ?? null}
                             onUnfollow={() => setContacts((prev) => prev.map((c) => c.linkedUserId === item.otherUserId ? { ...c, isFollowing: false } : c))}
