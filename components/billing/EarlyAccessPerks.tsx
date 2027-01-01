@@ -31,7 +31,6 @@ const PERK_GROUPS: Array<{ title: string; icon: string; items: string[] }> = [
       fmt(limits.connectionRequestsPerMonth, "connection requests per month"),
       fmt(limits.initiatedChatsPerMonth, "chat activations per month"),
       "Activity, trip and hosting chats are always free and don't count",
-      "Private mode: hide from Discover whenever you want",
     ],
   },
   {

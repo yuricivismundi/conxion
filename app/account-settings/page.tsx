@@ -13,6 +13,9 @@ import { supabase } from "@/lib/supabase/client";
 import { isPaymentVerified } from "@/lib/verification";
 import { getPlanIdFromMeta } from "@/lib/billing/limits";
 
+/** Private mode isn't built yet (no visibility field on profiles), so the switch stays hidden. */
+const PRIVATE_MODE_AVAILABLE = false;
+
 type MeProfile = {
   userId: string;
   email: string | null;
@@ -592,7 +595,8 @@ export default function AccountSettingsPage() {
                   busy={busyVisibility === "hosting"}
                 />
               </SettingRow>
-              {me?.isPlusUser ? (
+              {/* Private mode is hidden until it's built (the database has no setting for it yet). */}
+              {PRIVATE_MODE_AVAILABLE && me?.isPlusUser ? (
                 <SettingRow
                   icon="visibility_off"
                   label="Private mode"
@@ -604,27 +608,7 @@ export default function AccountSettingsPage() {
                     busy={busyVisibility === "visibility"}
                   />
                 </SettingRow>
-              ) : (
-                <div className="flex items-center justify-between gap-4 py-4 border-b border-white/[0.06]">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <span className="material-symbols-outlined mt-0.5 shrink-0 text-[18px] text-white/20">visibility_off</span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium text-white/40">Private mode</p>
-                        <span className="rounded-full border border-[#0df2f2]/30 bg-[#0df2f2]/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#0df2f2]">Plus</span>
-                      </div>
-                      <p className="mt-0.5 text-xs text-white/25">Only people you interact with can see you in Discover</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setCheckoutPlanId("pro")}
-                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-[#0df2f2]/30 bg-[#0df2f2]/[0.06] px-4 py-2 text-sm font-semibold text-[#0df2f2] hover:bg-[#0df2f2]/10 transition-colors"
-                  >
-                    Upgrade to Plus
-                  </button>
-                </div>
-              )}
+              ) : null}
               <SettingRow
                 icon="manage_accounts"
                 label="Edit full profile"
