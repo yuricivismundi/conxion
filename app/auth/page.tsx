@@ -69,6 +69,9 @@ function normalizeAuthError(err: unknown) {
   }
 
   const lowered = rawMessage.toLowerCase();
+  if (lowered.includes("banned")) {
+    return { waitSeconds: 0, message: "This account is suspended. If you think this is a mistake, contact support@conxion.social." };
+  }
   if (
     lowered.includes("user not found") ||
     lowered.includes("email not found") ||
@@ -146,6 +149,8 @@ function AuthPageContent() {
   const logoSrc = "/branding/CONXION-3-tight.png";
   const [logoFailed, setLogoFailed] = useState(false);
   const deactivatedNotice = searchParams.get("deactivated") === "1";
+  const suspendedNotice = searchParams.get("suspended") === "1";
+  const deletedNotice = searchParams.get("deleted") === "1";
 
   const modeLabel = useMemo(() => (mode === "signup" ? "Sign up" : "Log in"), [mode]);
 
@@ -374,6 +379,18 @@ function AuthPageContent() {
             {deactivatedNotice ? (
               <div className="mb-4 rounded-xl border border-cyan-300/30 bg-cyan-400/10 px-3 py-2 text-sm text-cyan-100">
                 Your account is deactivated. Sign in any time to reactivate it automatically.
+              </div>
+            ) : null}
+
+            {suspendedNotice ? (
+              <div className="mb-4 rounded-xl border border-rose-300/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-100">
+                This account is suspended. If you think this is a mistake, contact support@conxion.social.
+              </div>
+            ) : null}
+
+            {deletedNotice ? (
+              <div className="mb-4 rounded-xl border border-cyan-300/30 bg-cyan-400/10 px-3 py-2 text-sm text-cyan-100">
+                Your account and its data have been deleted. Thanks for dancing with us.
               </div>
             ) : null}
 

@@ -70,6 +70,9 @@ function normalizeAuthError(err: unknown) {
       message: `Email rate limit exceeded. Please wait ${waitSeconds}s and try again.`,
     };
   }
+  if (rawMessage.toLowerCase().includes("banned")) {
+    return { waitSeconds: 0, message: "This account is suspended. If you think this is a mistake, contact support@conxion.social." };
+  }
   return { waitSeconds: 0, message: rawMessage };
 }
 

@@ -151,6 +151,10 @@ export default function AccountSettingsPage() {
   const [busyBlockedConnectionId, setBusyBlockedConnectionId] = useState<string | null>(null);
   const [deactivating, setDeactivating] = useState(false);
   const [deactivateConfirmOpen, setDeactivateConfirmOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [busyVisibility, setBusyVisibility] = useState<string | null>(null);
   const [blockedPage, setBlockedPage] = useState(0);
@@ -391,6 +395,38 @@ export default function AccountSettingsPage() {
       setError(err instanceof Error ? err.message : "Could not update visibility.");
     } finally {
       setBusyVisibility(null);
+    }
+  };
+
+  const openDeleteAccount = () => {
+    setDeleteConfirmText("");
+    setDeleteError(null);
+    setDeleteConfirmOpen(true);
+  };
+
+  const handleDeleteAccount = async () => {
+    if (deleteConfirmText.trim().toUpperCase() !== "DELETE") {
+      setDeleteError("Type DELETE to confirm.");
+      return;
+    }
+    setDeletingAccount(true);
+    setDeleteError(null);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Please sign in again, then try once more.");
+      const response = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ confirm: "DELETE" }),
+      });
+      const json = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!response.ok || !json?.ok) throw new Error(json?.error || "Could not delete your account.");
+      await supabase.auth.signOut({ scope: "local" }).catch(() => null);
+      window.location.replace("/auth?deleted=1");
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Could not delete your account.");
+      setDeletingAccount(false);
     }
   };
 
@@ -726,6 +762,20 @@ export default function AccountSettingsPage() {
                   {deactivating ? "Deactivating…" : "Deactivate"}
                 </button>
               </SettingRow>
+              <SettingRow
+                icon="delete_forever"
+                label="Delete account"
+                description="Permanently deletes your account and everything in it"
+              >
+                <button
+                  type="button"
+                  onClick={openDeleteAccount}
+                  disabled={deletingAccount}
+                  className="inline-flex min-h-11 items-center rounded-lg border border-rose-500/40 bg-rose-500/15 px-4 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-500/25 disabled:opacity-50 transition-colors"
+                >
+                  {deletingAccount ? "Deleting…" : "Delete"}
+                </button>
+              </SettingRow>
             </div>
           </div>
 
@@ -752,6 +802,31 @@ export default function AccountSettingsPage() {
         busy={deactivating}
         onCancel={() => setDeactivateConfirmOpen(false)}
         onConfirm={() => { setDeactivateConfirmOpen(false); void handleDeactivateAccount(); }}
+      />
+      <ConfirmationDialog
+        open={deleteConfirmOpen}
+        title="Delete your account?"
+        description="This permanently deletes your profile, photos, events, trips, messages, requests, bookings and references. An active Plus subscription is cancelled. It can't be undone. If you only need a break, deactivate instead."
+        summary={
+          <label className="block text-xs text-white/60">
+            Type DELETE to confirm
+            <input
+              value={deleteConfirmText}
+              onChange={(event) => setDeleteConfirmText(event.target.value)}
+              autoCapitalize="characters"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-base text-white focus:border-rose-300/40 focus:outline-none"
+            />
+          </label>
+        }
+        confirmLabel={deletingAccount ? "Deleting…" : "Delete for good"}
+        confirmVariant="danger"
+        busy={deletingAccount}
+        error={deleteError}
+        onCancel={() => { if (!deletingAccount) setDeleteConfirmOpen(false); }}
+        onConfirm={() => void handleDeleteAccount()}
       />
       <StripeCheckoutDialog
         open={Boolean(checkoutPlanId)}

@@ -41,7 +41,17 @@ type MemberResult = {
   dance_skills: DanceSkills;
   avatar_url: string | null;
   avatar_status: string | null;
+  suspended_at: string | null;
+  suspended_reason: string | null;
 };
+
+type MemberModerationDialog = {
+  action: "suspend" | "unsuspend" | "delete";
+  userId: string;
+  displayName: string;
+};
+
+const MEMBER_SELECT_BASE = "user_id,display_name,city,country,verified,verified_label,roles,languages,dance_skills,avatar_url,avatar_status";
 
 const MEMBER_ROLE_OPTIONS = ["Social Dancer", "Student", "Organiser", "DJ", "Artist", "Teacher"] as const;
 const MEMBER_LANGUAGE_OPTIONS = ["English", "Spanish", "Italian", "Portuguese", "French", "German", "Estonian", "Russian"] as const;
@@ -62,6 +72,8 @@ function normalizeMember(r: Record<string, unknown>): MemberResult {
     dance_skills: r.dance_skills && typeof r.dance_skills === "object" ? (r.dance_skills as DanceSkills) : {},
     avatar_url: isStr(r.avatar_url) ? r.avatar_url : null,
     avatar_status: isStr(r.avatar_status) ? r.avatar_status : null,
+    suspended_at: isStr(r.suspended_at) ? r.suspended_at : null,
+    suspended_reason: isStr(r.suspended_reason) ? r.suspended_reason : null,
   };
 }
 
@@ -414,6 +426,13 @@ export default function AdminSpacePage() {
   const [memberSearchError, setMemberSearchError] = useState<string | null>(null);
   const [memberSearchDone, setMemberSearchDone] = useState(false);
   const [memberBusyId, setMemberBusyId] = useState<string | null>(null);
+  const [memberSuspendedOnly, setMemberSuspendedOnly] = useState(false);
+  const [memberNotice, setMemberNotice] = useState<string | null>(null);
+  const [memberModeration, setMemberModeration] = useState<MemberModerationDialog | null>(null);
+  const [memberModerationReason, setMemberModerationReason] = useState("");
+  const [memberModerationConfirm, setMemberModerationConfirm] = useState("");
+  const [memberModerationBusy, setMemberModerationBusy] = useState(false);
+  const [memberModerationError, setMemberModerationError] = useState<string | null>(null);
   const [memberMsg, setMemberMsg] = useState<string | null>(null);
   const [memberPage, setMemberPage] = useState(0);
   const MEMBER_PAGE_SIZE = 15;
@@ -600,25 +619,35 @@ export default function AdminSpacePage() {
     setMemberSearchError(null);
     setMemberSearchDone(false);
     setMemberMsg(null);
+    setMemberNotice(null);
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      let query = (supabase as any)
-        .from("profiles")
-        .select("user_id,display_name,city,country,verified,verified_label,roles,languages,dance_skills,avatar_url,avatar_status")
-        .limit(60)
-        .order("display_name", { ascending: true });
+      const buildQuery = (withSuspension: boolean) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let query = (supabase as any)
+          .from("profiles")
+          .select(withSuspension ? `${MEMBER_SELECT_BASE},suspended_at,suspended_reason` : MEMBER_SELECT_BASE)
+          .limit(60)
+          .order("display_name", { ascending: true });
 
-      const term = memberQ.trim();
-      if (term) query = query.ilike("display_name", `%${term}%`);
-      if (memberVerifiedFilter === "yes") query = query.eq("verified", true);
-      if (memberVerifiedFilter === "no") query = query.eq("verified", false);
-      if (memberRoleFilter !== "all") query = query.contains("roles", [memberRoleFilter]);
-      const cityTerm = memberCityQ.trim();
-      if (cityTerm) query = query.ilike("city", `%${cityTerm}%`);
-      const countryTerm = memberCountryQ.trim();
-      if (countryTerm) query = query.ilike("country", `%${countryTerm}%`);
+        const term = memberQ.trim();
+        if (term) query = query.ilike("display_name", `%${term}%`);
+        if (memberVerifiedFilter === "yes") query = query.eq("verified", true);
+        if (memberVerifiedFilter === "no") query = query.eq("verified", false);
+        if (memberRoleFilter !== "all") query = query.contains("roles", [memberRoleFilter]);
+        const cityTerm = memberCityQ.trim();
+        if (cityTerm) query = query.ilike("city", `%${cityTerm}%`);
+        const countryTerm = memberCountryQ.trim();
+        if (countryTerm) query = query.ilike("country", `%${countryTerm}%`);
+        if (withSuspension && memberSuspendedOnly) query = query.not("suspended_at", "is", null);
+        return query;
+      };
 
-      const { data, error: queryError } = await query;
+      let { data, error: queryError } = await buildQuery(true);
+      // Before the suspension SQL runs, the suspended_* columns don't exist yet.
+      if (queryError && /suspended_/i.test(queryError.message ?? "")) {
+        if (memberSuspendedOnly) throw new Error("Suspension isn't set up yet: run the member suspension SQL in Supabase.");
+        ({ data, error: queryError } = await buildQuery(false));
+      }
       if (queryError) throw new Error(queryError.message);
 
       let results: MemberResult[] = ((data ?? []) as Record<string, unknown>[]).map(normalizeMember);
@@ -659,6 +688,74 @@ export default function AdminSpacePage() {
     if (updateError) { setMemberMsg(updateError.message); return false; }
     setMemberResults((prev) => prev.map((p) => p.user_id === userId ? { ...p, ...patch } : p));
     return true;
+  }
+
+  function openMemberModeration(dialog: MemberModerationDialog) {
+    setMemberModeration(dialog);
+    setMemberModerationReason("");
+    setMemberModerationConfirm("");
+    setMemberModerationError(null);
+  }
+
+  function closeMemberModeration() {
+    if (memberModerationBusy) return;
+    setMemberModeration(null);
+  }
+
+  async function submitMemberModeration() {
+    if (!memberModeration) return;
+    const { action, userId, displayName } = memberModeration;
+    const reason = memberModerationReason.trim();
+    if (action === "suspend" && !reason) {
+      setMemberModerationError("Add a reason. It is kept in the moderation log.");
+      return;
+    }
+    if (action === "delete" && memberModerationConfirm.trim() !== "DELETE") {
+      setMemberModerationError("Type DELETE to confirm.");
+      return;
+    }
+    setMemberModerationBusy(true);
+    setMemberModerationError(null);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token ?? accessToken;
+      if (!token) throw new Error("Missing auth session. Please sign in again.");
+      const response = await fetch(`/api/admin/members/${encodeURIComponent(userId)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action, reason, ...(action === "delete" ? { confirm: "DELETE" } : {}) }),
+      });
+      const json = (await response.json().catch(() => null)) as
+        | { ok?: boolean; error?: string; hiddenEvents?: number; restoredEvents?: number }
+        | null;
+      if (!response.ok || !json?.ok) throw new Error(json?.error || "Action failed.");
+
+      if (action === "delete") {
+        setMemberResults((prev) => prev.filter((p) => p.user_id !== userId));
+        setMemberNotice(`${displayName}'s account was deleted.`);
+      } else {
+        const suspended = action === "suspend";
+        setMemberResults((prev) =>
+          prev.map((p) =>
+            p.user_id === userId
+              ? { ...p, suspended_at: suspended ? new Date().toISOString() : null, suspended_reason: suspended ? reason : null }
+              : p
+          )
+        );
+        const events = suspended ? json.hiddenEvents ?? 0 : json.restoredEvents ?? 0;
+        setMemberNotice(
+          suspended
+            ? `${displayName} is suspended.${events ? ` ${events} hosted event${events === 1 ? "" : "s"} hidden.` : ""}`
+            : `${displayName} is active again.${events ? ` ${events} event${events === 1 ? "" : "s"} visible again.` : ""}`
+        );
+      }
+      setMemberModeration(null);
+      if (overview) void refreshOverview();
+    } catch (err: unknown) {
+      setMemberModerationError(err instanceof Error ? err.message : "Action failed.");
+    } finally {
+      setMemberModerationBusy(false);
+    }
   }
 
   function memberToggleInArray(arr: string[], value: string) {
@@ -1873,6 +1970,21 @@ export default function AdminSpacePage() {
                                   {busy ? "Saving..." : "Reopen"}
                                 </button>
                               )}
+                              {report.target?.userId && report.target.userId !== meId ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openMemberModeration({
+                                      action: "suspend",
+                                      userId: report.target!.userId,
+                                      displayName: report.target!.displayName || "this member",
+                                    })
+                                  }
+                                  className="rounded-full border border-amber-300/30 bg-amber-300/12 px-3 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-300/20"
+                                >
+                                  Suspend member
+                                </button>
+                              ) : null}
                             </div>
                           </div>
                         </div>
@@ -2081,6 +2193,15 @@ export default function AdminSpacePage() {
                       {v === "all" ? "All members" : v === "yes" ? "Verified only" : "Unverified only"}
                     </button>
                   ))}
+                  <button type="button"
+                    onClick={() => setMemberSuspendedOnly((prev) => !prev)}
+                    className={cx("rounded-full border px-3 py-1 text-xs font-semibold",
+                      memberSuspendedOnly
+                        ? "border-rose-300/30 bg-rose-300/12 text-rose-100"
+                        : "border-white/10 bg-black/20 text-slate-400 hover:text-white"
+                    )}>
+                    Suspended only
+                  </button>
                   {/* Role */}
                   <select
                     value={memberRoleFilter}
@@ -2140,6 +2261,11 @@ export default function AdminSpacePage() {
                   {memberMsg}
                 </div>
               ) : null}
+              {memberNotice ? (
+                <div className="mt-4 rounded-2xl border border-emerald-300/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-100">
+                  {memberNotice}
+                </div>
+              ) : null}
 
               {/* Results */}
               <div className="mt-5">
@@ -2183,6 +2309,9 @@ export default function AdminSpacePage() {
                                     ) : null}
                                     {locked ? (
                                       <span className="rounded-full border border-white/10 bg-black/20 px-2 py-0.5 text-[10px] text-slate-500">You</span>
+                                    ) : null}
+                                    {p.suspended_at ? (
+                                      <span className="rounded-full border border-rose-300/40 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-100">Suspended</span>
                                     ) : null}
                                     {p.avatar_status === "rejected" ? (
                                       <span className="rounded-full border border-rose-300/30 bg-rose-300/12 px-2 py-0.5 text-[10px] font-semibold text-rose-100">Photo rejected</span>
@@ -2317,6 +2446,42 @@ export default function AdminSpacePage() {
                                 })}
                               </div>
                             </div>
+
+                            {/* Moderation */}
+                            {!isMe ? (
+                              <div className="mt-3 flex flex-col gap-2 rounded-2xl border border-rose-400/15 bg-rose-500/[0.03] p-3 sm:flex-row sm:items-center sm:justify-between">
+                                <p className="text-xs text-slate-400">
+                                  {p.suspended_at ? (
+                                    <>
+                                      <span className="font-semibold text-rose-100">Suspended {formatDate(p.suspended_at)}</span>
+                                      {p.suspended_reason ? <> · {p.suspended_reason}</> : null}
+                                    </>
+                                  ) : (
+                                    "Suspend hides the profile and events and blocks sign-in. You can undo it."
+                                  )}
+                                </p>
+                                <div className="flex shrink-0 gap-2">
+                                  {p.suspended_at ? (
+                                    <button type="button"
+                                      onClick={() => openMemberModeration({ action: "unsuspend", userId: p.user_id, displayName: p.display_name })}
+                                      className="min-h-9 rounded-full border border-emerald-300/30 bg-emerald-300/12 px-3 py-1.5 text-xs font-semibold text-emerald-100 hover:bg-emerald-300/20">
+                                      Unsuspend
+                                    </button>
+                                  ) : (
+                                    <button type="button"
+                                      onClick={() => openMemberModeration({ action: "suspend", userId: p.user_id, displayName: p.display_name })}
+                                      className="min-h-9 rounded-full border border-amber-300/30 bg-amber-300/12 px-3 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-300/20">
+                                      Suspend
+                                    </button>
+                                  )}
+                                  <button type="button"
+                                    onClick={() => openMemberModeration({ action: "delete", userId: p.user_id, displayName: p.display_name })}
+                                    className="min-h-9 rounded-full border border-rose-300/30 bg-rose-300/12 px-3 py-1.5 text-xs font-semibold text-rose-100 hover:bg-rose-300/20">
+                                    Delete account
+                                  </button>
+                                </div>
+                              </div>
+                            ) : null}
                           </div>
                         );
                       })}
@@ -2458,6 +2623,61 @@ export default function AdminSpacePage() {
           </section>
         ) : null}
       </main>
+
+      <ConfirmationDialog
+        open={Boolean(memberModeration)}
+        title={
+          memberModeration?.action === "delete"
+            ? `Delete ${memberModeration.displayName}'s account?`
+            : memberModeration?.action === "unsuspend"
+              ? `Unsuspend ${memberModeration?.displayName}?`
+              : `Suspend ${memberModeration?.displayName ?? "member"}?`
+        }
+        description={
+          memberModeration?.action === "delete"
+            ? "Permanent. Removes their profile, events, trips, messages, requests, bookings, photos and login, and cancels Plus. It can't be undone."
+            : memberModeration?.action === "unsuspend"
+              ? "They can sign in again, their profile shows again and the events hidden by the suspension come back."
+              : "They are signed out and can't sign in, their profile disappears for other members and the events they host are hidden. Nothing is deleted; you can unsuspend any time."
+        }
+        summary={
+          memberModeration ? (
+            <div className="space-y-3">
+              <textarea
+                rows={3}
+                value={memberModerationReason}
+                onChange={(event) => setMemberModerationReason(event.target.value)}
+                placeholder={
+                  memberModeration.action === "suspend"
+                    ? "Reason (required, kept in the moderation log)"
+                    : "Note (optional, kept in the moderation log)"
+                }
+                className="w-full rounded-2xl border border-white/10 bg-[#101a24] px-3 py-3 text-sm text-white placeholder:text-slate-500 focus:border-rose-300/35 focus:outline-none"
+              />
+              {memberModeration.action === "delete" ? (
+                <label className="block text-xs text-white/60">
+                  Type DELETE to confirm
+                  <input
+                    value={memberModerationConfirm}
+                    onChange={(event) => setMemberModerationConfirm(event.target.value)}
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    className="mt-1 w-full rounded-xl border border-white/10 bg-[#101a24] px-3 py-2 text-sm text-white focus:border-rose-300/35 focus:outline-none"
+                  />
+                </label>
+              ) : null}
+            </div>
+          ) : null
+        }
+        confirmLabel={
+          memberModeration?.action === "delete" ? "Delete for good" : memberModeration?.action === "unsuspend" ? "Unsuspend" : "Suspend"
+        }
+        confirmVariant={memberModeration?.action === "unsuspend" ? "primary" : "danger"}
+        busy={memberModerationBusy}
+        error={memberModerationError}
+        onCancel={closeMemberModeration}
+        onConfirm={() => void submitMemberModeration()}
+      />
 
       <ConfirmationDialog
         open={photoReviewDialog.open}
