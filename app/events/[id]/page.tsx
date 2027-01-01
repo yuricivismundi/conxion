@@ -456,7 +456,13 @@ export default function EventDetailsPage() {
 
       // Verify the profile row exists. Stale/incomplete sessions get
       // treated as anonymous so we don't flash authenticated-only UI.
+      // Speed: the event itself is read at the same time (it waited for this check before).
+      let memberEventPromise: ReturnType<typeof loadMemberEvent> | null = null;
+      function loadMemberEvent() {
+        return supabase.from("events").select("*").eq("id", eventId).maybeSingle();
+      }
       if (userId) {
+        memberEventPromise = loadMemberEvent();
         const profileCheck = await supabase
           .from("profiles")
           .select("user_id")
@@ -465,6 +471,7 @@ export default function EventDetailsPage() {
         if (isStale()) return;
         if (!profileCheck.error && !profileCheck.data) {
           userId = null;
+          memberEventPromise = null;
         }
       }
 
@@ -481,26 +488,27 @@ export default function EventDetailsPage() {
         // Load this month's invite count + already-invited users for this event
         const monthStart = new Date();
         monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
-        const [countRes, existingRes] = await Promise.all([
+        // Invite counters are only needed for the invite sheet: load them without holding up the page.
+        void Promise.all([
           supabase.from("event_invitations").select("id", { count: "exact", head: true })
             .eq("inviter_user_id", authData.user.id)
             .gte("created_at", monthStart.toISOString()),
           supabase.from("event_invitations").select("recipient_user_id")
             .eq("inviter_user_id", authData.user.id)
             .eq("event_id", eventId),
-        ]);
-        if (!isStale()) {
+        ]).then(([countRes, existingRes]) => {
+          if (isStale()) return;
           setInviteMonthlyUsed(countRes.count ?? 0);
           const alreadyInvited: Record<string, true> = {};
           for (const row of ((existingRes.data ?? []) as { recipient_user_id: string }[])) {
             alreadyInvited[row.recipient_user_id] = true;
           }
           setSentInviteUserIds(alreadyInvited);
-        }
+        });
       }
 
       const eventRes = userId
-        ? await supabase.from("events").select("*").eq("id", eventId).maybeSingle()
+        ? await (memberEventPromise ?? loadMemberEvent())
         : await supabase.rpc("get_public_event_lite", { p_event_id: eventId });
 
       if (isStale()) return;

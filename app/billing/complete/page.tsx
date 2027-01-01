@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Nav from "@/components/Nav";
 import { getBillingAccountState } from "@/lib/billing/account-state";
-import { supabase } from "@/lib/supabase/client";
+import { getFreshUser, supabase } from "@/lib/supabase/client";
 import { appendQueryParam, sanitizeReturnTo } from "@/lib/verification";
 
 type BillingCompleteState = "checking" | "active" | "pending" | "error";
@@ -35,7 +35,7 @@ function BillingCompleteContent() {
     }
 
     async function isPlusActive() {
-      const { data: authData } = await supabase.auth.getUser();
+      const { data: authData } = await getFreshUser();
       const user = authData.user;
       if (!user) return false;
       return getBillingAccountState({
@@ -46,7 +46,7 @@ function BillingCompleteContent() {
 
     async function run() {
       try {
-        const { data: authData } = await supabase.auth.getUser();
+        const { data: authData } = await getFreshUser();
         if (!authData.user) {
           router.replace("/auth");
           return;

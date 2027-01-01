@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Nav from "@/components/Nav";
-import { supabase } from "@/lib/supabase/client";
+import { getFreshUser, supabase } from "@/lib/supabase/client";
 import { VERIFICATION_COMPLETE_MESSAGE } from "@/lib/verification-client";
 import {
   VERIFICATION_SUCCESS_MESSAGE,
@@ -58,7 +58,7 @@ function VerificationCompleteContent() {
 
     async function run() {
       try {
-        const { data: authData } = await supabase.auth.getUser();
+        const { data: authData } = await getFreshUser();
         const user = authData.user;
         if (!user) {
           router.replace("/auth");

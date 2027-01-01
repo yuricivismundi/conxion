@@ -8,6 +8,8 @@ type HealthStatus = "healthy" | "degraded" | "unhealthy";
 type HealthResponse = {
   status: HealthStatus;
   timestamp: string;
+  /** Vercel region this function ran in (e.g. iad1 = Washington, fra1 = Frankfurt): compare with the Supabase region. */
+  region?: string;
   checks: {
     database: { status: HealthStatus; latencyMs?: number; error?: string };
     environment: { status: HealthStatus; error?: string };
@@ -81,6 +83,7 @@ export async function GET(): Promise<NextResponse<HealthResponse>> {
   const response: HealthResponse = {
     status: overallStatus,
     timestamp: new Date().toISOString(),
+    region: process.env.VERCEL_REGION ?? undefined,
     checks,
   };
 

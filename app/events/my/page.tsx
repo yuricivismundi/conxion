@@ -315,7 +315,11 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
         return;
       }
 
-      const hostedEvents = mapEventRows((hostedRes.data ?? []) as unknown[]);
+      // Events an admin imported from public listings (curated) belong to their real organizers:
+      // they'd fill the admin's "Created" list (236 on staging). Edit them from the event page.
+      const hostedEvents = mapEventRows(
+        ((hostedRes.data ?? []) as Array<Record<string, unknown>>).filter((row) => row.curated !== true) as unknown[]
+      );
       const membershipRows = mapEventMemberRows((membershipsRes.data ?? []) as unknown[]);
       const requestRows = mapEventRequestRows((requestsRes.data ?? []) as unknown[]);
       let incomingRequestRows: EventRequestRecord[] = [];

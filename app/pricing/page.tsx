@@ -11,7 +11,7 @@ import { getBillingAccountState, type BillingAccountState } from "@/lib/billing/
 import { createBillingCheckoutSession } from "@/lib/billing/checkout-client";
 import { getPricingFaqItems } from "@/lib/billing/faq";
 import { getAllPlanDefinitions, type PlanId } from "@/lib/billing/plans";
-import { supabase } from "@/lib/supabase/client";
+import { getFreshUser, supabase } from "@/lib/supabase/client";
 import { isPaymentVerified } from "@/lib/verification";
 
 const STARTER_BILLING_STATE: BillingAccountState = {
@@ -62,7 +62,7 @@ function PaidPricingPage() {
     let cancelled = false;
 
     async function loadBillingState() {
-      const { data: authData } = await supabase.auth.getUser();
+      const { data: authData } = await getFreshUser();
       const user = authData.user;
       if (!user) {
         if (!cancelled) {
@@ -102,7 +102,7 @@ function PaidPricingPage() {
   }, []);
 
   async function handleCheckout(planId: PlanId) {
-    const { data: authData } = await supabase.auth.getUser();
+    const { data: authData } = await getFreshUser();
 
     if (planId === "starter") {
       window.location.assign(authData.user ? "/events" : "/auth");
