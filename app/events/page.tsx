@@ -1,4 +1,3 @@
-import { toUserMessage } from "@/lib/errors/user-message";
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
@@ -29,6 +28,7 @@ import {
   pickEventHeroUrl, dayKeyInZone } from "@/lib/events/model";
 import { eventAccessTypeShortLabel, isEventDiscoverable } from "@/lib/events/access";
 import { cx } from "@/lib/cx";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 const CORE_DANCE_STYLES = ["bachata", "salsa", "kizomba", "tango", "zouk"] as const;
 

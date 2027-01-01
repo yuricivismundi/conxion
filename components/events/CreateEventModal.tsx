@@ -1,4 +1,3 @@
-import { toUserMessage } from "@/lib/errors/user-message";
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
@@ -17,6 +16,7 @@ import { CalendarPicker, TimePickerDropdown } from "@/components/ui/DateTimePick
 import { supabase } from "@/lib/supabase/client";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import { revealOnMount } from "@/lib/ui/reveal";
+import { toUserMessage } from "@/lib/errors/user-message";
 
 const MIN_TITLE_LENGTH = 8;
 const MAX_TITLE_LENGTH = 120;
