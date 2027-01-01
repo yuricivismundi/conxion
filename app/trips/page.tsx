@@ -120,6 +120,13 @@ function isCompatColumnError(message: string) {
   return text.includes("column") || text.includes("schema cache") || text.includes("note");
 }
 
+function tripSaveErrorText(error: { code?: string; message: string }, city: string) {
+  if (error.code === "23505" || error.message.includes("trips_no_duplicate_per_user")) {
+    return `You already have a trip to ${city || "this place"} on these dates. Pick other dates, or edit that trip.`;
+  }
+  return error.message;
+}
+
 function trimForm(form: TripFormState): TripFormState {
   return {
     destinationCity: form.destinationCity.trim(),
@@ -426,7 +433,7 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
       .eq("user_id", userId);
 
     if (updateRes.error) {
-      setCreateError(updateRes.error.message);
+      setCreateError(tripSaveErrorText(updateRes.error, cleaned.destinationCity));
       setCreateBusy(false);
       return;
     }
@@ -478,7 +485,7 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
     const insertRes = await supabase.from("trips").insert(payload).select("id").maybeSingle();
 
     if (insertRes.error) {
-      setCreateError(insertRes.error.message);
+      setCreateError(tripSaveErrorText(insertRes.error, cleaned.destinationCity));
       setCreateBusy(false);
       return;
     }
@@ -589,11 +596,10 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
             ) : null}
             <button
               type="button"
+              // Same place and purpose, new dates: the same place on the same dates is refused as a duplicate.
               onClick={() => openCreateModal({
                 destinationCity: trip.destinationCity,
                 destinationCountry: trip.destinationCountry,
-                startDate: trip.startDate,
-                endDate: trip.endDate,
                 purpose: trip.purpose,
                 note: trip.note,
               })}
@@ -865,9 +871,6 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
-              {createError ? (
-                <div className="mb-4 rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">{createError}</div>
-              ) : null}
 
               {editingTripId && editingTripRequestCount > 0 ? (
                 <div className="mb-5 overflow-hidden rounded-2xl border border-[#00F5FF]/25 bg-[#00F5FF]/[0.05]">
@@ -1039,6 +1042,12 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
             </div>
 
             <div className="flex flex-col gap-3 border-t border-white/10 bg-black/18 px-4 py-4 sm:flex-row sm:items-center sm:justify-end sm:px-6">
+              {/* Next to the button, so it's seen on a phone (the top of the sheet is usually scrolled away). */}
+              {createError ? (
+                <div role="alert" className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100 sm:mr-auto">
+                  {createError}
+                </div>
+              ) : null}
               {/* The X closes the sheet; a second "Cancel" only when there's nothing else to press (locked trip). */}
               {editingTripId && editingTripRequestCount > 0 ? (
               <button
