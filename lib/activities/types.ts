@@ -110,6 +110,47 @@ export function activityTypeLabel(value: ActivityType | string) {
   }
 }
 
+/**
+ * Bell / push wording for an activity request, with the other person's name
+ * (it read "Request Hosting request received" and "Your activity request was accepted").
+ */
+export function activityNotificationCopy(
+  type: ActivityType | string,
+  status: "received" | "accepted" | "declined" | "cancelled",
+  actorName: string | null | undefined,
+  note?: string | null
+): { title: string; body: string } {
+  const name = (actorName ?? "").trim() || "Someone";
+  const kind = normalizeActivityType(type);
+  const noun: Record<ActivityType, string> = {
+    practice: "practice",
+    private_class: "private class",
+    social_dance: "social dancing",
+    event_festival: "event",
+    travelling: "travel",
+    request_hosting: "hosting",
+    offer_hosting: "hosting offer",
+    collaborate: "collaboration",
+  };
+  const requestWord = kind === "offer_hosting" ? "hosting offer" : `${noun[kind]} request`;
+  if (status === "received") {
+    const titles: Record<ActivityType, string> = {
+      practice: `${name} invited you to practice`,
+      private_class: `${name} asked for a private class`,
+      social_dance: `${name} invited you to go dancing`,
+      event_festival: `${name} invited you to an event`,
+      travelling: `${name} wants to travel together`,
+      request_hosting: `${name} asked to stay with you`,
+      offer_hosting: `${name} offered to host you`,
+      collaborate: `${name} wants to collaborate`,
+    };
+    return { title: titles[kind], body: (note ?? "").trim() || "Open the chat to reply." };
+  }
+  if (status === "accepted") return { title: `${name} accepted your ${requestWord}`, body: "Open the chat to plan the details." };
+  if (status === "declined") return { title: `${name} declined your ${requestWord}`, body: "You can still send them a message." };
+  return { title: `${name} cancelled the ${requestWord}`, body: "Nothing else to do." };
+}
+
 export function referenceContextLabel(value: ReferenceContextTag | string) {
   switch (normalizeReferenceContextTag(String(value))) {
     case "private_class":

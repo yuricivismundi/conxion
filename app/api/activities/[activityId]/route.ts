@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-server-client";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
-import { activityTypeLabel } from "@/lib/activities/types";
+import { activityNotificationCopy, activityTypeLabel } from "@/lib/activities/types";
 import { validatePairActivityMonthlyLimit } from "@/lib/activities/limits";
 import { computeActivityEntitlementWindow } from "@/lib/chat/request-entitlement";
 
@@ -365,6 +365,13 @@ export async function POST(req: Request, context: { params: Promise<{ activityId
     if (nextStatus === "accepted" || nextStatus === "declined" || nextStatus === "cancelled") {
       const targetUserId =
         nextStatus === "cancelled" ? current.recipient_id : current.requester_id;
+      const actorProfile = await service
+        .from("profiles")
+        .select("display_name")
+        .eq("user_id", authData.user.id)
+        .maybeSingle()
+        .then((res) => res.data as { display_name?: string | null } | null, () => null);
+      const statusCopy = activityNotificationCopy(current.activity_type, nextStatus, actorProfile?.display_name);
       void createActivityNotificationBestEffort({
         service,
         userId: targetUserId,
@@ -375,18 +382,8 @@ export async function POST(req: Request, context: { params: Promise<{ activityId
             : nextStatus === "declined"
             ? "activity_request_declined"
             : "activity_request_cancelled",
-        title:
-          nextStatus === "accepted"
-            ? `${title} request accepted`
-            : nextStatus === "declined"
-            ? `${title} request declined`
-            : `${title} request cancelled`,
-        body:
-          nextStatus === "accepted"
-            ? "Your activity request was accepted."
-            : nextStatus === "declined"
-            ? "Your activity request was declined."
-            : "The activity request was cancelled.",
+        title: statusCopy.title,
+        body: statusCopy.body,
         linkUrl: `/messages?thread=${encodeURIComponent(current.thread_id)}`,
         metadata: {
           thread_id: current.thread_id,

@@ -1413,7 +1413,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
 
             <div className="space-y-1.5">
               <label className="text-xs text-slate-400">Address</label>
-              <input
+              <input aria-label="Address"
                 type="text"
                 value={baseAddress}
                 onChange={(e) => setBaseAddress(e.target.value.slice(0, 240))}
@@ -1617,7 +1617,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                   <label className="text-xs text-slate-400">
                     Title <span className="text-rose-400">*</span>
                   </label>
-                  <input
+                  <input aria-label="Title"
                     type="text"
                     value={classDraft.title}
                     onChange={(e) => setClassDraft((d) => ({ ...d, title: e.target.value }))}
@@ -1631,7 +1631,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label className="text-xs text-slate-400">Style</label>
-                    <select
+                    <select aria-label="Style"
                       value={classDraft.style}
                       onChange={(e) => setClassDraft((d) => ({ ...d, style: e.target.value }))}
                       className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-white/20"
@@ -1646,7 +1646,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs text-slate-400">Level</label>
-                    <select
+                    <select aria-label="Level"
                       value={classDraft.level}
                       onChange={(e) => setClassDraft((d) => ({ ...d, level: e.target.value }))}
                       className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-white/20"
@@ -1665,7 +1665,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                 <div className="grid grid-cols-3 gap-3">
                   <div className="space-y-1">
                     <label className="text-xs text-slate-400">Weekday</label>
-                    <select
+                    <select aria-label="Weekday"
                       value={classDraft.weekday}
                       onChange={(e) => setClassDraft((d) => ({ ...d, weekday: e.target.value }))}
                       className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-white/20"
@@ -1680,7 +1680,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs text-slate-400">Start time</label>
-                    <input
+                    <input aria-label="Start time"
                       type="time"
                       value={classDraft.start_time}
                       onChange={(e) => setClassDraft((d) => ({ ...d, start_time: e.target.value }))}
@@ -1689,7 +1689,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs text-slate-400">Duration (min)</label>
-                    <input
+                    <input aria-label="Duration (min)"
                       type="number"
                       value={classDraft.duration_min}
                       onChange={(e) =>
@@ -1705,7 +1705,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                 {/* Venue */}
                 <div className="space-y-1">
                   <label className="text-xs text-slate-400">Venue</label>
-                  <input
+                  <input aria-label="Venue"
                     type="text"
                     value={classDraft.venue_name}
                     onChange={(e) => setClassDraft((d) => ({ ...d, venue_name: e.target.value }))}
@@ -1787,7 +1787,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                 {/* Recurrence */}
                 <div className="space-y-1">
                   <label className="text-xs text-slate-400">Recurrence</label>
-                  <input
+                  <input aria-label="Recurrence"
                     type="text"
                     value={classDraft.recurrence_text}
                     onChange={(e) =>
@@ -1801,7 +1801,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                 {/* Notes */}
                 <div className="space-y-1">
                   <label className="text-xs text-slate-400">Notes</label>
-                  <textarea
+                  <textarea aria-label="Notes"
                     value={classDraft.notes}
                     onChange={(e) => setClassDraft((d) => ({ ...d, notes: e.target.value }))}
                     rows={2}
@@ -1933,7 +1933,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                   <label className="text-xs text-slate-400">
                     Event name <span className="text-rose-400">*</span>
                   </label>
-                  <input
+                  <input aria-label="Event name"
                     type="text"
                     value={eventDraft.event_name}
                     onChange={(e) => setEventDraft((d) => ({ ...d, event_name: e.target.value }))}
@@ -1946,7 +1946,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                 {/* Role */}
                 <div className="space-y-1">
                   <label className="text-xs text-slate-400">Role</label>
-                  <input
+                  <input aria-label="Role"
                     type="text"
                     value={eventDraft.role}
                     onChange={(e) => setEventDraft((d) => ({ ...d, role: e.target.value }))}
@@ -2029,7 +2029,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label className="text-xs text-slate-400">Start date</label>
-                    <input
+                    <input aria-label="Start date"
                       type="date"
                       value={eventDraft.start_date}
                       onChange={(e) => setEventDraft((d) => ({ ...d, start_date: e.target.value }))}
@@ -2038,7 +2038,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs text-slate-400">End date</label>
-                    <input
+                    <input aria-label="End date"
                       type="date"
                       value={eventDraft.end_date}
                       onChange={(e) => setEventDraft((d) => ({ ...d, end_date: e.target.value }))}
@@ -2050,7 +2050,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                 {/* Notes */}
                 <div className="space-y-1">
                   <label className="text-xs text-slate-400">Notes</label>
-                  <textarea
+                  <textarea aria-label="Notes"
                     value={eventDraft.notes}
                     onChange={(e) => setEventDraft((d) => ({ ...d, notes: e.target.value }))}
                     rows={2}
@@ -2227,7 +2227,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label className="text-xs text-slate-400">Rating (1–5)</label>
-                    <select
+                    <select aria-label="Rating (1–5)"
                       value={refDraft.rating}
                       onChange={(e) => setRefDraft((d) => ({ ...d, rating: e.target.value }))}
                       className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-white outline-none focus:border-white/20"
@@ -2240,7 +2240,7 @@ export default function TeacherProfilePage({ embedded = false }: { embedded?: bo
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs text-slate-400">Year</label>
-                    <input
+                    <input aria-label="Year"
                       type="number"
                       value={refDraft.reference_year}
                       onChange={(e) => setRefDraft((d) => ({ ...d, reference_year: e.target.value }))}

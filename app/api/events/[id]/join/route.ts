@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-server-client";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
-import { pushEventJoinRequest } from "@/lib/push/send";
+import { createNotificationBestEffort, displayNameOf } from "@/lib/notifications/server";
 import { buildRateLimitKey, consumeRateLimit } from "@/lib/security/rate-limit";
 import { validateCsrfOrigin, csrfError } from "@/lib/security/csrf";
 import {
@@ -231,8 +231,21 @@ export async function POST(
         }
       }
       if (requestId && hostUserId && hostUserId !== authData.user.id) {
-        // iPhone app: the host gets a push (no-op until someone has the app).
-        await pushEventJoinRequest(service, { eventId, requesterId: authData.user.id });
+        // The host gets a bell notification (and a push in the iPhone app, via the notifications trigger).
+        const [requesterName, titleRes] = await Promise.all([
+          displayNameOf(service, authData.user.id),
+          service.from("events").select("title").eq("id", eventId).maybeSingle(),
+        ]);
+        const eventTitle = ((titleRes.data as { title?: string | null } | null)?.title ?? "").trim() || "your event";
+        await createNotificationBestEffort(service, {
+          userId: hostUserId,
+          actorId: authData.user.id,
+          kind: "event_request_received",
+          title: `${requesterName} asked to join ${eventTitle}`,
+          body: note ? note : "Open the requests to accept or decline.",
+          linkUrl: `/events/${eventId}/inbox`,
+          metadata: { event_id: eventId, request_id: requestId },
+        });
       }
       return NextResponse.json({ ok: true, request_id: data ?? null });
     }

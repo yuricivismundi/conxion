@@ -2,6 +2,30 @@ import { NextResponse } from "next/server";
 import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-server-client";
 import { sendAppEmailBestEffort } from "@/lib/email/app-events";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
+import { createNotificationBestEffort, displayNameOf } from "@/lib/notifications/server";
+
+/** Bell notification (and push in the app) for the person who asked to join. Best effort. */
+async function notifyRequesterBestEffort(params: { requesterId: string; actorId: string; eventId: string; accepted: boolean }) {
+  try {
+    const service = getSupabaseServiceClient();
+    const [hostName, eventRes] = await Promise.all([
+      displayNameOf(service, params.actorId),
+      service.from("events").select("title").eq("id", params.eventId).maybeSingle(),
+    ]);
+    const title = ((eventRes.data as { title?: string | null } | null)?.title ?? "").trim() || "the event";
+    await createNotificationBestEffort(service, {
+      userId: params.requesterId,
+      actorId: params.actorId,
+      kind: params.accepted ? "event_request_accepted" : "event_request_declined",
+      title: params.accepted ? `You're in: ${title}` : `Request to join ${title} declined`,
+      body: params.accepted ? `${hostName} accepted your request. See you there!` : `${hostName} couldn't accept your request this time.`,
+      linkUrl: `/events/${params.eventId}`,
+      metadata: { event_id: params.eventId },
+    });
+  } catch {
+    /* best effort */
+  }
+}
 
 type RespondAction = "accept" | "decline";
 
@@ -146,6 +170,11 @@ export async function POST(
           recipientUserId: requesterIdResolved,
           actorUserId: authData.user.id,
           eventId: eventIdResolved,
+        });        await notifyRequesterBestEffort({
+          requesterId: requesterIdResolved,
+          actorId: authData.user.id,
+          eventId: eventIdResolved,
+          accepted: action === "accept",
         });
       }
       return NextResponse.json({ ok: true, event_id: data ?? eventId });
@@ -216,6 +245,11 @@ export async function POST(
         recipientUserId: requesterId,
         actorUserId: authData.user.id,
         eventId: resolvedEventId,
+      });      await notifyRequesterBestEffort({
+        requesterId,
+        actorId: authData.user.id,
+        eventId: resolvedEventId,
+        accepted: action === "accept",
       });
     }
 

@@ -4,8 +4,8 @@ import { PUSH_THREAD_TYPES, messageAlert, notificationAlert, threadToken, type P
 
 /**
  * Sends push notifications to the phones of ConXion members (iPhone app). Server only, service role.
- * Called by /api/push/dispatch (database triggers on new chat messages and notifications) and by the
- * event join route. Does nothing until APNs keys are set and someone has the app.
+ * Called by /api/push/dispatch (database triggers on new chat messages and bell notifications).
+ * Does nothing until APNs keys are set and someone has the app.
  */
 
 type DeviceRow = { id: string; user_id: string; token: string; platform: string; apns_env: string | null };
@@ -127,25 +127,4 @@ export async function dispatchNotificationPush(service: SupabaseServiceClient, n
   if (row.is_read) return { sent: 0, failed: 0, removed: 0, skipped: "already_read" };
   if (Date.now() - Date.parse(row.created_at) > 10 * 60 * 1000) return { sent: 0, failed: 0, removed: 0, skipped: "too_old" };
   return pushToUsers(service, [row.user_id], notificationAlert({ id: row.id, title: row.title, body: row.body, linkUrl: row.link_url }));
-}
-
-/** Someone asked to join a request-only event: tell the host. Best effort, never throws. */
-export async function pushEventJoinRequest(service: SupabaseServiceClient, params: { eventId: string; requesterId: string }) {
-  try {
-    const [eventRes, requesterRes] = await Promise.all([
-      service.from("events").select("id,title,host_user_id").eq("id", params.eventId).maybeSingle(),
-      service.from("profiles").select("display_name").eq("user_id", params.requesterId).maybeSingle(),
-    ]);
-    const event = eventRes.data as { id: string; title: string | null; host_user_id: string | null } | null;
-    if (!event?.host_user_id || event.host_user_id === params.requesterId) return;
-    const name = (requesterRes.data as { display_name?: string | null } | null)?.display_name?.trim() || "Someone";
-    await pushToUsers(service, [event.host_user_id], {
-      title: "New request to join",
-      body: `${name} wants to join ${event.title?.trim() || "your event"}`,
-      url: `/events/${event.id}/inbox`,
-      collapseId: `e:${event.id}:${params.requesterId}`,
-    });
-  } catch (err) {
-    console.warn("[push] event join request push failed", err);
-  }
 }

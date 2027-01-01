@@ -8,6 +8,7 @@ import { checkDirectInviteRateLimit } from "@/lib/activities/direct-invite-limit
 import {
   ACTIVITY_TYPES,
   LINKED_MEMBER_ACTIVITY_TYPES,
+  activityNotificationCopy,
   activityTypeLabel,
   activityUsesDateRange,
   parseActivityType,
@@ -764,13 +765,20 @@ export async function POST(req: Request) {
       // Non-critical — the activity and thread context are already created.
     }
 
+    const actorProfile = await service
+      .from("profiles")
+      .select("display_name")
+      .eq("user_id", authData.user.id)
+      .maybeSingle()
+      .then((res) => res.data as { display_name?: string | null } | null, () => null);
+    const receivedCopy = activityNotificationCopy(activityType, "received", actorProfile?.display_name, note);
     void createActivityNotificationBestEffort({
       service,
       userId: recipientUserId,
       actorId: authData.user.id,
       kind: "activity_request_received",
-      title: `${title} request received`,
-      body: note || "You received a new activity request in Messages.",
+      title: receivedCopy.title,
+      body: receivedCopy.body,
       linkUrl: `/messages?thread=${encodeURIComponent(threadId)}`,
       metadata: {
         thread_id: threadId,
