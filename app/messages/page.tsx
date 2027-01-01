@@ -3896,24 +3896,56 @@ function MessagesPageContent() {
         const missingEventThreadIds = threadsFirst.error ? joinedEventIds : joinedEventIds.filter((id) => !eventIdsWithThread.has(id));
         const missingGroupThreadIds = threadsFirst.error ? joinedGroupIds : joinedGroupIds.filter((id) => !groupIdsWithThread.has(id));
 
-        if (missingEventThreadIds.length || missingGroupThreadIds.length) {
-          await Promise.all([
-            ...missingEventThreadIds.slice(0, 50).map((eventId) =>
+        // Older events/groups may have no chat yet: create them, but in the background, at most once a
+        // week per event (some can't get a chat, e.g. past or hidden events, and were retried on every
+        // visit, adding about a second). Joining an event creates its chat right away anyway.
+        const ensuredKey = `cx_inbox_ensured_v1:${user.id}`;
+        const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+        let ensuredAt: Record<string, number> = {};
+        try {
+          ensuredAt = JSON.parse(localStorage.getItem(ensuredKey) ?? "{}") as Record<string, number>;
+        } catch {
+          ensuredAt = {};
+        }
+        const notTriedRecently = (id: string) => !(Number(ensuredAt[id]) > weekAgo);
+        const eventsToEnsure = missingEventThreadIds.filter(notTriedRecently).slice(0, 50);
+        const groupsToEnsure = missingGroupThreadIds.filter(notTriedRecently).slice(0, 50);
+        const ensureMissingThreads = () =>
+          Promise.all([
+            ...eventsToEnsure.map((eventId) =>
               supabase
                 .rpc("cx_ensure_event_thread", { p_event_id: eventId, p_actor: user.id, p_requester: user.id })
                 .then(() => null, () => null)
             ),
-            ...missingGroupThreadIds.slice(0, 50).map((groupId) =>
+            ...groupsToEnsure.map((groupId) =>
               supabase
                 .rpc("cx_ensure_group_thread", { p_group_id: groupId, p_actor: user.id })
                 .then(() => null, () => null)
             ),
-          ]);
-        }
+          ]).then(() => {
+            try {
+              const now = Date.now();
+              const next: Record<string, number> = {};
+              Object.entries(ensuredAt).forEach(([id, at]) => {
+                if (Number(at) > weekAgo) next[id] = Number(at);
+              });
+              [...eventsToEnsure, ...groupsToEnsure].forEach((id) => {
+                next[id] = now;
+              });
+              localStorage.setItem(ensuredKey, JSON.stringify(next));
+            } catch {
+              /* storage blocked: try again next time */
+            }
+          });
 
-        // Re-read the threads only when new event/group threads were just created.
-        const threadsRes =
-          missingEventThreadIds.length || missingGroupThreadIds.length ? await runThreadsQuery() : threadsFirst;
+        let threadsRes = threadsFirst;
+        if (threadsFirst.error) {
+          // No thread list at all: create what's missing first, then read again (old behaviour).
+          await ensureMissingThreads();
+          threadsRes = await runThreadsQuery();
+        } else if (eventsToEnsure.length || groupsToEnsure.length) {
+          void ensureMissingThreads();
+        }
 
         const threadsRelationMissing =
           Boolean(threadsRes.error) &&
@@ -3927,6 +3959,7 @@ function MessagesPageContent() {
         if (!threadsRes.error && Array.isArray(threadsRes.data) && threadsRes.data.length > 0) {
           const threadRows = (threadsRes.data ?? []) as ThreadDbRow[];
           const threadIds = threadRows.map((row) => row.id ?? "").filter(Boolean);
+          const directThreadDbIds = threadRows.filter((row) => row.thread_type === "direct").map((row) => row.id ?? "").filter(Boolean);
           const connectionThreadIds = Array.from(
             new Set(threadRows.filter((row) => row.thread_type === "connection").map((row) => row.connection_id ?? "").filter(Boolean))
           );
@@ -4007,11 +4040,13 @@ function MessagesPageContent() {
                   .order("updated_at", { ascending: false })
                   .limit(1500)
               : Promise.resolve({ data: [], error: null }),
-            threadIds.length
+            // Speed: everyone in a thread is only needed to find the other person of a direct chat
+            // (event chats can have hundreds of members).
+            directThreadDbIds.length
               ? supabase
                   .from("thread_participants")
                   .select("thread_id,user_id")
-                  .in("thread_id", threadIds)
+                  .in("thread_id", directThreadDbIds)
               : Promise.resolve({ data: [], error: null }),
           ]);
 
