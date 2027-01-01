@@ -1323,8 +1323,10 @@ function NetworkPageContent() {
             const eventId = pickString(eventRow, "id");
             if (!eventId || !userId) continue;
             const startDate = pickNullableString(eventRow, "starts_at") ?? pickNullableString(eventRow, "start_date");
-            // Skip events without start date or in the past
+            // Skip events without start date or in the past (the feed showed last year's events as news)
             if (!startDate) continue;
+            const endDate = pickNullableString(eventRow, "ends_at") ?? pickNullableString(eventRow, "end_date");
+            if (new Date(endDate ?? startDate).getTime() < Date.now()) continue;
             if (!eventMap.has(eventId)) {
               eventMap.set(eventId, {
                 eventId,
@@ -2129,10 +2131,7 @@ function NetworkPageContent() {
                       if (!followedUserIds.has(c.otherUserId)) return;
                       const trip = tripByUser[c.otherUserId];
                       if (!trip) return;
-                      const dateStr = trip.startDate
-                        ? new Date(trip.startDate).toLocaleDateString("en-US", { month: "short", day: "numeric" }) +
-                          (trip.endDate ? ` – ${new Date(trip.endDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "")
-                        : "";
+                      const dateStr = formatShortDateRange(trip.startDate, trip.endDate);
                       items.push({
                         key: `trip-${c.id}`,
                         userId: c.otherUserId,
@@ -2146,10 +2145,7 @@ function NetworkPageContent() {
                     });
                     // Events: attendees who are followed connections
                     eventActivities.forEach((ev) => {
-                      const dateStr = ev.startDate
-                        ? new Date(ev.startDate).toLocaleDateString("en-US", { month: "short", day: "numeric" }) +
-                          (ev.endDate && ev.endDate !== ev.startDate ? ` – ${new Date(ev.endDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "")
-                        : "";
+                      const dateStr = formatShortDateRange(ev.startDate, ev.endDate);
                       ev.attendees.forEach((a) => {
                         if (!followedUserIds.has(a.userId)) return;
                         items.push({
@@ -3259,6 +3255,15 @@ function NetworkPageFallback() {
       </main>
     </div>
   );
+}
+
+/** "Mar 6" for one day, "Mar 6 – Mar 8" for several ("Mar 6 – Mar 6" before). */
+function formatShortDateRange(start: string | null | undefined, end: string | null | undefined) {
+  if (!start) return "";
+  const fmt = (value: string) => new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const from = fmt(start);
+  const to = end ? fmt(end) : "";
+  return to && to !== from ? `${from} – ${to}` : from;
 }
 
 export default function NetworkPage() {

@@ -164,6 +164,24 @@ export async function notifyTeacherBooking(params: { kind: BookingNotifyKind; bo
   const booking = bookingRes.data as BookingRow | null;
   if (!booking) return;
 
+  // Whoever accepts, declines or cancels has seen this booking: their older notifications about it
+  // ("New private class request" …) are marked read, so the bell doesn't keep showing handled requests.
+  if (params.actorUserId && params.kind !== "request" && params.kind !== "reminder") {
+    const markRead = await (service as unknown as {
+      from: (t: string) => {
+        update: (v: Record<string, unknown>) => {
+          eq: (k: string, v: unknown) => { eq: (k: string, v: unknown) => { contains: (k: string, v: unknown) => Promise<{ error: { message?: string } | null }> } };
+        };
+      };
+    })
+      .from("notifications")
+      .update({ is_read: true, read_at: new Date().toISOString() })
+      .eq("user_id", params.actorUserId)
+      .eq("is_read", false)
+      .contains("metadata", { bookingId: params.bookingId });
+    if (markRead.error) console.warn("[teacher-bookings] marking notifications read failed", markRead.error.message);
+  }
+
   const [teacher, student, teacherProfile, threadPath] = await Promise.all([
     loadUserSummary(booking.teacher_id),
     loadUserSummary(booking.student_id),

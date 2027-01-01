@@ -847,9 +847,28 @@ function EventsExplorePageContent() {
     modeFilter,
   ]);
 
+  // "Near me" covers my city and the rest of my country: my city's events come first, then the country's,
+  // each by date (before, a Madrid event could sit above tomorrow's Barcelona social under "near Barcelona").
   const orderedEvents = useMemo(() => {
-    return filteredEvents.slice().sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
-  }, [filteredEvents]);
+    const homeCity = myLocationOnly ? myCity.trim().toLowerCase() : "";
+    return filteredEvents.slice().sort((a, b) => {
+      if (homeCity) {
+        const aHome = a.city.toLowerCase() === homeCity ? 0 : 1;
+        const bHome = b.city.toLowerCase() === homeCity ? 0 : 1;
+        if (aHome !== bHome) return aHome - bHome;
+      }
+      return new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
+    });
+  }, [filteredEvents, myLocationOnly, myCity]);
+
+  const nearLabel = useMemo(() => {
+    if (!myLocationOnly || (!myCity && !myCountry)) return "";
+    if (myCity && myCountry) {
+      const otherCityCount = filteredEvents.filter((event) => event.city.toLowerCase() !== myCity.toLowerCase()).length;
+      return otherCityCount > 0 ? ` in ${myCity} & ${myCountry}` : ` in ${myCity}`;
+    }
+    return ` near ${myCity || myCountry}`;
+  }, [filteredEvents, myCity, myCountry, myLocationOnly]);
 
   const discoverEvents = useMemo(
     () => (isAuthenticated ? orderedEvents : orderedEvents.slice(0, PUBLIC_EVENTS_CAP)),
@@ -1383,7 +1402,7 @@ function EventsExplorePageContent() {
           <p className="min-w-0 truncate text-[12px] text-white/40">
             <span className="font-semibold text-white/70">{discoverEvents.length}</span>{" "}
             {effectivePastOnly ? "past events" : discoverEvents.length === 1 ? "event" : "events"}
-            {myLocationOnly && (myCity || myCountry) ? ` near ${myCity || myCountry}` : ""}
+            {nearLabel}
           </p>
           {isAuthenticated ? (
             <button
@@ -1472,7 +1491,7 @@ function EventsExplorePageContent() {
 
         <p className="mt-3 mb-2 hidden text-right text-[12px] text-white/40 sm:block">
           Showing <span className="font-semibold text-white/70">{discoverEvents.length}</span> {effectivePastOnly ? "past events" : "events"}
-          {myLocationOnly && (myCity || myCountry) ? ` near ${myCity || myCountry}` : ""}
+          {nearLabel}
         </p>
 
         {false ? (
