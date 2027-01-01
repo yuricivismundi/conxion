@@ -21,6 +21,7 @@ import {
   pickEventHeroUrl,
 } from "@/lib/events/model";
 import { cx } from "@/lib/cx";
+import { eventTimeZone } from "@/lib/events/zoned-time";
 
 type RequestTab = "pending" | "accepted" | "declined";
 type RequestAction = "accept" | "decline";
@@ -293,15 +294,14 @@ export default function EventInboxPage() {
                 ) : (
                   <div className="h-full w-full bg-[#12262b]" />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#071316] via-transparent to-transparent" />
-                <div className="absolute bottom-4 left-4">
-                  <h2 className="text-3xl font-black text-white">{event?.title ?? "Event"}</h2>
-                </div>
               </div>
 
               <div className="space-y-4 p-5">
+                {/* Title under the cover: the cover often already shows it (it was printed twice on top). */}
+                <h2 className="text-2xl font-black leading-tight text-white">{event?.title ?? "Event"}</h2>
                 <div className="text-sm text-slate-300">
-                  <p className="font-semibold text-white">{formatDateTime(event?.startsAt)}</p>
+                  {/* In the event's city time, like the event page (it showed the phone's time). */}
+                  <p className="font-semibold text-white">{formatDateTime(event?.startsAt, event ? eventTimeZone(event.country ?? "") : null)}</p>
                   <p className="mt-1">{[event?.venueName, event?.city, event?.country].filter(Boolean).join(", ")}</p>
                 </div>
 
@@ -350,13 +350,13 @@ export default function EventInboxPage() {
                 <div
                   className="bg-blue-400"
                   style={{
-                    width: counts.leads + counts.follows > 0 ? `${Math.round((counts.leads / (counts.leads + counts.follows)) * 100)}%` : "50%",
+                    width: counts.leads + counts.follows > 0 ? `${Math.round((counts.leads / (counts.leads + counts.follows)) * 100)}%` : "0%",
                   }}
                 />
                 <div
                   className="bg-pink-400"
                   style={{
-                    width: counts.leads + counts.follows > 0 ? `${Math.round((counts.follows / (counts.leads + counts.follows)) * 100)}%` : "50%",
+                    width: counts.leads + counts.follows > 0 ? `${Math.round((counts.follows / (counts.leads + counts.follows)) * 100)}%` : "0%",
                   }}
                 />
               </div>
