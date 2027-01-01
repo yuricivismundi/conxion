@@ -229,6 +229,17 @@ function linkifyText(text: string) {
   );
 }
 
+/**
+ * A menu under its button, right edges lined up, but never past the screen edges (on a phone the
+ * 260 px menu under a button near the left edge was cut off).
+ */
+function popoverPosition(rect: DOMRect, width: number): { top: number; left: number } {
+  const margin = 8;
+  const viewport = typeof window === "undefined" ? width + margin * 2 : window.innerWidth;
+  const left = Math.min(Math.max(margin, rect.right - width), Math.max(margin, viewport - width - margin));
+  return { top: rect.bottom + 8, left };
+}
+
 /** Google Calendar wants UTC like 20270102T180000Z (the saved "+00:00" form made an invalid date). */
 function googleCalendarStamp(iso: string) {
   const time = Date.parse(iso);
@@ -1150,7 +1161,7 @@ export default function EventDetailsPage() {
     const toastMessages: Partial<Record<EventAction | "request_sent_to_interested", string>> = {
       join: json.status === "waitlist" ? "You're on the waitlist." : "You're joining this event!",
       leave: "You've left this event.",
-      request: "Invite request sent.",
+      request: "Request sent. The host will reply soon.",
       cancel_request: "Request cancelled.",
       interested: "Marked as interested.",
       request_sent_to_interested: "Marked as interested.",
@@ -1642,7 +1653,7 @@ export default function EventDetailsPage() {
                       {shareMenuOpen && shareBtnRect && typeof document !== "undefined" ? createPortal(
                         <div
                           className="fixed z-[200] w-[220px] rounded-2xl border border-white/10 bg-[#202327] p-2 shadow-[0_18px_40px_rgba(0,0,0,0.35)]"
-                          style={{ top: shareBtnRect.bottom + 8, right: window.innerWidth - shareBtnRect.right }}
+                          style={popoverPosition(shareBtnRect, 220)}
                         >
                           <button type="button" onClick={() => { setShareMenuOpen(false); void copyShareLink(); }} className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-white hover:bg-white/6">
                             <span className="material-symbols-outlined text-[18px]">link</span>
@@ -1699,7 +1710,7 @@ export default function EventDetailsPage() {
 
                         {responseMenuOpen && responseBtnRect && typeof document !== "undefined" ? createPortal(
                           <div className="fixed z-[200] w-[260px] rounded-2xl border border-white/10 bg-[#202327] p-2 shadow-[0_18px_40px_rgba(0,0,0,0.35)]"
-                            style={{ top: responseBtnRect.bottom + 8, right: window.innerWidth - responseBtnRect.right }}>
+                            style={popoverPosition(responseBtnRect, 260)}>
                             <button
                               type="button"
                               onClick={() => {
@@ -1829,7 +1840,7 @@ export default function EventDetailsPage() {
                       </button>
                       {moreMenuOpen && moreBtnRect && typeof document !== "undefined" ? createPortal(
                         <div className="fixed z-[200] w-[220px] rounded-2xl border border-white/10 bg-[#202327] p-2 shadow-[0_18px_40px_rgba(0,0,0,0.35)]"
-                          style={{ top: moreBtnRect.bottom + 8, right: window.innerWidth - moreBtnRect.right }}>
+                          style={popoverPosition(moreBtnRect, 220)}>
                           {isHost ? (
                             <>
                               <Link
