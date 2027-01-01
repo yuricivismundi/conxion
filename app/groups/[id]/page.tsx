@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import Nav from "@/components/Nav";
+import ConfirmationDialog from "@/components/ConfirmationDialog";
 import { useToast } from "@/components/Toast";
 import { supabase } from "@/lib/supabase/client";
 import { mapGroupMemberRows, mapGroupRows, type GroupMemberRecord, type GroupRecord } from "@/lib/groups/model";
@@ -51,6 +52,7 @@ function GroupDetail() {
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const [loadingEarlier, setLoadingEarlier] = useState(false);
   const [leavingGroup, setLeavingGroup] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
   const [msgActionTarget, setMsgActionTarget] = useState<{ id: string; body: string; isMe: boolean } | null>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -719,7 +721,7 @@ function GroupDetail() {
                   <button
                     type="button"
                     disabled={leavingGroup}
-                    onClick={() => void handleLeaveGroup()}
+                    onClick={() => setConfirmLeave(true)}
                     className="w-full rounded-xl border border-rose-400/20 bg-rose-500/[0.07] py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/[0.14] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50"
                   >
                     {leavingGroup ? "Leaving…" : "Leave group"}
@@ -856,6 +858,19 @@ function GroupDetail() {
           </div>
         </div>
       )}
+      <ConfirmationDialog
+        open={confirmLeave}
+        title={`Leave ${group?.title ?? "this group"}?`}
+        description="You'll stop getting its messages. To come back you'll need a new invite link from a member."
+        confirmLabel="Leave group"
+        confirmVariant="danger"
+        busy={leavingGroup}
+        onCancel={() => setConfirmLeave(false)}
+        onConfirm={() => {
+          setConfirmLeave(false);
+          void handleLeaveGroup();
+        }}
+      />
     </div>
   );
 }
