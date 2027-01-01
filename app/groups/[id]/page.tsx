@@ -528,7 +528,7 @@ function GroupDetail() {
                                 {msg.body}
                               </div>
                               <span className="px-1 text-[11px] text-slate-600">
-                                {new Date(msg.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                                {new Date(msg.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hourCycle: "h23" })}
                               </span>
                             </div>
                           </div>

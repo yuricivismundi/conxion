@@ -55,6 +55,8 @@ import {
 } from "@/lib/hosting/preferences";
 import { isPlaceholderAvatarUrl } from "@/lib/profile/photo-nudge";
 
+const HOSTING_ACCEPTED_WARNING = "There is already an accepted hosting arrangement with this member.";
+
 type Tab = "members" | "travellers" | "events" | "teachers";
 type DiscoverMode = "dancers" | "travelers" | "hosts";
 
@@ -1427,7 +1429,7 @@ function ConnectionsPageContent() {
 
         if (existing?.status === "accepted") {
           if (canCommit()) {
-            setHostingModalWarning("There is already an accepted hosting arrangement with this member.");
+            setHostingModalWarning(HOSTING_ACCEPTED_WARNING);
           }
         }
       } catch {}
@@ -4226,7 +4228,7 @@ function ConnectionsPageContent() {
                       };
                     })() : null;
                     const startTime = e.starts_at
-                      ? new Date(e.starts_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+                      ? new Date(e.starts_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hourCycle: "h23" })
                       : null;
                     const rangeLabel = e.starts_at && e.ends_at
                       ? (() => {
@@ -5326,7 +5328,13 @@ function ConnectionsPageContent() {
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-4 space-y-4">
 
               {/* Pending warning */}
-              {hostingModalWarning ? <PendingRequestBanner message={hostingModalWarning} /> : null}
+              {hostingModalWarning ? (
+                <PendingRequestBanner
+                  message={hostingModalWarning}
+                  // An accepted stay lives in the normal chat list, not under Pending.
+                  {...(hostingModalWarning === HOSTING_ACCEPTED_WARNING ? { ctaHref: "/messages", ctaLabel: "Open Messages" } : {})}
+                />
+              ) : null}
 
               {/* Error */}
               {hostingModalError ? (

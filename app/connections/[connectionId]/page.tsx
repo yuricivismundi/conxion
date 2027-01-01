@@ -52,6 +52,7 @@ function formatDateTime(value: string | null | undefined) {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    hourCycle: "h23",
   }).format(date);
 }
 
@@ -59,7 +60,7 @@ function formatTime(value: string | null | undefined) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(date);
+  return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hourCycle: "h23" }).format(date);
 }
 
 function normalizeSyncType(value: string): SyncType {

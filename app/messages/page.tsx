@@ -483,6 +483,7 @@ function formatSidebarEventRange(startsAt: string, endsAt: string | null) {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    hourCycle: "h23",
   });
   if (!end || Number.isNaN(end.getTime())) return fmt.format(start);
   return `${fmt.format(start)} - ${fmt.format(end)}`;
@@ -598,6 +599,7 @@ function formatActivityDateTime(iso?: string) {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    hourCycle: "h23",
   }).format(date);
 }
 
@@ -11887,6 +11889,7 @@ function MessagesPageContent() {
                                   <button
                                     type="button"
                                     role="switch"
+                                    aria-label="Limit attendees"
                                     aria-checked={eventSettingsDraft.hasCapacity}
                                     onClick={() =>
                                       setEventSettingsDraft((prev) => ({
@@ -11930,6 +11933,7 @@ function MessagesPageContent() {
                                   <button
                                     type="button"
                                     role="switch"
+                                    aria-label="Show guest list"
                                     aria-checked={eventSettingsDraft.showGuestList}
                                     onClick={() =>
                                       setEventSettingsDraft((prev) => ({
@@ -11954,6 +11958,7 @@ function MessagesPageContent() {
                                   <button
                                     type="button"
                                     role="switch"
+                                    aria-label="Guests can invite friends"
                                     aria-checked={eventSettingsDraft.guestsCanInvite}
                                     onClick={() =>
                                       setEventSettingsDraft((prev) => ({
@@ -12089,6 +12094,7 @@ function MessagesPageContent() {
                                     <button
                                       type="button"
                                       role="switch"
+                                      aria-label="Allow members to post"
                                       aria-checked={activeCurrentGroup.chatMode === "discussion"}
                                       onClick={() =>
                                         void updateGroupChatMode(
