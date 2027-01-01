@@ -188,7 +188,10 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
         .order("start_date", { ascending: true })
         .limit(200);
 
-    const result = await buildQuery("id,destination_city,destination_country,start_date,end_date,purpose,status,created_at");
+    let result = await buildQuery("id,destination_city,destination_country,start_date,end_date,purpose,status,note,created_at");
+    if (result.error && isCompatColumnError(result.error.message)) {
+      result = await buildQuery("id,destination_city,destination_country,start_date,end_date,purpose,status,created_at");
+    }
 
     if (result.error) {
       setError(result.error.message);
@@ -418,19 +421,26 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
     setCreateBusy(true);
     setCreateError(null);
 
+    // With requests, destination and dates stay as people agreed to them (the database refuses changes too).
+    const coreLocked = editingTripRequestCount > 0;
     const baseUpdate = {
-      destination_city: cleaned.destinationCity,
-      destination_country: cleaned.destinationCountry,
-      start_date: cleaned.startDate,
-      end_date: cleaned.endDate,
+      ...(coreLocked
+        ? {}
+        : {
+            destination_city: cleaned.destinationCity,
+            destination_country: cleaned.destinationCountry,
+            start_date: cleaned.startDate,
+            end_date: cleaned.endDate,
+          }),
       purpose: cleaned.purpose,
     };
 
-    const updateRes = await supabase
-      .from("trips")
-      .update(baseUpdate)
-      .eq("id", editingTripId)
-      .eq("user_id", userId);
+    const runUpdate = (values: Record<string, unknown>) =>
+      supabase.from("trips").update(values).eq("id", editingTripId).eq("user_id", userId);
+    let updateRes = await runUpdate({ ...baseUpdate, note: cleaned.note || null });
+    if (updateRes.error && isCompatColumnError(updateRes.error.message)) {
+      updateRes = await runUpdate(baseUpdate);
+    }
 
     if (updateRes.error) {
       setCreateError(tripSaveErrorText(updateRes.error, cleaned.destinationCity));
@@ -480,9 +490,15 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
       end_date: cleaned.endDate,
       purpose: cleaned.purpose,
       status: "active",
+      note: cleaned.note || null,
     };
 
-    const insertRes = await supabase.from("trips").insert(payload).select("id").maybeSingle();
+    let insertRes = await supabase.from("trips").insert(payload).select("id").maybeSingle();
+    if (insertRes.error && isCompatColumnError(insertRes.error.message)) {
+      const { note: _note, ...withoutNote } = payload;
+      void _note;
+      insertRes = await supabase.from("trips").insert(withoutNote).select("id").maybeSingle();
+    }
 
     if (insertRes.error) {
       setCreateError(tripSaveErrorText(insertRes.error, cleaned.destinationCity));
@@ -880,10 +896,10 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-[#b8fbff]">
-                        Trip locked — {editingTripRequestCount === 1 ? "1 active request" : `${editingTripRequestCount} active requests`}
+                        Place and dates locked — {editingTripRequestCount === 1 ? "1 active request" : `${editingTripRequestCount} active requests`}
                       </p>
                       <p className="mt-1 text-xs leading-5 text-[#b8fbff]/60">
-                        This trip cannot be edited while there are pending or accepted requests. Resolve all requests first, then you can make changes.
+                        People asked to join these dates, so they stay as they are. You can still change the purpose and description.
                       </p>
                     </div>
                   </div>
@@ -1010,7 +1026,6 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
                   <select
                     value={tripForm.purpose}
                     onChange={(event) => setTripForm((prev) => ({ ...prev, purpose: event.target.value }))}
-                    disabled={editingTripRequestCount > 0}
                     className="w-full rounded-2xl border border-white/10 bg-[#0b1012] px-4 py-3 text-sm text-white outline-none transition focus:border-[#00F5FF]/45 focus:ring-2 focus:ring-[#00F5FF]/12 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {tripPurposeOptions.map((purpose) => (
@@ -1033,7 +1048,6 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
                     placeholder="Add what this trip is for and what kind of coordination is useful."
                     autoComplete="off"
                     autoCapitalize="sentences"
-                    disabled={editingTripRequestCount > 0}
                     className="w-full rounded-2xl border border-white/10 bg-[#0b1012] px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/30 focus:border-[#00F5FF]/45 focus:ring-2 focus:ring-[#00F5FF]/12 disabled:cursor-not-allowed disabled:opacity-40"
                   />
                   <div className="mt-2 text-right text-[11px] text-white/40">{tripForm.note.length}/600</div>
@@ -1048,23 +1062,7 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
                   {createError}
                 </div>
               ) : null}
-              {/* The X closes the sheet; a second "Cancel" only when there's nothing else to press (locked trip). */}
-              {editingTripId && editingTripRequestCount > 0 ? (
               <button
-                type="button"
-                onClick={() => {
-                  setCreateOpen(false);
-                  setCreateError(null);
-                  setEditingTripId(null);
-                  setEditingTripRequestCount(0);
-                }}
-                className="min-h-[44px] rounded-2xl border border-white/12 bg-white/[0.04] px-5 text-sm font-semibold text-white/75 transition hover:border-white/20 hover:bg-white/[0.08] hover:text-white"
-              >
-                Close
-              </button>
-              ) : null}
-              {editingTripId && editingTripRequestCount > 0 ? null : (
-                <button
                   type="button"
                   onClick={editingTripId ? updateTrip : createTrip}
                   disabled={createBusy || (!editingTripId && !canCreate)}
@@ -1073,7 +1071,6 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
                 >
                   {createBusy ? (editingTripId ? "Saving..." : "Creating...") : (editingTripId ? "Save changes" : "Create")}
                 </button>
-              )}
             </div>
           </div>
         </div>

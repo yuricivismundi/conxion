@@ -372,6 +372,7 @@ type TripCard = {
   end_date: string;
   purpose: string;
   reason?: string | null;
+  note?: string | null;
   status?: TripStatus | null;
   created_at?: string | null;
   display_name: string;
@@ -429,6 +430,7 @@ type TripRow = {
   start_date?: string | null;
   end_date?: string | null;
   purpose?: string | null;
+  note?: string | null;
   created_at?: string | null;
 };
 
@@ -1870,7 +1872,8 @@ function ConnectionsPageContent() {
 
         const tripsQuery = supabase
           .from("trips")
-          .select("id,user_id,status,destination_country,destination_city,start_date,end_date,purpose,created_at")
+          // note needs scripts/sql/2027-01-02_trip_note.sql; without it this fails and the next query runs.
+          .select("id,user_id,status,destination_country,destination_city,start_date,end_date,purpose,note,created_at")
           .eq("status", "active")
           .gte("end_date", todayIso)
           .limit(2000);
@@ -2000,6 +2003,7 @@ function ConnectionsPageContent() {
             end_date: t.end_date ?? "",
             purpose: travelIntentReasonLabel(t.purpose),
             reason: t.purpose ?? null,
+            note: typeof t.note === "string" && t.note.trim() ? t.note.trim() : null,
             created_at: t.created_at ?? null,
             display_name: p.display_name ?? "Unknown",
             avatar_url: p.avatar_url ?? null,
@@ -4133,6 +4137,7 @@ function ConnectionsPageContent() {
                                 <span className={`text-[10px] font-semibold uppercase tracking-[0.1em] ${purposeMeta.text}`}>
                                   {t.purpose ?? "Traveller"}
                                 </span>
+                                {t.note ? <p className="line-clamp-2 text-xs leading-snug text-white/55">{t.note}</p> : null}
                               </div>
                             </div>
 
