@@ -15,6 +15,7 @@ import ServiceWorkerRegistrar from "@/components/ServiceWorkerRegistrar";
 import { ToastProvider } from "@/components/Toast";
 import { readPublicAppUrl } from "@/lib/public-app-url";
 import TourShellLoader from "@/components/tour/TourShellLoader";
+import NativeAppBridge from "@/components/native/NativeAppBridge";
 import { landingRedirectScript } from "@/lib/landing-redirect";
 
 const appUrl = readPublicAppUrl();
@@ -124,6 +125,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <ServiceWorkerRegistrar />
                 <KeyboardViewportWatcher />
                 <SuspensionGuard />
+                <NativeAppBridge />
               </ErrorBoundary>
             </TourShellLoader>
           </ToastProvider>

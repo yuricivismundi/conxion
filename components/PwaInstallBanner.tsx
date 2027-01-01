@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isNativeApp } from "@/lib/native-app";
 import { supabase } from "@/lib/supabase/client";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -17,6 +18,7 @@ export default function PwaInstallBanner() {
   useEffect(() => {
     // Don't show if already installed (standalone mode) or already shown once before
     if (window.matchMedia("(display-mode: standalone)").matches) return;
+    if (isNativeApp()) return; // already in the App Store app
     if (localStorage.getItem(DISMISSED_KEY)) return;
     // iOS has no beforeinstallprompt event — handled separately by IosInstallBanner
     const ua = navigator.userAgent;

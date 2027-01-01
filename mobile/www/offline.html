@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ConXion</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0A0A0A; color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+    main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; padding: max(24px, env(safe-area-inset-top)) 28px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; text-align: center; }
+    .mark { font-size: 40px; font-weight: 800; letter-spacing: -1px;
+      background: linear-gradient(135deg, #00f5ff, #ff00ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    h1 { margin: 6px 0 0; font-size: 22px; }
+    p { margin: 0; color: #a1a1aa; font-size: 15px; line-height: 1.45; max-width: 300px; }
+    button { margin-top: 10px; border: 0; border-radius: 999px; padding: 14px 28px; font-size: 16px; font-weight: 700;
+      color: #0A0A0A; background: linear-gradient(135deg, #67e8f9, #e879f9); }
+    button:active { opacity: .8; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">ConXion</div>
+    <h1>You're offline</h1>
+    <p id="msg">ConXion needs the internet. Check your Wi-Fi or mobile data, then try again.</p>
+    <button type="button" id="retry">Try again</button>
+  </main>
+  <script src="app-config.js"></script>
+  <script>
+    (function () {
+      var target = (window.CONXION_APP_URL || "https://conxion.social").replace(/\/+$/, "") + "/";
+      function retry() { window.location.replace(target); }
+      document.getElementById("retry").addEventListener("click", retry);
+      window.addEventListener("online", retry);
+    })();
+  </script>
+</body>
+</html>

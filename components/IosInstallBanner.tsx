@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
+import { isNativeApp } from "@/lib/native-app";
 
 const DISMISSED_KEY = "cx_ios_install_dismissed_v1";
 const VISITS_KEY = "cx_ios_install_visits_v1";
@@ -20,6 +21,7 @@ export default function IosInstallBanner() {
     let cancelled = false;
     try {
       if (window.matchMedia("(display-mode: standalone)").matches) return;
+      if (isNativeApp()) return; // already in the App Store app
       if (localStorage.getItem(DISMISSED_KEY)) return;
       if (!/iPhone|iPad|iPod/i.test(navigator.userAgent)) return;
       if (pathname === "/" || HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return;

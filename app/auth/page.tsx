@@ -8,6 +8,7 @@ import { resolveClientPublicAppUrl } from "@/lib/public-app-url";
 import { supabase } from "@/lib/supabase/client";
 import { rememberReturnPath, takeReturnPath } from "@/lib/auth/return-path";
 import { isAppleDevice, useIsNativeApp } from "@/lib/native-app";
+import { NATIVE_GOOGLE_SIGN_IN_READY, nativeSignIn } from "@/lib/native/auth";
 
 /** Set NEXT_PUBLIC_APPLE_SIGNIN_ENABLED=true once the Apple provider is configured in Supabase. */
 const APPLE_SIGN_IN_ENABLED = process.env.NEXT_PUBLIC_APPLE_SIGNIN_ENABLED === "true";
@@ -266,11 +267,34 @@ function AuthPageContent() {
 
   useEffect(() => {
     // The Apple logo glyph only exists in Apple system fonts; elsewhere the button is text only.
-    if (APPLE_SIGN_IN_ENABLED) setShowAppleGlyph(isAppleDevice());
-  }, []);
+    if (APPLE_SIGN_IN_ENABLED || nativeApp) setShowAppleGlyph(isAppleDevice());
+  }, [nativeApp]);
+
+  /** iPhone app: native Google / Apple sheet, then on to the app like the web callback does. */
+  async function signInNative(provider: "google" | "apple") {
+    const setBusy = provider === "google" ? setGoogleLoading : setAppleLoading;
+    setBusy(true);
+    setError(null);
+    const result = await nativeSignIn(provider);
+    if (!result.ok) {
+      if (!result.cancelled) setError(result.message);
+      setBusy(false);
+      return;
+    }
+    const { data } = await supabase.auth.getSession();
+    const userId = data.session?.user?.id ?? null;
+    const profileRes = userId
+      ? await supabase.from("profiles").select("user_id").eq("user_id", userId).maybeSingle()
+      : { data: null };
+    router.replace(profileRes.data ? takeReturnPath() ?? "/events" : "/onboarding/start");
+  }
 
   async function signInWithApple() {
     if (appleLoading) return;
+    if (nativeApp) {
+      await signInNative("apple");
+      return;
+    }
     setAppleLoading(true);
     setError(null);
     const appUrl = getPublicAppUrl();
@@ -287,6 +311,10 @@ function AuthPageContent() {
 
   async function signInWithGoogle() {
     if (googleLoading) return;
+    if (nativeApp) {
+      await signInNative("google");
+      return;
+    }
     setGoogleLoading(true);
     setError(null);
     const appUrl = getPublicAppUrl();
@@ -517,7 +545,7 @@ function AuthPageContent() {
                 </div>
 
                 {/* Sign in with Apple (App Store guideline 4.8: offered next to Google). Off until Apple is set up in Supabase. */}
-                {APPLE_SIGN_IN_ENABLED ? (
+                {APPLE_SIGN_IN_ENABLED || nativeApp ? (
                   <button
                     type="button"
                     onClick={() => void signInWithApple()}
@@ -531,11 +559,12 @@ function AuthPageContent() {
                         {"\uF8FF"}
                       </span>
                     ) : null}
-                    {appleLoading ? "Redirecting…" : "Continue with Apple"}
+                    {appleLoading ? (nativeApp ? "Signing in…" : "Redirecting…") : "Continue with Apple"}
                   </button>
                 ) : null}
 
-                {/* Google OAuth */}
+                {/* Google OAuth (in the iPhone app: the native Google sheet, once its client ID is set) */}
+                {!nativeApp || NATIVE_GOOGLE_SIGN_IN_READY ? (
                 <button
                   type="button"
                   onClick={() => void signInWithGoogle()}
@@ -552,8 +581,9 @@ function AuthPageContent() {
                       <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 6.29C4.672 4.163 6.656 3.58 9 3.58z"/>
                     </svg>
                   )}
-                  {googleLoading ? "Redirecting…" : "Continue with Google"}
+                  {googleLoading ? (nativeApp ? "Signing in…" : "Redirecting…") : "Continue with Google"}
                 </button>
+                ) : null}
 
                 <div className="flex items-center gap-3">
                   <div className="h-px flex-1 bg-white/10" />

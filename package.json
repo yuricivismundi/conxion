@@ -27,9 +27,21 @@
     "db:run-sql": "bash scripts/sql/run-remote-sql.sh",
     "db:references:cycle": "bash scripts/sql/run-references-cycle.sh",
     "test:unit": "vitest run",
-    "test:unit:watch": "vitest"
+    "test:unit:watch": "vitest",
+    "ios:sync": "node mobile/write-config.mjs && cap sync ios",
+    "ios:sync:staging": "CAP_SERVER_URL=https://staging.conxion.social node mobile/write-config.mjs && CAP_SERVER_URL=https://staging.conxion.social cap sync ios",
+    "ios:open": "cap open ios"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/browser": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/push-notifications": "^9.0.3",
+    "@capacitor/share": "^9.0.3",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.4",
+    "@capgo/capacitor-social-login": "^9.0.4",
     "@stripe/react-stripe-js": "^6.0.0",
     "@stripe/stripe-js": "^9.0.0",
     "@supabase/supabase-js": "^2.90.1",
@@ -41,6 +53,7 @@
     "stripe": "^20.4.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@playwright/test": "^1.58.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",

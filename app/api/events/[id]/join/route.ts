@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getBearerToken, getSupabaseUserClient } from "@/lib/supabase/user-server-client";
 import { getSupabaseServiceClient } from "@/lib/supabase/service-role";
+import { pushEventJoinRequest } from "@/lib/push/send";
 import { buildRateLimitKey, consumeRateLimit } from "@/lib/security/rate-limit";
 import { validateCsrfOrigin, csrfError } from "@/lib/security/csrf";
 import {
@@ -228,6 +229,10 @@ export async function POST(
             recipientUserId: hostUserId,
           });
         }
+      }
+      if (requestId && hostUserId && hostUserId !== authData.user.id) {
+        // iPhone app: the host gets a push (no-op until someone has the app).
+        await pushEventJoinRequest(service, { eventId, requesterId: authData.user.id });
       }
       return NextResponse.json({ ok: true, request_id: data ?? null });
     }
