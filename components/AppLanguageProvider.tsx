@@ -2,6 +2,9 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
+/** Copyright line: the current year, not a fixed one. */
+const CURRENT_YEAR = new Date().getFullYear();
+
 export type AppLanguage = "en" | "et" | "fr" | "de" | "it" | "es" | "pt";
 
 type TranslationKey =
@@ -36,6 +39,13 @@ type TranslationKey =
   | "discover.showing";
 
 const STORAGE_KEY = "cx-app-language-v1";
+
+/**
+ * The app screens are English only for now (most pages aren't translated yet), so the language
+ * picker is hidden and everyone sees English. Turn on once Events, Discover, Activity and Messages
+ * are translated. The landing page has its own, fully translated language switcher.
+ */
+export const APP_LANGUAGE_PICKER_ENABLED = false;
 
 const APP_LANGUAGE_OPTIONS: Array<{ value: AppLanguage; label: string }> = [
   { value: "en", label: "English" },
@@ -72,7 +82,7 @@ const DICTIONARY: Record<AppLanguage, Record<TranslationKey, string>> = {
     "footer.terms": "Terms",
     "footer.privacy": "Privacy",
     "footer.language": "Language",
-    "footer.rights": "© 2026 ConXion. All rights reserved.",
+    "footer.rights": `© ${CURRENT_YEAR} ConXion. All rights reserved.`,
     "discover.dancers": "Dancers",
     "discover.travelers": "Travelers",
     "discover.hosts": "Hosts",
@@ -103,7 +113,7 @@ const DICTIONARY: Record<AppLanguage, Record<TranslationKey, string>> = {
     "footer.terms": "Tingimused",
     "footer.privacy": "Privaatsus",
     "footer.language": "Keel",
-    "footer.rights": "© 2026 ConXion. Kõik õigused kaitstud.",
+    "footer.rights": `© ${CURRENT_YEAR} ConXion. Kõik õigused kaitstud.`,
     "discover.dancers": "Tantsijad",
     "discover.travelers": "Reisijad",
     "discover.hosts": "Majutajad",
@@ -134,7 +144,7 @@ const DICTIONARY: Record<AppLanguage, Record<TranslationKey, string>> = {
     "footer.terms": "Conditions",
     "footer.privacy": "Confidentialité",
     "footer.language": "Langue",
-    "footer.rights": "© 2026 ConXion. Tous droits réservés.",
+    "footer.rights": `© ${CURRENT_YEAR} ConXion. Tous droits réservés.`,
     "discover.dancers": "Danseurs",
     "discover.travelers": "Voyageurs",
     "discover.hosts": "Hôtes",
@@ -165,7 +175,7 @@ const DICTIONARY: Record<AppLanguage, Record<TranslationKey, string>> = {
     "footer.terms": "AGB",
     "footer.privacy": "Datenschutz",
     "footer.language": "Sprache",
-    "footer.rights": "© 2026 ConXion. Alle Rechte vorbehalten.",
+    "footer.rights": `© ${CURRENT_YEAR} ConXion. Alle Rechte vorbehalten.`,
     "discover.dancers": "Tänzer",
     "discover.travelers": "Reisende",
     "discover.hosts": "Hosts",
@@ -196,7 +206,7 @@ const DICTIONARY: Record<AppLanguage, Record<TranslationKey, string>> = {
     "footer.terms": "Termini",
     "footer.privacy": "Privacy",
     "footer.language": "Lingua",
-    "footer.rights": "© 2026 ConXion. Tutti i diritti riservati.",
+    "footer.rights": `© ${CURRENT_YEAR} ConXion. Tutti i diritti riservati.`,
     "discover.dancers": "Ballerini",
     "discover.travelers": "Viaggiatori",
     "discover.hosts": "Host",
@@ -227,7 +237,7 @@ const DICTIONARY: Record<AppLanguage, Record<TranslationKey, string>> = {
     "footer.terms": "Términos",
     "footer.privacy": "Privacidad",
     "footer.language": "Idioma",
-    "footer.rights": "© 2026 ConXion. Todos los derechos reservados.",
+    "footer.rights": `© ${CURRENT_YEAR} ConXion. Todos los derechos reservados.`,
     "discover.dancers": "Bailarines",
     "discover.travelers": "Viajeros",
     "discover.hosts": "Hosts",
@@ -258,7 +268,7 @@ const DICTIONARY: Record<AppLanguage, Record<TranslationKey, string>> = {
     "footer.terms": "Termos",
     "footer.privacy": "Privacidade",
     "footer.language": "Idioma",
-    "footer.rights": "© 2026 ConXion. Todos os direitos reservados.",
+    "footer.rights": `© ${CURRENT_YEAR} ConXion. Todos os direitos reservados.`,
     "discover.dancers": "Dançarinos",
     "discover.travelers": "Viajantes",
     "discover.hosts": "Hosts",
@@ -277,7 +287,7 @@ type AppLanguageContextValue = {
 const AppLanguageContext = createContext<AppLanguageContextValue | null>(null);
 
 function getInitialLanguage(): AppLanguage {
-  if (typeof window === "undefined") return "en";
+  if (typeof window === "undefined" || !APP_LANGUAGE_PICKER_ENABLED) return "en";
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     return stored === "en" || stored === "et" || stored === "fr" || stored === "de" || stored === "it" || stored === "es" || stored === "pt"
@@ -293,6 +303,7 @@ export function AppLanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = language;
+    if (!APP_LANGUAGE_PICKER_ENABLED) return; // keep a saved choice for when the picker is back
     try {
       window.localStorage.setItem(STORAGE_KEY, language);
     } catch {
@@ -303,7 +314,9 @@ export function AppLanguageProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppLanguageContextValue>(
     () => ({
       language,
-      setLanguage: (nextLanguage) => setLanguageState(nextLanguage),
+      setLanguage: (nextLanguage) => {
+        if (APP_LANGUAGE_PICKER_ENABLED) setLanguageState(nextLanguage);
+      },
       t: (key) => DICTIONARY[language][key] ?? DICTIONARY.en[key] ?? key,
       options: APP_LANGUAGE_OPTIONS,
     }),

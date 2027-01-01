@@ -88,7 +88,7 @@ export default function OnboardingShell({
         </div>
 
         <footer className="mt-10 text-center text-[10px] uppercase tracking-[0.2em] text-white/30">
-          © 2026 CONXION All rights reserved.
+          © {new Date().getFullYear()} CONXION All rights reserved.
         </footer>
       </main>
     </div>

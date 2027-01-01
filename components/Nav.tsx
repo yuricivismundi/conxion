@@ -7,7 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-import { useAppLanguage, type AppLanguage } from "@/components/AppLanguageProvider";
+import { APP_LANGUAGE_PICKER_ENABLED, useAppLanguage, type AppLanguage } from "@/components/AppLanguageProvider";
 import { BLOG_ENABLED } from "@/content/blog/posts";
 import NotificationsBell from "@/components/NotificationsBell";
 import { OPEN_BETA_FEEDBACK_EVENT } from "@/components/feedback/BetaFeedbackButton";
@@ -638,6 +638,7 @@ export default function Nav({ title, hideMobileTabBar = false }: NavProps) {
                     </Link>
                   ))}
                 </div>
+                {APP_LANGUAGE_PICKER_ENABLED ? (
                 <div className="mt-2 flex items-center justify-between gap-3">
                   <label htmlFor="menu-language" className="text-xs font-semibold uppercase tracking-wide text-white/40">
                     {t("footer.language")}
@@ -655,6 +656,7 @@ export default function Nav({ title, hideMobileTabBar = false }: NavProps) {
                     ))}
                   </select>
                 </div>
+                ) : null}
                 <p className="mt-2 text-xs text-white/30">{t("footer.rights")}</p>
               </div>
             </div>

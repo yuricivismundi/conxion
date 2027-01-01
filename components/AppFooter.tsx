@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-import { useAppLanguage, type AppLanguage } from "@/components/AppLanguageProvider";
+import { APP_LANGUAGE_PICKER_ENABLED, useAppLanguage, type AppLanguage } from "@/components/AppLanguageProvider";
 import { BLOG_ENABLED } from "@/content/blog/posts";
 import { cx } from "@/lib/cx";
 
@@ -72,6 +72,7 @@ export default function AppFooter() {
             </div>
           </div>
 
+          {APP_LANGUAGE_PICKER_ENABLED ? (
           <div className="flex items-center gap-2">
             <label className="text-xs font-semibold uppercase tracking-wide text-white/45" htmlFor="footer-language">
               {t("footer.language")}
@@ -89,6 +90,7 @@ export default function AppFooter() {
               ))}
             </select>
           </div>
+          ) : null}
         </div>
 
         <div className="mt-6 flex flex-col gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
