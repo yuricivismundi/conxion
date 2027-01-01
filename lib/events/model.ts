@@ -429,8 +429,35 @@ export function dayToken(value: string | null | undefined, timeZone?: string | n
   return new Intl.DateTimeFormat("en-US", { day: "2-digit", timeZone: timeZone ?? undefined }).format(date);
 }
 
+function escapeRegExp(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * The place to look up in Maps: venue, street address, city and country, without repeats and without
+ * "between X and Y" street hints ("Av. Montevideo entre Toronto y Bogotá"), which make Google find nothing.
+ */
+export function mapsQueryText(event: Pick<EventRecord, "venueName" | "venueAddress" | "city" | "country">) {
+  const venue = (event.venueName ?? "").replace(/\s+/g, " ").trim();
+  const place: string[] = [];
+  const add = (value: string | null | undefined) => {
+    const text = (value ?? "").replace(/\s+/g, " ").trim();
+    if (!text) return;
+    const repeat = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(text)}($|[^\\p{L}\\p{N}])`, "iu");
+    if (place.some((part) => repeat.test(part)) || text.toLowerCase() === venue.toLowerCase()) return;
+    place.push(text);
+  };
+  (event.venueAddress ?? "")
+    .replace(/\s+(entre|between)\s[^,]*/gi, "")
+    .split(",")
+    .forEach(add);
+  add(event.city);
+  add(event.country);
+  return [venue, ...place].filter(Boolean).join(", ");
+}
+
 export function buildMapsUrl(event: EventRecord) {
-  const query = [event.venueName, event.venueAddress, event.city, event.country].filter(Boolean).join(", ");
+  const query = mapsQueryText(event);
   if (!query) return null;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }

@@ -26,6 +26,7 @@ import {
   type EventRequestRecord,
   type LiteProfile,
   buildMapsUrl,
+  mapsQueryText,
   dayToken,
   formatEventRange,
   getEventMemberLimit,
@@ -969,11 +970,13 @@ export default function EventDetailsPage() {
     async function loadMapLocation() {
       if (!event) { setMapLocation(null); return; }
 
-      const venue = cleanParam(event.venueName);
-      const address = cleanParam(event.venueAddress);
-      const city = cleanParam(event.city);
-      const country = cleanParam(event.country);
-      const query = [venue, address, city, country].filter(Boolean).join(", ");
+      // Same text as "Get directions", so the map and Google Maps point at the same place.
+      const query = mapsQueryText({
+        venueName: cleanParam(event.venueName),
+        venueAddress: cleanParam(event.venueAddress),
+        city: cleanParam(event.city),
+        country: cleanParam(event.country),
+      });
       if (query.trim().length < 3) { setMapLocation(null); return; }
 
       try {
