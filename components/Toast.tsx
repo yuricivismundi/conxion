@@ -56,7 +56,8 @@ function ToastItem({ item, onDismiss }: { item: Toast; onDismiss: (id: string) =
       ].join(" ")}
     >
       <span className="material-symbols-outlined shrink-0 text-[18px]">{TONE_ICONS[item.tone]}</span>
-      <span>{item.message}</span>
+      {/* Long links wrap instead of running off the screen. */}
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere] select-text">{item.message}</span>
       <button
         type="button"
         aria-label="Dismiss"

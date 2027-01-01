@@ -2132,7 +2132,7 @@ export default function EventDetailsPage() {
                             <span className="absolute bottom-2 right-3 text-[10px] text-slate-600">{discussionBody.length}/600</span>
                           </div>
                           <div className="flex items-center justify-between">
-                            <p className="text-[11px] text-slate-600">⌘↵ to post</p>
+                            <p className="hidden text-[11px] text-slate-600 sm:block">⌘↵ to post</p>
                             <button
                               type="button"
                               onClick={() => void sendDiscussionMessage()}
