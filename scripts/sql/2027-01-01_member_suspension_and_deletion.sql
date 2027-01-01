@@ -84,6 +84,12 @@ begin
     raise exception 'user_id_required';
   end if;
 
+  -- References can't be edited or deleted after 15 days (triggers). Account deletion is the exception:
+  -- switch those checks off for this transaction only; they come back on at the end (or on any error).
+  if to_regclass('public.references') is not null then
+    execute 'alter table public."references" disable trigger user';
+  end if;
+
   for r in
     select col.table_name, col.column_name, col.is_nullable
     from information_schema.columns col
@@ -151,6 +157,10 @@ begin
 
   if cardinality(failed) > 0 then
     raise exception 'member_delete_blocked: %', array_to_string(failed, ', ');
+  end if;
+
+  if to_regclass('public.references') is not null then
+    execute 'alter table public."references" enable trigger user';
   end if;
 
   return jsonb_build_object('ok', true, 'deleted', done, 'cleared', cleared);
