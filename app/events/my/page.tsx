@@ -253,7 +253,8 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [meId, setMeId] = useState<string | null>(null);
-  const [createdEventLimit, setCreatedEventLimit] = useState<number | null>(2);
+  // undefined until loaded (showed "0/2" for a moment before switching to unlimited).
+  const [createdEventLimit, setCreatedEventLimit] = useState<number | null | undefined>(undefined);
   const [myTab, setMyTab] = useState<"events" | "groups">("events");
   const [internalQuery, setQuery] = useState("");
   const query = externalQuery !== undefined ? externalQuery : internalQuery;
@@ -448,7 +449,7 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
     return events.filter((event) => isCreatedThisMonthEvent(event, meId)).length;
   }, [events, meId]);
 
-  const activeCreatedLimitReached = createdEventLimit !== null && activeCreatedCount >= createdEventLimit;
+  const activeCreatedLimitReached = typeof createdEventLimit === "number" && activeCreatedCount >= createdEventLimit;
   useEffect(() => { onCanCreate?.(!activeCreatedLimitReached); }, [activeCreatedLimitReached, onCanCreate]);
 
   const incomingPendingRequests = useMemo(
@@ -771,14 +772,18 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
 
       <main className={embeddedInActivity ? "w-full" : "mx-auto w-full max-w-[1320px] px-4 pb-12 pt-7 sm:px-6 lg:px-8"}>
         {!embeddedInActivity ? <section className="mb-5 overflow-hidden rounded-[28px] border border-cyan-300/15 bg-[radial-gradient(circle_at_top_left,rgba(0,245,255,0.08),transparent_40%),linear-gradient(180deg,rgba(11,16,22,0.98),rgba(8,10,14,0.99))] p-5 sm:p-6">
-          <div className="mb-2 flex items-center justify-end gap-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40 sm:text-xs">
-            <span>Published this month</span>
-            <span className={activeCreatedLimitReached ? "text-amber-300" : "text-cyan-300"}>{activeCreatedCount}</span>
-            <span>/{createdEventLimit ?? "Unlimited"}</span>
-          </div>
+          {/* The monthly counter only matters when there is a limit (early access: unlimited). */}
+          {createdEventLimit !== null && createdEventLimit !== undefined ? (
+            <div className="mb-2 flex items-center justify-end gap-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40 sm:text-xs">
+              <span>Published this month</span>
+              <span className={activeCreatedLimitReached ? "text-amber-300" : "text-cyan-300"}>{activeCreatedCount}</span>
+              <span>/{createdEventLimit}</span>
+            </div>
+          ) : null}
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <h1 className="min-w-0 flex-1 truncate text-[28px] font-black tracking-tight text-white sm:text-[36px]">My Events</h1>
+          {/* Phones: title on its own line, buttons under it (the title was cut to "M..."). */}
+          <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+            <h1 className="w-full text-[28px] font-black tracking-tight text-white sm:w-auto sm:min-w-0 sm:flex-1 sm:truncate sm:text-[36px]">My Events</h1>
             <Link
               href="/events"
               className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-white/80 hover:text-white sm:px-4 sm:py-2 sm:text-sm"
@@ -832,9 +837,11 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
         ) : embeddedInActivity ? (
           <div className="space-y-7">
             {renderActivityEventRow("Created", activityEventRows.created, "No created events yet.", undefined,
-              <span className="text-[13px] font-semibold text-white/35">
-                Monthly Events <span className={`font-bold ${activeCreatedLimitReached ? "text-amber-300" : "text-cyan-300"}`}>{activeCreatedCount}/{createdEventLimit ?? "∞"}</span>
-              </span>
+              createdEventLimit !== null && createdEventLimit !== undefined ? (
+                <span className="text-[13px] font-semibold text-white/35">
+                  Monthly Events <span className={`font-bold ${activeCreatedLimitReached ? "text-amber-300" : "text-cyan-300"}`}>{activeCreatedCount}/{createdEventLimit}</span>
+                </span>
+              ) : null
             )}
 
             <section className="space-y-3">
@@ -1199,9 +1206,11 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
         ) : (
           <div className="space-y-7">
             {renderActivityEventRow("Created", activityEventRows.created, "No created events yet.", undefined,
-              <span className="text-[13px] font-semibold text-white/35">
-                Monthly Events <span className={`font-bold ${activeCreatedLimitReached ? "text-amber-300" : "text-cyan-300"}`}>{activeCreatedCount}/{createdEventLimit ?? "∞"}</span>
-              </span>
+              createdEventLimit !== null && createdEventLimit !== undefined ? (
+                <span className="text-[13px] font-semibold text-white/35">
+                  Monthly Events <span className={`font-bold ${activeCreatedLimitReached ? "text-amber-300" : "text-cyan-300"}`}>{activeCreatedCount}/{createdEventLimit}</span>
+                </span>
+              ) : null
             )}
             <section className="space-y-3">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
