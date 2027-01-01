@@ -9009,6 +9009,44 @@ function MessagesPageContent() {
     return () => window.clearTimeout(timer);
   }, [currentConversationSearchMatchId, focusConversationSearchMatch]);
 
+  // A chat opens at the newest message and stays there while cards, requests and photos finish
+  // loading (they used to push the view back up, so chats opened near the top). Once the person
+  // scrolls up themselves it lets go, and takes over again when they're back at the bottom.
+  const stickToBottomRef = useRef(true);
+  const chatHasMessages = activeMessages.length > 0;
+  useEffect(() => {
+    stickToBottomRef.current = true;
+  }, [activeThreadToken]);
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (!el || !chatHasMessages) return;
+    const pin = () => {
+      if (stickToBottomRef.current) el.scrollTop = el.scrollHeight;
+    };
+    const release = () => {
+      stickToBottomRef.current = false;
+    };
+    const onScroll = () => {
+      if (el.scrollHeight - el.scrollTop - el.clientHeight < 40) stickToBottomRef.current = true;
+    };
+    el.addEventListener("wheel", release, { passive: true });
+    el.addEventListener("touchmove", release, { passive: true });
+    el.addEventListener("mousedown", release); // dragging the scrollbar on a computer
+    el.addEventListener("scroll", onScroll, { passive: true });
+    el.addEventListener("load", pin, true); // photos and previews that finish loading
+    const observer = typeof MutationObserver !== "undefined" ? new MutationObserver(pin) : null;
+    observer?.observe(el, { childList: true, subtree: true });
+    pin();
+    return () => {
+      el.removeEventListener("wheel", release);
+      el.removeEventListener("touchmove", release);
+      el.removeEventListener("mousedown", release);
+      el.removeEventListener("scroll", onScroll);
+      el.removeEventListener("load", pin, true);
+      observer?.disconnect();
+    };
+  }, [activeThreadToken, chatHasMessages]);
+
   // Scroll to bottom when messages first load for a thread, or when near bottom / own message
   const prevThreadTokenRef = useRef<string | null>(null);
   useEffect(() => {
