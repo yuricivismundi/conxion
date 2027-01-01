@@ -158,6 +158,7 @@ function CreateOrEditEvent() {
       onClose={() => router.replace(back)}
       onPublished={(id) => router.replace(safeReturnPath(searchParams.get("returnTo"), `/events/${encodeURIComponent(id)}`))}
       onSaved={(id) => router.replace(safeReturnPath(searchParams.get("returnTo"), `/events/${encodeURIComponent(id)}`))}
+      onDeleted={() => router.replace("/activity")}
     />
   );
 }

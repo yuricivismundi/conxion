@@ -143,9 +143,11 @@ type Props = {
   /** If provided, the modal opens in edit mode for this event ID */
   eventId?: string;
   onSaved?: (eventId: string) => void;
+  /** Edit mode: the host deleted the event. */
+  onDeleted?: () => void;
 };
 
-export default function CreateEventModal({ onClose, onPublished, eventId: editEventId, onSaved }: Props) {
+export default function CreateEventModal({ onClose, onPublished, eventId: editEventId, onSaved, onDeleted }: Props) {
   const isEditMode = Boolean(editEventId);
   useBodyScrollLock(true);
 
@@ -205,6 +207,33 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
   // Editing keeps the event's chat settings (this form has no controls for them).
   const [editChatMode, setEditChatMode] = useState<"broadcast" | "discussion">("broadcast");
   const [editApproveMessages, setEditApproveMessages] = useState<boolean | null>(null);
+  // Hosts can delete an event here (on phones there was no delete button anywhere).
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  async function deleteThisEvent() {
+    if (!editEventId || !accessToken || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/events/${encodeURIComponent(editEventId)}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || !json?.ok) {
+        setDeleteError(json?.error ?? "Could not delete the event. Please try again.");
+        return;
+      }
+      if (onDeleted) onDeleted();
+      else onClose();
+    } catch {
+      setDeleteError("Could not delete the event. Please try again.");
+    } finally {
+      setDeleting(false);
+    }
+  }
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [scheduledDates, setScheduledDates] = useState<ScheduledDateSelection[]>([]);
 
@@ -1251,14 +1280,51 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
           ) : null}
 
           {/* Footer */}
+          {isEditMode && confirmDelete ? (
+            <div className="shrink-0 space-y-3 border-t border-white/8 px-5 py-3.5">
+              <p className="text-sm text-white">
+                Delete this event for everyone? Guests will no longer see it. This can&apos;t be undone.
+              </p>
+              {deleteError ? <p className="text-sm text-rose-300">{deleteError}</p> : null}
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setConfirmDelete(false); setDeleteError(null); }}
+                  disabled={deleting}
+                  className="rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-sm font-semibold text-white hover:bg-white/[0.08] disabled:opacity-50"
+                >
+                  Keep event
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void deleteThisEvent()}
+                  disabled={deleting}
+                  className="rounded-full bg-rose-500 px-5 py-2 text-sm font-bold text-white hover:bg-rose-400 disabled:opacity-60"
+                >
+                  {deleting ? "Deleting…" : "Delete event"}
+                </button>
+              </div>
+            </div>
+          ) : (
           <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/8 px-5 py-3.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="text-sm font-semibold text-slate-400 hover:text-white"
-            >
-              Cancel
-            </button>
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={onClose}
+                className="text-sm font-semibold text-slate-400 hover:text-white"
+              >
+                Cancel
+              </button>
+              {isEditMode ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="text-sm font-semibold text-rose-300 hover:text-rose-200"
+                >
+                  Delete
+                </button>
+              ) : null}
+            </div>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -1274,10 +1340,17 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                 disabled={submitting || uploadingCover || !canPublish}
                 className="rounded-full bg-gradient-to-r from-cyan-300 to-fuchsia-400 px-5 py-2 text-sm font-bold text-[#052328] hover:opacity-95 disabled:opacity-60"
               >
-                {submitting ? "Saving…" : uploadingCover ? "Uploading…" : "Publish event"}
+                {submitting
+                  ? "Saving…"
+                  : uploadingCover
+                    ? "Uploading…"
+                    : isEditMode && editCurrentStatus === "published"
+                      ? "Save changes"
+                      : "Publish event"}
               </button>
             </div>
           </div>
+          )}
         </div>
       </div>
 

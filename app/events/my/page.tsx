@@ -1302,6 +1302,7 @@ export default function MyEventsPage({ onCanCreate, searchQuery: externalQuery }
           onClose={() => setEditEventId(null)}
           onPublished={() => { setEditEventId(null); void loadData(); }}
           onSaved={() => { setEditEventId(null); void loadData(); }}
+          onDeleted={() => { setEditEventId(null); void loadData(); }}
         />
       ) : null}
     </div>
