@@ -12,6 +12,7 @@ import { createBillingCheckoutSession } from "@/lib/billing/checkout-client";
 import { supabase } from "@/lib/supabase/client";
 import { isPaymentVerified } from "@/lib/verification";
 import { getPlanIdFromMeta } from "@/lib/billing/limits";
+import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
 
 /** Private mode isn't built yet (no visibility field on profiles), so the switch stays hidden. */
 const PRIVATE_MODE_AVAILABLE = false;
@@ -804,7 +805,7 @@ export default function AccountSettingsPage() {
       <ConfirmationDialog
         open={deleteConfirmOpen}
         title="Delete your account?"
-        description="This permanently deletes your profile, photos, events, trips, messages, requests, bookings and references. An active Plus subscription is cancelled. It can't be undone. If you only need a break, deactivate instead."
+        description={`This permanently deletes your profile, photos, events, trips, messages, requests, bookings and references.${EARLY_ACCESS_ENABLED ? "" : " An active Plus subscription is cancelled."} It can't be undone. If you only need a break, deactivate instead.`}
         summary={
           <label className="block text-xs text-white/60">
             Type DELETE to confirm
