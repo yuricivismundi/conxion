@@ -209,13 +209,25 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
 
   const trimmedDescription = description.trim();
   const descriptionLength = trimmedDescription.length;
+  const lastValidStartRef = useRef(startsAtLocal);
+  useEffect(() => {
+    // Keep the last complete start (also when it is loaded for editing or filled from a flyer).
+    if (startsAtLocal) lastValidStartRef.current = startsAtLocal;
+  }, [startsAtLocal]);
   /** Moving the start moves the end too, so the event keeps its length. */
   const changeStart = useCallback(
     (nextStart: string) => {
-      setEndsAtLocal((currentEnd) => shiftEndWithStart(startsAtLocal, nextStart, currentEnd));
+      // A half-typed date arrives as "" (e.g. the "0" of "02"): keep the end and remember the time.
+      if (!nextStart) {
+        setStartsAtLocal("");
+        return;
+      }
+      const previousValidStart = lastValidStartRef.current;
+      lastValidStartRef.current = nextStart;
+      setEndsAtLocal((currentEnd) => shiftEndWithStart(previousValidStart, nextStart, currentEnd));
       setStartsAtLocal(nextStart);
     },
-    [startsAtLocal]
+    []
   );
   const recurringOccurrences = useMemo(
     () =>
@@ -790,7 +802,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                     <CalendarPicker
                       label="Start date"
                       value={localDatePart(startsAtLocal)}
-                      onChange={(d) => changeStart(mergeLocalDateTime(d, localTimePart(startsAtLocal)))}
+                      onChange={(d) => changeStart(mergeLocalDateTime(d, localTimePart(startsAtLocal) || localTimePart(lastValidStartRef.current)))}
                     />
                     <span className="absolute right-2.5 top-2 text-xs font-bold text-red-400">*</span>
                   </div>
@@ -799,7 +811,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
                       label="Start time"
                       value={localTimePart(startsAtLocal)}
                       dateValue={localDatePart(startsAtLocal)}
-                      onChange={(t) => changeStart(mergeLocalDateTime(localDatePart(startsAtLocal), t))}
+                      onChange={(t) => changeStart(mergeLocalDateTime(localDatePart(startsAtLocal) || localDatePart(lastValidStartRef.current), t))}
                     />
                     <span className="absolute right-2.5 top-2 text-xs font-bold text-red-400">*</span>
                   </div>

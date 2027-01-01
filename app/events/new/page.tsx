@@ -182,13 +182,25 @@ function CreateEventForm() {
   // New events start at 20:00 (tomorrow after 18:00) instead of "right now", and last 3 hours.
   const [startsAtLocal, setStartsAtLocal] = useState(() => defaultEventStartLocal());
   const [endsAtLocal, setEndsAtLocal] = useState(() => shiftLocalDateTimeByHours(defaultEventStartLocal(), 3));
+  const lastValidStartRef = useRef(startsAtLocal);
+  useEffect(() => {
+    // Keep the last complete start (also when it is loaded for editing or filled from a flyer).
+    if (startsAtLocal) lastValidStartRef.current = startsAtLocal;
+  }, [startsAtLocal]);
   /** Moving the start moves the end too, so the event keeps its length (it showed "End must be after start"). */
   const changeStart = useCallback(
     (nextStart: string) => {
-      setEndsAtLocal((currentEnd) => shiftEndWithStart(startsAtLocal, nextStart, currentEnd));
+      // A half-typed date arrives as "" (e.g. the "0" of "02"): keep the end and remember the time.
+      if (!nextStart) {
+        setStartsAtLocal("");
+        return;
+      }
+      const previousValidStart = lastValidStartRef.current;
+      lastValidStartRef.current = nextStart;
+      setEndsAtLocal((currentEnd) => shiftEndWithStart(previousValidStart, nextStart, currentEnd));
       setStartsAtLocal(nextStart);
     },
-    [startsAtLocal]
+    []
   );
   const [description, setDescription] = useState("");
   const [coverUrl, setCoverUrl] = useState("");
@@ -1261,7 +1273,7 @@ function CreateEventForm() {
                     <input
                       type="date"
                       value={localDatePart(startsAtLocal)}
-                      onChange={(event) => changeStart(mergeLocalDateTime(event.target.value, localTimePart(startsAtLocal)))}
+                      onChange={(event) => changeStart(mergeLocalDateTime(event.target.value, localTimePart(startsAtLocal) || localTimePart(lastValidStartRef.current)))}
                       className="dark-calendar-input w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-white focus:border-cyan-300/35 focus:outline-none"
                     />
                   </label>
@@ -1271,7 +1283,7 @@ function CreateEventForm() {
                       type="time"
                       step={900}
                       value={localTimePart(startsAtLocal)}
-                      onChange={(event) => changeStart(mergeLocalDateTime(localDatePart(startsAtLocal), event.target.value))}
+                      onChange={(event) => changeStart(mergeLocalDateTime(localDatePart(startsAtLocal) || localDatePart(lastValidStartRef.current), event.target.value))}
                       className="dark-calendar-input w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-white focus:border-cyan-300/35 focus:outline-none"
                     />
                   </label>
