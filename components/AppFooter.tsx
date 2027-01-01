@@ -44,7 +44,6 @@ export default function AppFooter() {
     { href: "/safety-center", label: t("footer.safetyCenter") },
     { href: "/support", label: t("footer.support") },
     ...(BLOG_ENABLED ? [{ href: "/blog", label: t("footer.blog") }] : []),
-    { href: "/shop", label: t("footer.shop") },
     { href: "/cookie-settings", label: t("footer.cookieSettings") },
   ];
 

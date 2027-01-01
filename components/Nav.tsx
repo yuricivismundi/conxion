@@ -639,7 +639,6 @@ export default function Nav({ title, hideMobileTabBar = false }: NavProps) {
                     ["/support", t("footer.support")],
                     ["/safety-center", t("footer.safetyCenter")],
                     ...(BLOG_ENABLED ? [["/blog", t("footer.blog")]] : []),
-                    ["/shop", t("footer.shop")],
                     ["/cookie-settings", t("footer.cookieSettings")],
                     ["/terms", t("footer.terms")],
                     ["/privacy", t("footer.privacy")],
