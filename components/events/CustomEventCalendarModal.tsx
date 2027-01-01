@@ -23,11 +23,10 @@ for (let h = 0; h < 24; h++) {
   }
 }
 
+/** 24-hour time (19:00), like event pages and cards show it. */
 function fmt12(t: string) {
   const [h, m] = t.split(":").map(Number);
-  const ampm = (h ?? 0) >= 12 ? "PM" : "AM";
-  const h12 = (h ?? 0) % 12 || 12;
-  return `${h12}:${String(m ?? 0).padStart(2, "0")} ${ampm}`;
+  return `${String(h ?? 0).padStart(2, "0")}:${String(m ?? 0).padStart(2, "0")}`;
 }
 
 function toMins(t: string) {

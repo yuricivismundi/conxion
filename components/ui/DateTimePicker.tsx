@@ -6,11 +6,10 @@ import { useEffect, useRef, useState } from "react";
 
 function pad(n: number) { return String(n).padStart(2, "0"); }
 
+/** 24-hour time (19:00), like event pages and cards show it. */
 function fmt12(hhmm: string) {
   const [h, m] = hhmm.split(":").map(Number);
-  const ampm = (h ?? 0) >= 12 ? "PM" : "AM";
-  const h12 = (h ?? 0) % 12 || 12;
-  return `${h12}:${pad(m ?? 0)} ${ampm}`;
+  return `${pad(h ?? 0)}:${pad(m ?? 0)}`;
 }
 
 function toDateDisplay(yyyy_mm_dd: string) {

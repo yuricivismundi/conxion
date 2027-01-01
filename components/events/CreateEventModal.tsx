@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { eventTimeZone, localInputToUtcIso, shiftEndWithStart, utcIsoToLocalInput } from "@/lib/events/zoned-time";
 import CustomEventCalendarModal from "@/components/events/CustomEventCalendarModal";
-import { type EventAccessType } from "@/lib/events/access";
+import { normalizeEventAccessType, type EventAccessType } from "@/lib/events/access";
 import {
   getEventCoverRenderLayout,
   prepareEventCoverFile,
@@ -202,6 +202,9 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
   const [accessDropdownOpen, setAccessDropdownOpen] = useState(false);
   const [showGuestList, setShowGuestList] = useState(true);
   const [guestsCanInvite, setGuestsCanInvite] = useState(false);
+  // Editing keeps the event's chat settings (this form has no controls for them).
+  const [editChatMode, setEditChatMode] = useState<"broadcast" | "discussion">("broadcast");
+  const [editApproveMessages, setEditApproveMessages] = useState<boolean | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [scheduledDates, setScheduledDates] = useState<ScheduledDateSelection[]>([]);
 
@@ -270,11 +273,18 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
             setDescription(ev.description ?? "");
             setEventType(ev.event_type ?? "Social");
             setStylesInput(Array.isArray(ev.styles) ? ev.styles.join(", ") : "");
-            setUiAccess(ev.access_type === "request" ? "request" : "public");
+            // The column is event_access_type (older rows: visibility). Reading "access_type" made every
+            // event load as Public, so saving a request-only event quietly made it public.
+            setUiAccess(normalizeEventAccessType(ev.event_access_type, ev.visibility) === "request" ? "request" : "public");
             setCity(ev.city ?? "");
             setCountry(ev.country ?? "");
             setVenueName(ev.venue_name ?? "");
             setVenueAddress(ev.venue_address ?? "");
+            // Show the saved place in the location box (it looked empty: "Add location").
+            setLocationQuery(ev.venue_name || ev.city || "");
+            setLocationFullAddress([ev.venue_name, ev.venue_address, ev.city, ev.country].filter(Boolean).join(", "));
+            // An event with an end time shows it (it was hidden behind "+ End date and time").
+            setShowEndDate(Boolean(ev.ends_at));
             // Show the times in the event's city time, as the event page does (see lib/events/zoned-time.ts).
             const zone = eventTimeZone(ev.country ?? "");
             setTimezone(zone);
@@ -287,9 +297,13 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
             setCapacity(typeof cap === "number" ? cap : "");
             const links = Array.isArray(ev.links) ? ev.links as { label: string; url: string; type: string }[] : [];
             setTicketsUrl(links.find((l) => l.type === "tickets")?.url ?? "");
+            // Saved as columns (show_guest_list, guests_can_invite); "settings" is the older shape.
+            // Reading only "settings" reset "Guests can invite friends" to off on every edit.
             const settings = (ev.settings ?? {}) as Record<string, boolean>;
-            setShowGuestList(settings.showGuestList !== false);
-            setGuestsCanInvite(settings.guestsCanInvite === true);
+            setShowGuestList(typeof ev.show_guest_list === "boolean" ? ev.show_guest_list : settings.showGuestList !== false);
+            setGuestsCanInvite(typeof ev.guests_can_invite === "boolean" ? ev.guests_can_invite : settings.guestsCanInvite === true);
+            setEditChatMode(ev.chat_mode === "discussion" ? "discussion" : "broadcast");
+            setEditApproveMessages(typeof ev.approve_messages === "boolean" ? ev.approve_messages : null);
           }
         } finally {
           if (!cancelled) setLoadingEdit(false);
@@ -442,7 +456,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
       eventType,
       styles,
       eventAccessType,
-      chatMode: "broadcast",
+      chatMode: isEditMode ? editChatMode : "broadcast",
       city: city.trim(),
       country: country.trim(),
       venueName: venueName.trim(),
@@ -456,6 +470,7 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
       settings: {
         showGuestList,
         guestsCanInvite,
+        ...(isEditMode && editApproveMessages !== null ? { approveMessages: editApproveMessages } : {}),
       },
       ...(!isEditMode && recurring !== "none" && recurringOccurrences.length > 1
         ? { recurrence: { kind: recurring, timezone, occurrences: recurringOccurrences } }
