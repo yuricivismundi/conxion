@@ -9532,8 +9532,9 @@ function MessagesPageContent() {
             return { ...prev, [activeThreadToken]: filtered };
           });
         }
+        // The message is already gone from the screen; a full reload showed the loading skeleton and
+        // jumped the chat back to the top.
         setThreadInfo("Message deleted.");
-        setReloadTick((v) => v + 1);
       } catch (e: unknown) {
         setThreadError(e instanceof Error ? e.message : "Failed to delete message.");
       }
