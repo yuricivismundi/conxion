@@ -78,11 +78,20 @@ import { canUseTeacherProfile, isTeacherProfileEligible } from "@/lib/teacher-pr
 import { EARLY_ACCESS_ENABLED, isFoundingMember } from "@/lib/billing/early-access";
 import { dancePagePath, resolveDancePageLabel } from "@/lib/dance-page";
 import DarkConnectModal from "@/components/DarkConnectModal";
+import ConfirmationDialog from "@/components/ConfirmationDialog";
 import BlockDialog from "@/components/messages/BlockDialog";
 import ActivityComposerModal from "@/components/activity/ActivityComposerModal";
 import { cx } from "@/lib/cx";
 import { getPlanIdFromMeta, getPlanLimits } from "@/lib/billing/limits";
 import { ADD_PHOTO_HREF, PHOTO_REQUIRED_CODE } from "@/lib/profile/photo-nudge";
+
+const PROFILE_REPORT_REASONS = [
+  { value: "harassment", label: "Harassment, threats or hate" },
+  { value: "inappropriate_content", label: "Sexual or inappropriate content" },
+  { value: "fake_or_spam", label: "Fake profile, scam or spam" },
+  { value: "safety_concern", label: "Safety concern (meeting, hosting)" },
+  { value: "other", label: "Something else" },
+] as const;
 
 type DanceSkill = { level?: string; verified?: boolean };
 type DanceSkills = Record<string, DanceSkill>;
@@ -900,6 +909,9 @@ function MemberProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [blockConfirmOpen, setBlockConfirmOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState<string>(PROFILE_REPORT_REASONS[0].value);
+  const [reportNote, setReportNote] = useState("");
 
   const [meId, setMeId] = useState<string | null>(null);
   // "viewerVerified" = may request hosting (complete profile + admin-approved photo).
@@ -2545,10 +2557,13 @@ function MemberProfilePage() {
         connId: "id" in state && state.id && state.id !== "self" ? state.id : undefined,
         targetUserId: profileUserId,
         action: "report",
-        reason: "profile_concern",
+        reason: reportReason,
+        note: reportNote.trim().slice(0, 1000) || undefined,
         context: "profile",
         contextId: profileUserId,
       });
+      setReportOpen(false);
+      setReportNote("");
       setInfoFeedback("Report submitted. Our moderation team will review it.");
     } catch (err) {
       setErrorFeedback(err instanceof Error ? err.message : "Failed to submit report.");
@@ -3895,7 +3910,9 @@ function MemberProfilePage() {
                     type="button"
                     onClick={() => {
                       closeActionMenu();
-                      void reportMember();
+                      setReportReason(PROFILE_REPORT_REASONS[0].value);
+                      setReportNote("");
+                      setReportOpen(true);
                     }}
                     disabled={busy}
                     className="mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-amber-100 hover:bg-amber-300/15 disabled:opacity-60"
@@ -4169,6 +4186,43 @@ function MemberProfilePage() {
           targetPhotoUrl={profile.avatarUrl}
         />
       )}
+
+      <ConfirmationDialog
+        open={reportOpen}
+        title={`Report ${profile.displayName}?`}
+        description="Our team reviews every report within 24 hours. The member isn't told who reported them."
+        summary={
+          <div className="space-y-3">
+            <div className="flex flex-col gap-1.5">
+              {PROFILE_REPORT_REASONS.map((option) => (
+                <label key={option.value} className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-white/80">
+                  <input
+                    type="radio"
+                    name="profile-report-reason"
+                    value={option.value}
+                    checked={reportReason === option.value}
+                    onChange={() => setReportReason(option.value)}
+                    className="h-4 w-4 accent-amber-300"
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+            <textarea
+              rows={3}
+              value={reportNote}
+              onChange={(event) => setReportNote(event.target.value)}
+              placeholder="What happened? (optional)"
+              className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-base text-white placeholder:text-white/35 focus:border-amber-300/40 focus:outline-none"
+            />
+          </div>
+        }
+        confirmLabel={busy ? "Sending…" : "Send report"}
+        confirmVariant="danger"
+        busy={busy}
+        onCancel={() => setReportOpen(false)}
+        onConfirm={() => void reportMember()}
+      />
 
       {blockConfirmOpen ? (
         <BlockDialog

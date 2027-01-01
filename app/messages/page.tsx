@@ -1715,6 +1715,8 @@ function MessagesPageContent() {
   const [activeMessages, setActiveMessages] = useState<MessageItem[]>([]);
   const [threadLoading, setThreadLoading] = useState(false);
   const [threadError, setThreadError] = useState<string | null>(null);
+  // Why a message didn't send, shown under the bubble (the banner at the top is off screen on phones).
+  const [failedSendReasons, setFailedSendReasons] = useState<Record<string, string>>({});
   const [messagingSummary, setMessagingSummary] = useState<MessagingSummary | null>(() => {
     try {
       const raw = typeof window !== "undefined" ? localStorage.getItem("cx_messaging_summary") : null;
@@ -5461,6 +5463,7 @@ function MessagesPageContent() {
         setActiveMessages((prev) =>
           prev.map((item) => (item.id === optimisticId ? { ...item, status: "failed" } : item))
         );
+        setFailedSendReasons((prev) => ({ ...prev, [optimisticId]: message }));
         setThreads((prev) =>
           prev.map((thread) =>
             thread.threadId === activeThreadToken ? { ...thread, preview: "Failed to send message." } : thread
@@ -5471,6 +5474,7 @@ function MessagesPageContent() {
         setActiveMessages((prev) =>
           prev.map((item) => (item.id === optimisticId ? { ...item, status: "failed" } : item))
         );
+        setFailedSendReasons((prev) => ({ ...prev, [optimisticId]: message }));
         setThreads((prev) =>
           prev.map((thread) =>
             thread.threadId === activeThreadToken ? { ...thread, preview: "Failed to send message." } : thread
@@ -11246,6 +11250,11 @@ function MessagesPageContent() {
                                 >
                                   Retry
                                 </button>
+                              ) : null}
+                              {mine && message.status === "failed" && failedSendReasons[message.id] ? (
+                                <span className="max-w-[220px] text-right text-[10px] leading-snug text-rose-200/90">
+                                  {failedSendReasons[message.id]}
+                                </span>
                               ) : null}
                               {mine && message.status !== "sending" && message.status !== "failed" ? (
                                 (() => {
