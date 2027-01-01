@@ -11,6 +11,7 @@ import { haptic } from "@/lib/haptic";
 import Nav from "@/components/Nav";
 import { useToast } from "@/components/Toast";
 import { shareOrCopyLink } from "@/lib/share/copy-link";
+import { EARLY_ACCESS_ENABLED } from "@/lib/billing/early-access";
 import EventHeroImage from "@/components/events/EventHeroImage";
 import ConfirmationDialog from "@/components/ConfirmationDialog";
 import CreateGroupFromEventModal from "@/components/CreateGroupFromEventModal";
@@ -3278,18 +3279,21 @@ export default function EventDetailsPage() {
               <div className="space-y-1.5">
                 <h3 className="text-lg font-bold text-white">Invite limit reached</h3>
                 <p className="text-sm text-slate-400 leading-relaxed">
-                  You&apos;ve used all <span className="text-white font-semibold">{inviteMonthlyLimit} event invites</span> for this month on the Starter plan. Upgrade to Plus for unlimited invites.
+                  You&apos;ve used all <span className="text-white font-semibold">{inviteMonthlyLimit} event invites</span> for this month
+                  {EARLY_ACCESS_ENABLED ? ". They reset next month." : " on the Starter plan. Upgrade to Plus for unlimited invites."}
                 </p>
               </div>
               <div className="space-y-2 pt-1">
-                <a href="/pricing"
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-400 to-violet-500 py-3 text-sm font-bold text-white hover:opacity-90 transition">
-                  <span className="material-symbols-outlined text-[16px]">workspace_premium</span>
-                  Upgrade to Plus
-                </a>
+                {EARLY_ACCESS_ENABLED ? null : (
+                  <a href="/pricing"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-400 to-violet-500 py-3 text-sm font-bold text-white hover:opacity-90 transition">
+                    <span className="material-symbols-outlined text-[16px]">workspace_premium</span>
+                    Upgrade to Plus
+                  </a>
+                )}
                 <button type="button" onClick={() => setInviteLimitModalOpen(false)}
                   className="w-full rounded-2xl py-3 text-sm font-semibold text-slate-400 hover:text-white transition">
-                  Maybe later
+                  {EARLY_ACCESS_ENABLED ? "OK" : "Maybe later"}
                 </button>
               </div>
             </div>
