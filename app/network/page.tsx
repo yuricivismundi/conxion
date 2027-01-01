@@ -834,7 +834,9 @@ function NetworkPageContent() {
   const [eventActivities, setEventActivities] = useState<EventActivity[]>([]);
   const [followersCount, setFollowersCount] = useState<number>(0);
   const [followerProfiles, setFollowerProfiles] = useState<Array<{ userId: string; displayName: string; avatarUrl: string | null }>>([]);
-  const [networkSection, setNetworkSection] = useState<"feed" | "connections" | "following" | "contacts">("feed");
+  const [networkSection, setNetworkSection] = useState<"feed" | "connections" | "following" | "contacts">(() =>
+    activeTab === "connections" || activeTab === "following" || activeTab === "contacts" ? activeTab : "feed"
+  );
   const [followingListPage, setFollowingListPage] = useState(1);
   const [followersListPage, setFollowersListPage] = useState(1);
   const [followQuery, setFollowQuery] = useState("");
