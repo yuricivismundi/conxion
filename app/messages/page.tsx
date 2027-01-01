@@ -9486,19 +9486,28 @@ function MessagesPageContent() {
         if (activeMeta?.kind === "connection" && activeMeta.connectionId) {
           const res = await supabase
             .from("messages")
-            .delete()
+            .delete({ count: "exact" })
             .eq("id", message.id)
             .eq("connection_id", activeMeta.connectionId)
             .eq("sender_id", meId);
           if (res.error) throw new Error(res.error.message);
+          if (!res.count) throw new Error("This message couldn't be deleted. Please try again.");
         } else if ((activeMeta?.kind === "trip" || activeMeta?.kind === "direct" || activeMeta?.kind === "event" || activeMeta?.kind === "group") && activeMeta.threadId) {
-          const res = await supabase
-            .from("thread_messages")
-            .delete()
-            .eq("id", message.id)
-            .eq("thread_id", activeMeta.threadId)
-            .eq("sender_id", meId);
-          if (res.error) throw new Error(res.error.message);
+          // Server function first: the table rule also needs a participant row, which some direct chats
+          // lack, so the plain delete matched nothing and the message came back (no error shown).
+          const rpcRes = await supabase.rpc("cx_delete_own_message", { p_message_id: message.id });
+          if (rpcRes.error) {
+            const res = await supabase
+              .from("thread_messages")
+              .delete({ count: "exact" })
+              .eq("id", message.id)
+              .eq("thread_id", activeMeta.threadId)
+              .eq("sender_id", meId);
+            if (res.error) throw new Error(res.error.message);
+            if (!res.count) throw new Error("This message couldn't be deleted. Please try again.");
+          } else if (rpcRes.data !== true) {
+            throw new Error("This message couldn't be deleted. Please try again.");
+          }
         } else {
           throw new Error("Delete is unavailable for this message.");
         }
