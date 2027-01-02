@@ -1721,6 +1721,10 @@ function MessagesPageContent() {
   const [contactSidebarLoading, setContactSidebarLoading] = useState(false);
   const [contactSidebarError, setContactSidebarError] = useState<string | null>(null);
   const [activeMessages, setActiveMessages] = useState<MessageItem[]>([]);
+  const activeMessagesRef = useRef<MessageItem[]>([]);
+  useEffect(() => {
+    activeMessagesRef.current = activeMessages;
+  }, [activeMessages]);
   const [threadLoading, setThreadLoading] = useState(false);
   const [threadError, setThreadError] = useState<string | null>(null);
   // Why a message didn't send, shown under the bubble (the banner at the top is off screen on phones).
@@ -9541,7 +9545,18 @@ function MessagesPageContent() {
           throw new Error("Delete is unavailable for this message.");
         }
 
+        const remaining = activeMessagesRef.current.filter((item) => item.id !== message.id);
+        const wasNewest = activeMessagesRef.current[activeMessagesRef.current.length - 1]?.id === message.id;
         setActiveMessages((prev) => prev.filter((item) => item.id !== message.id));
+        if (activeThreadToken && wasNewest) {
+          const newest = remaining[remaining.length - 1];
+          const nextPreview = newest ? toSingleLineText(parseReplyPayload(newest.body).text, 120) : "";
+          setThreads((prev) =>
+            prev.map((thread) =>
+              thread.threadId === activeThreadToken ? { ...thread, preview: nextPreview || "Message deleted." } : thread
+            )
+          );
+        }
         if (activeThreadToken) {
           setPinnedMessagesByThread((prev) => {
             const current = prev[activeThreadToken] ?? [];
@@ -9825,7 +9840,9 @@ function MessagesPageContent() {
                 ))}
               </div>
             ) : filtered.length === 0 && !(kindFilter === "event" && activeTab === "pending" && eventInvitations.some((inv) => { const t = inv.event.ends_at ?? inv.event.starts_at; return !t || new Date(t).getTime() > Date.now(); })) ? (
-              <div className="p-3 text-sm text-[#90cbcb]">No threads found for this filter.</div>
+              <div className="p-3 text-sm text-[#90cbcb]">
+                {query.trim() ? `No chats match "${query.trim()}".` : "No chats here yet. Try another tab."}
+              </div>
             ) : (
               <div className="animate-fade-in space-y-1.5">
               {/* Event invitation cards */}
@@ -10500,6 +10517,7 @@ function MessagesPageContent() {
                           <div
                             key={pendingContext.id}
                             data-testid="thread-pending-context-card"
+                            data-chat-context
                             className="border-y border-white/10 px-4 py-3 sm:px-6"
                             style={{ background: "linear-gradient(90deg, rgba(13,242,242,0.16) 0%, rgba(217,59,255,0.14) 100%)" }}
                           >

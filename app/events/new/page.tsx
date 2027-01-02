@@ -721,6 +721,11 @@ function CreateEventForm() {
         setError("Event end time must be after start time.");
         return;
       }
+      if (nextStatus === "published" && endsAt && Date.parse(endsAt) < Date.now()) {
+        setSubmitting(false);
+        setError("This event has already ended. Check the date and year.");
+        return;
+      }
     }
     if (trimmedDescription.length > MAX_DESCRIPTION_LENGTH) {
       setSubmitting(false);

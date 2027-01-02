@@ -302,16 +302,7 @@ export default function AdminPage() {
           <Nav title="Admin" />
           <div className="mt-6 rounded-2xl bg-[#121212] border border-white/10 p-6">
             <h1 className="text-xl font-semibold">Not allowed</h1>
-            <p className="mt-2 text-slate-400">
-              This page is only for admins. Add your user_id to{" "}
-              <code className="px-2 py-1 rounded bg-black/25">admins</code>.
-            </p>
-
-            {meId && (
-              <p className="mt-4 text-sm text-slate-400">
-                Your user_id: <code className="px-2 py-1 rounded bg-black/25">{meId}</code>
-              </p>
-            )}
+            <p className="mt-2 text-slate-400">This page is for ConXion admins.</p>
           </div>
         </div>
       </div>

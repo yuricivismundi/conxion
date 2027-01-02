@@ -1428,9 +1428,17 @@ export default function EventDetailsPage() {
     return (
       <div className="min-h-screen bg-[#05070c] text-white">
         <Nav />
-        <main className="mx-auto w-full max-w-[1100px] px-4 py-8">
-          <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 p-5 text-rose-100">{error ?? "Event not found."}</div>
-          <Link href="/events" className="mt-4 inline-flex rounded-full border border-cyan-300/35 px-4 py-2 text-cyan-100 hover:bg-cyan-300/15">
+        <main className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-16 text-center">
+          <div className="mb-5 rounded-full bg-white/[0.05] p-6">
+            <span className="material-symbols-outlined text-[44px] text-white/35">event_busy</span>
+          </div>
+          <h1 className="text-2xl font-bold">This event isn&apos;t available</h1>
+          <p className="mt-2 text-sm text-slate-400">
+            {!error || /not found|access denied|invalid input syntax/i.test(error)
+              ? "It may have been deleted or made private, or the link is wrong."
+              : toUserMessage(error)}
+          </p>
+          <Link href="/events" className="mt-6 inline-flex rounded-full bg-[#0df2f2] px-5 py-2.5 text-sm font-bold text-[#052328] hover:bg-[#0be0e0]">
             Back to Events
           </Link>
         </main>

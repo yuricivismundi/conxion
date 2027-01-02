@@ -472,6 +472,10 @@ export default function TripsPage({ onCanCreate, externalQuery, externalStatusFi
       setCreateError("Departure date must be after arrival date.");
       return;
     }
+    if (cleaned.endDate < new Date().toLocaleDateString("en-CA")) {
+      setCreateError("Those dates have passed. Pick dates from today on.");
+      return;
+    }
 
     setCreateBusy(true);
     setCreateError(null);

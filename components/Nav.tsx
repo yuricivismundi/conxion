@@ -332,7 +332,7 @@ export default function Nav({ title, hideMobileTabBar = false }: NavProps) {
 
   return (
     <>
-    <header className="sticky top-0 z-50 hidden border-b border-[#2A2A2A] bg-[#0A0A0A]/95 backdrop-blur-md md:block">
+    <header data-top-nav className="sticky top-0 z-50 hidden border-b border-[#2A2A2A] bg-[#0A0A0A]/95 backdrop-blur-md md:block">
       <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between px-4">
         <div className="flex items-center gap-4 lg:gap-7">
           <Link href={isPublicContext ? "/" : "/events"} className="flex items-center">

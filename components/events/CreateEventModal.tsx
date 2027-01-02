@@ -449,6 +449,11 @@ export default function CreateEventModal({ onClose, onPublished, eventId: editEv
     const startsAt = localInputToUtcIso(startsAtLocal, timezone);
     const endsAt = localInputToUtcIso(endsAtLocal, timezone);
     if (startsAt && endsAt && startsAt >= endsAt) { setError("End time must be after start time."); return; }
+    const lastMoment = endsAt || startsAt;
+    if (!isEditMode && nextStatus === "published" && lastMoment && Date.parse(lastMoment) < Date.now()) {
+      setError("This event has already ended. Check the date and year.");
+      return;
+    }
     if (recurring !== "none" && recurringOccurrences.length < 2) {
       setError("Add at least two valid repeat occurrences before saving this event series.");
       return;

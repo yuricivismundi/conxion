@@ -1048,15 +1048,8 @@ export default function AdminSpacePage() {
         <Nav />
         <main className="mx-auto w-full max-w-[1080px] px-4 py-8 sm:px-6 lg:px-8">
           <div className="rounded-[28px] border border-amber-300/30 bg-amber-500/10 p-6 text-amber-50">
-            <h1 className="text-2xl font-semibold">Admin access required</h1>
-            <p className="mt-2 text-sm text-amber-100/90">
-              Your account is not in the <code className="rounded bg-black/25 px-2 py-1">admins</code> table.
-            </p>
-            {meId ? (
-              <p className="mt-4 text-xs text-amber-100/70">
-                Current user id: <code className="rounded bg-black/25 px-2 py-1">{meId}</code>
-              </p>
-            ) : null}
+            <h1 className="text-2xl font-semibold">Not allowed</h1>
+            <p className="mt-2 text-sm text-amber-100/90">This page is for ConXion admins.</p>
           </div>
         </main>
       </div>

@@ -28,7 +28,7 @@ export default function AdminHostingPhotosPage() {
     if (!t) return setError("Sign in as an admin to see this page.");
     const res = await fetch("/api/admin/hosting-photos", { headers: { Authorization: `Bearer ${t}` }, cache: "no-store" });
     const json = (await res.json().catch(() => null)) as { ok?: boolean; items?: Item[]; error?: string } | null;
-    if (!json?.ok) setError(json?.error ?? "Could not load.");
+    if (!json?.ok) setError(json?.error === "Not authorized." ? "This page is for ConXion admins." : json?.error ?? "Could not load.");
     else setItems(json.items ?? []);
   }, [token]);
 

@@ -289,6 +289,16 @@ input[type="month"]::-webkit-date-and-time-value {
   }
 }
 
+/* Phone held sideways: the screen is short and the keyboard takes most of it. While typing, the top bar,
+   floating buttons and the request strip above a chat step aside so the conversation stays visible. */
+@media (max-height: 500px) {
+  html[data-keyboard-open] [data-top-nav],
+  html[data-keyboard-open] [data-hide-on-keyboard],
+  html[data-keyboard-open] [data-chat-context] {
+    display: none;
+  }
+}
+
 /* Branding range slider */
 .brand-range {
   -webkit-appearance: none;
