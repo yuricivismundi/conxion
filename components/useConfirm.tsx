@@ -7,6 +7,8 @@ type ConfirmOptions = {
   title: string;
   description?: string;
   confirmLabel?: string;
+  /** The button that backs out ("Cancel" by default; say "Keep class" when the action itself is a cancel). */
+  cancelLabel?: string;
   /** Red button (the default), for things that can't be undone. */
   danger?: boolean;
 };
@@ -43,6 +45,7 @@ export function useConfirm() {
       title={options?.title ?? ""}
       description={options?.description}
       confirmLabel={options?.confirmLabel ?? "Delete"}
+      cancelLabel={options?.cancelLabel}
       confirmVariant={options?.danger === false ? "primary" : "danger"}
       onCancel={() => finish(false)}
       onConfirm={() => finish(true)}

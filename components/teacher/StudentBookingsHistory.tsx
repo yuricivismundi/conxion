@@ -181,7 +181,7 @@ export default function StudentBookingsHistory() {
               </span>
               <span className="flex items-center gap-1">
                 <span className="material-symbols-outlined text-[13px]">fitness_center</span>
-                {booking.service_type}
+                {booking.service_type === "private_class" ? "Private class" : booking.service_type.replace(/_/g, " ")}
               </span>
             </div>
 
@@ -194,7 +194,13 @@ export default function StudentBookingsHistory() {
             <button
               type="button"
               onClick={async () => {
-                if (await confirm({ title: "Cancel this class?", description: "Your teacher is told right away.", confirmLabel: "Cancel class" })) void handleCancel(booking.id);
+                const ok = await confirm({
+                  title: `Cancel your class on ${formatShortDate(booking.session_date)}?`,
+                  description: `${formatShortTime(booking.session_time)} with ${teacher?.display_name ?? "your teacher"}. They're told right away.`,
+                  confirmLabel: "Cancel class",
+                  cancelLabel: "Keep class",
+                });
+                if (ok) void handleCancel(booking.id);
               }}
               disabled={cancellingId === booking.id}
               className="shrink-0 rounded-xl border border-rose-400/25 bg-rose-400/[0.06] px-4 py-2.5 min-h-[44px] text-sm font-semibold text-rose-300 hover:bg-rose-400/12 disabled:opacity-50"

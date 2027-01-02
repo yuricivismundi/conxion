@@ -10260,7 +10260,21 @@ function MessagesPageContent() {
                     ? "It may have been deleted, or the link is wrong. Pick a chat from your inbox."
                     : "Select a connection or trip thread to start chatting."}
                 </p>
-                {kindFilter !== "event" && kindFilter !== "group" ? (
+                {activeThreadToken && threadError ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileThreadOpen(false);
+                      setOpenMessageMenuId(null);
+                      setActiveThreadToken(null);
+                      router.replace(buildInboxUrl({ threadToken: null }));
+                    }}
+                    className="flex items-center gap-2 rounded-full bg-[#0df2f2] px-6 py-3 font-bold text-[#052328] transition-all hover:bg-[#0be0e0]"
+                  >
+                    <span className="material-symbols-outlined">arrow_back</span>
+                    <span>Back to inbox</span>
+                  </button>
+                ) : kindFilter !== "event" && kindFilter !== "group" ? (
                 <button
                   type="button"
                   onClick={() => setComposeOpen(true)}
